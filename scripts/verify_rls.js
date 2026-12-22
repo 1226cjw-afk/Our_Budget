@@ -10,7 +10,6 @@ const BUDGET = ["members","transactions","category_limits","master_data","tax_ma
 // anon이 잔액·카테고리 지출을 그대로 읽는 것을 실측으로 확인했다(200).
 // 같은 이름으로 다시 만들면 그 사고가 재현되므로 '없거나(404) 막혀 있거나(401)'를 계속 강제한다.
 const VIEWS  = ["v_account_balance","v_limit_usage","v_period_category"];
-const FOREST = ["forests","rules","favorites"];   // 휴양림 무영향 확인용
 
 function req(method, path, body){
   return new Promise((res, rej) => {
@@ -48,12 +47,6 @@ function req(method, path, body){
     {date:"2000-01-01", amount:1, type:"지출", member:"__probe__", category:"__probe__"});
   say(w.status===401||w.status===403||w.status===404, `transactions POST -> ${w.status}`);
   if(w.status>=200 && w.status<300) console.log("   ⚠️ 행이 실제로 들어갔을 수 있다 — 즉시 확인·삭제할 것");
-
-  console.log("\nV2 — 휴양림은 무영향인가");
-  for(const t of FOREST){
-    const r = await req("GET", `/rest/v1/${t}?select=*&limit=1`);
-    say(r.status===200, `${t} GET -> ${r.status} (기대 200)`);
-  }
 
   console.log(bad ? `\n${bad} FAILED` : "\nALL PASS");
   process.exit(bad ? 1 : 0);

@@ -48,10 +48,8 @@ URL         : https://hqyvkyflakhuvethrstw.supabase.co
 Anon Key    : sb_publishable_phZGH7odPTBoB4z8FQF_4A_mO2ltQ6J   # 공개돼도 무해 — RLS가 to authenticated
 공용 계정   : 1226cjw@gmail.com  (비밀번호는 코드·문서·커밋 어디에도 두지 않는다)
 ```
-⚠️ **이 Supabase 프로젝트는 휴양림 프로젝트와 공유한다.** `forests`·`rules`·`favorites`·`policy_snapshots`가
-그쪽 테이블이고 **anon으로 열려 있어야 정상**이다(그 앱엔 로그인이 없음).
-가계부 쪽 DB 작업은 대상 6개 테이블 + 뷰 3개로 범위를 명시해서 할 것 — `public` 스키마 전체를 훑는
-`do $$ ... pg_policies ...$$` 류를 조건 없이 돌리면 남의 앱을 잠근다.
+이 Supabase 프로젝트는 2026-12-23까지 휴양림 앱과 공유했다. 휴양림 폐기 때 그쪽 표
+(`forests`·`rules`·`favorites`·`policy_snapshots`)를 지워 지금 `public` 스키마엔 가계부 표만 있다.
 
 ---
 
@@ -269,7 +267,6 @@ CSS · JS 모두 `public/index.html` 안에 인라인. 외부 의존성:
 
 테이블 6개: `members` · `transactions` · `category_limits` · `master_data` · `tax_map` · `app_settings`
 + `monthly_reports`(월간 리포트, 2026-11-25 — 설치 SQL은 `REPORTS_DDL`, 아래 '월간 리포트' 절)
-⚠️ 같은 프로젝트의 `forests`·`rules`·`favorites`·`policy_snapshots` 는 **휴양림 앱 것**이다(위 '연결 정보' 참조).
 
 ### 어기면 조용히 깨지는 것들 (여기 남긴 이유)
 - ⚠️ `transactions.type` CHECK 에 **`'이동'` 은 없다** — `saveTransfer()` 가 `지출`+`입금` 2건으로 풀고
@@ -288,7 +285,7 @@ CSS · JS 모두 `public/index.html` 안에 인라인. 외부 의존성:
   원인이 안 보인다 (현재 4곳 전부 대응 확인 — 대조표는 `docs/schema.md`).
 
 ### 검증 짝 (둘 다 통과해야 끝난 것)
-- `node scripts/verify_rls.js` — anon 이 막혔는가 (기대: 가계부 401, 삭제된 뷰 404, 휴양림 200)
+- `node scripts/verify_rls.js` — anon 이 막혔는가 (기대: 가계부 401, 삭제된 뷰 404)
 - `node scripts/verify_login.js` (`BUDGET_PW` 필요) — 로그인 세션은 읽히는가 + 덤프 건수 대조
 
 ---
@@ -648,7 +645,7 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
    현재 WARN 1건: **누출 비밀번호 보호 비활성**. (`billing_key` search_path WARN은 함수 삭제로 해소됨)
    ⚠️ 후자는 이 앱에선 예사롭지 않다 — 보안 경계 전체가 **공용 비밀번호 하나**다.
    Supabase 대시보드 → Authentication → Password Protection에서 켜두는 편이 낫다(HaveIBeenPwned 대조, 무료·설정 한 번).
-5. ⚠️ 쿼리는 **가계부 6개 테이블 + 뷰 3개로 범위를 명시**할 것 — `public` 전체를 훑으면 휴양림 프로젝트가 섞여 나온다.
+5. ⚠️ 쿼리는 **가계부 6개 테이블 + 뷰 3개로 범위를 명시**할 것 (2026-12-23까지는 휴양림 표가 섞여 있었다 — 다른 앱이 다시 들어오면 같은 문제가 생긴다).
 
 > 실제 REST 왕복(로그인 세션으로 전량이 오는가)은 `node scripts\verify_login.js`.
 > 비밀번호가 없으면 여기까지는 확인할 수 없다 — MCP로는 서버 안쪽만 본다.
