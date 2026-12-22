@@ -15,7 +15,10 @@ const src = fs.readFileSync(SRC, "utf8");
 const grab = re => { const m = src.match(re); if (!m) throw new Error("원본에서 못 찾음: " + re); return m[0]; };
 const code = [
   grab(/const TRANSFER_CAT\s*=.*;/),
+  grab(/const ADJUST_CAT\s*=.*;/),
   grab(/const isTransfer\s*=.*;/),
+  grab(/const isAdjust\s*=.*;/),
+  grab(/const isNeutral\s*=.*;/),
   grab(/const expOf\s*=.*;/),
   grab(/const incOf\s*=.*;/),
   grab(/const SETTLE_SLACK\s*=.*;/),

@@ -1,8 +1,8 @@
 // 렌더·기능 검증용 가짜 Supabase 클라이언트 + 합성 데이터.
 // shot_theme.js 와 test_date_field.js 가 함께 쓴다 — 데이터를 두 벌 유지하면 어긋난다.
 //
-// ⚠️ 실서비스 DB 를 건드리지 않기 위한 장치다. 이 mock 을 쓰는 스크립트에서
-//    저장 함수(saveEntry·setTaxMap 등)를 dispatchEvent 로 발화시키지 말 것 — 테스트 DB 가 없다.
+// ⚠️ 실서비스 DB 를 건드리지 않기 위한 장치다. 저장·수정·삭제는 이 페이지의 메모리(DATA)에만 남고 새로 열면 사라진다.
+//    구글 시트 백업(fetch)도 여기서 막고 보내려던 것만 window.__sheet 에 적는다 — 진짜 시트에 가짜 행이 들어가면 안 된다.
 // ⚠️ <head> 에 동기 삽입할 것. CDN(supabase-js)은 Network.setBlockedURLs 로 함께 막아야 한다 —
 //    CDN 이 defer 라 나중에 실행되면 window.supabase 를 도로 덮어쓴다.
 
@@ -85,17 +85,43 @@ const MOCK = `
     ]
   };
 
+  var realFetch = window.fetch;
+  window.__sheet = [];
+  window.fetch = function(u, o){
+    if(String(u).indexOf("script.google.com") < 0) return realFetch.apply(window, arguments);
+    window.__sheet.push(JSON.parse(o.body));
+    return Promise.resolve({});
+  };
   function builder(table){
     var payload = DATA[table] || [];
+    var op = null, body = null, keys = ["id"], one = false, conds = [];
+    function hit(r){ return conds.every(function(f){ return f(r); }); }
+    function write(){
+      var t = DATA[table] || (DATA[table] = []), out = [];
+      if(op === "delete"){ DATA[table] = t.filter(function(r){ return !hit(r); }); return []; }
+      if(op === "update") out = t.filter(hit).map(function(r){ return Object.assign(r, body); });
+      else [].concat(body).forEach(function(p){
+        var cur = op === "upsert" ? t.filter(function(r){ return keys.every(function(k){ return r[k] === p[k]; }); })[0] : null;
+        if(cur) Object.assign(cur, p); else { cur = Object.assign({id:"new"+(++id), created_at:new Date().toISOString()}, p); t.push(cur); }
+        out.push(cur);
+      });
+      return JSON.parse(JSON.stringify(out));
+    }
     var b = {
-      select:function(){return b;}, order:function(){return b;}, eq:function(){return b;},
-      in:function(){return b;}, range:function(){return b;}, limit:function(){return b;},
+      insert:function(p){ op="insert"; body=p; return b; }, update:function(p){ op="update"; body=p; return b; },
+      upsert:function(p,o){ op="upsert"; body=p; if(o && o.onConflict) keys=o.onConflict.split(","); return b; },
+      delete:function(){ op="delete"; return b; }, single:function(){ one=true; return b; },
+      select:function(){return b;}, order:function(){return b;}, range:function(){return b;}, limit:function(){return b;},
+      eq:function(c,v){ conds.push(function(r){ return r[c]===v; }); return b; },          // 거르기는 쓰기에만 — 읽기는 예전처럼 전부 준다
+      in:function(c,v){ conds.push(function(r){ return v.indexOf(r[c])>=0; }); return b; },
       // 1차 로드가 최근 RECENT_DAYS일만 받아오는 데 쓴다. 실제로 걸러야 ROWS_PARTIAL 경로가
       // 목에서도 '부분 데이터'가 된다 — 전량을 돌려주면 그 경로를 검증하지 못한다.
       // ⚠️ 앱이 새 필터 메서드를 쓰기 시작하면 여기에도 추가할 것. 없으면 TypeError로
       //    앱 전체가 죽고, 목을 쓰는 검사들이 "JSON parse 실패"라는 엉뚱한 오류로 떨어진다
       gte:function(col,val){ payload = payload.filter(function(r){ return String(r[col]) >= String(val); }); return b; },
-      then:function(res){ res({data:payload, error:null, count:payload.length}); return Promise.resolve(); }
+      then:function(res){
+        if(op){ var w = write(); res({data:one ? w[0] : w, error:null}); return Promise.resolve(); }
+        res({data:payload, error:null, count:payload.length}); return Promise.resolve(); }
     };
     return b;
   }

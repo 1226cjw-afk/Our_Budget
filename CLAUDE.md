@@ -75,20 +75,22 @@ Our_Budget/
 │   ├── measure_timeline.js # 첫 화면까지를 구간 분해 (HTML→supabase-js→DCL→첫 DB 요청→응답→렌더)
 │   ├── test_lazy_chart.js  # chart.js 지연 로드 단위테스트 + <head> 태그 순서 검사
 │   ├── check_theme.js   #   디자인 계약 검사 (토큰·금지패턴·고아클래스·차트규칙) ← 아래 '디자인' 절
-│   ├── shot_theme.js    #   라이트/다크 × 9화면 렌더 캡처 + 대비 실측 (가짜 DB, 실서비스 안 건드림)
-│   ├── lib_mock.js      #   가짜 supabase 클라이언트 + 합성 데이터(브라우저 검사용), 가짜 <select>(단위테스트용)
+│   ├── shot_theme.js    #   라이트/다크 × 전 화면 렌더 캡처 + 대비 실측 (가짜 DB, 실서비스 안 건드림)
+│   ├── lib_mock.js      #   가짜 supabase 클라이언트 + 합성 데이터(브라우저 검사용 — 쓰기는 메모리에만, 시트 백업 주소는 막는다), 가짜 <select>(단위테스트용)
+│   ├── lib_app.js       #   앱 스크립트를 가짜 DB·DOM에 얹어 node에서 돌리는 도우미 (test_optimistic·test_ledger 공용)
 │   ├── test_date_field.js # 날짜 필드(투명 네이티브 입력 + 직접 그린 표시) 기능 검증
 │   ├── test_boot_cache.js # 스냅샷 캐시 + 부분 로드 가드 (브라우저 불필요, ~1초)
 │   ├── test_period.js   #   주기 판정 불변식 (멤버별 시작일·타임스탬프 판정 동치)
 │   ├── test_net.js      #   순액 집계(한도 limitUsage · 분석 netSplit) 계약 — 순수익 불변식
 │   ├── test_tax.js      #   연말정산 연환산(경과 일수)·총급여 추정·현금영수증 + 한도 초과 판정(limState)
 │   ├── test_optimistic.js # 저장 직후 즉시 반영 — 왕복 1회·DB 정렬 일치·응답 역전·불필요 재렌더 + 저장하고 계속·복사·삭제
+│   ├── test_ledger.js   #   내역·계좌 — 이동 짝 찾기·한 줄·수정, 삭제 되돌리기, 잔액 맞추기, 모든 집계에서 조정 제외
 │   ├── test_input_habit.js # 입력 시트 — 자주 쓰는 순·미리 안 고름·단골 계좌·자주 쓰는 내역·입력칸 16px
 │   ├── test_samepoint.js # 분석 탭 '같은 시점' 비교 — 진행 중 주기를 다 찬 주기와 비교하지 않는가
 │   ├── test_limit_view.js # 한도 탭 오늘 눈금·속도 경고·접힌 입력칸 + 진입 모션 1회
 │   ├── perf_logic.js    #   계산 성능 — 행 수를 늘려가며 집계·렌더 비용과 '차수'를 잰다
 │   ├── audit_ux.js      #   UX 실측 — 실제 터치 영역·라벨·키보드 접근·글자 크기·요소 겹침 (가짜 DB)
-│   ├── test_ui_flow.js  #   실제 좌표로 눌러보기 — 행 탭=수정·삭제 전파 차단·이어 적기 3번·안내가 시트 위에·키보드
+│   ├── test_ui_flow.js  #   실제 좌표로 눌러보기 — 행 탭=수정·삭제→되돌리기·이동 수정·잔액 맞추기·이어 적기 3번·안내가 시트 위에·키보드
 │   ├── test_back_nav.js #   뒤로가기 = 이전 탭 · 레이어 먼저 닫기 · 바닥 안내 · 로그인 게이트 (실브라우저, 가짜 DB)
 │   ├── monthly_report.js #  월간 리포트 — due·facts·save·list (예약 작업용, docs/monthly-report.md)
 │   └── poll_deploy.js   #   배포 반영 폴링
@@ -427,10 +429,10 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 | `renderKeepScroll() / applyDeviceDefaults()` | 스크롤 유지 재렌더(캐시→최신 교체가 정상 경로라 필요) / 기기사용자 보정 + 필터 기본값(`memberFilter`는 **한 번만** 덮는다) |
 | `fetchTransactions()` | 거래 전량 수신 — `count:"exact"`의 전체 행 수와 실수신 건수를 대조해 모자라면 `.range()`로 이어 받는다. PostgREST `max-rows` 상한에 걸리면 **에러 없이 잘려** 모든 집계가 조용히 틀어지므로 (515행/2026-08-15 기준 미도달, 실측 712건/년 페이스 → 1,000행 돌파는 2027년 중). ⚠️**남은 페이지는 `Promise.all`로 한 번에** — 첫 응답의 `count`로 개수를 이미 알므로 순차 `await`로 왕복을 쌓지 말 것(옛 방식은 1,000행마다 왕복 1회 직렬, 10,000행이면 +9회). ⚠️`.range`는 오프셋 기반이라 받는 도중 다른 기기가 입력하면 경계에서 행이 겹친다 → **id로 중복 제거**(1건만 겹쳐도 집계가 조용히 부푼다) |
 | `warnBanner()` | 부분 로드 실패(`loadWarn`) 배너 — `render()`가 모든 탭 본문 앞에 붙임 |
-| `orphanTransfers() / orphanBanner()` | 짝 없는 계좌간 이동 leg 탐지 / 계좌 탭 경고 배너. 짝 판정 기준은 **`delEntry`의 mate 탐색과 동일하게 유지**(같은 멤버·날짜·금액의 반대 type) |
-
+| `transferPairs(rows) / transferMate(r) / mergeTransfers(rows)` | **이동의 짝을 찾는 유일한 길**(2026-12-23). 같은 멤버·날짜·금액의 반대 type끼리, `PAIR_BY` 순서로(만든 시각+메모 → 만든 시각 → 메모 → 아무거나) 잇는다 / 한 행의 짝 / 출금 행 **복사본**에 `to`(입금계좌)를 달아 한 줄로. ⚠️삭제·수정·경고가 각자 `find`로 짝을 찾게 되돌리지 말 것 — 같은 날 같은 금액의 이동이 두 쌍이면 서로 다른 쌍을 고친다 |
+| `orphanTransfers() / orphanBanner()` | `transferPairs`에 안 잡힌 이동 / 계좌 탭 경고. 줄을 누르면 수정 시트가 열리고, 빠진 계좌를 골라 저장하면 짝이 생긴다 |
 | `refreshData()` | 헤더 ↻ 버튼 — 수동 재로드 (다른 기기 입력 동기화) |
-| `setSearch(v)` / `listResultsHtml(all?)` | 내역 검색 — 200ms 디바운스 후 **`#listResults`만** 부분 갱신(`listResultsHtml`가 결과 목록 HTML만 반환). ⚠️`render()`로 전체 재렌더하면 조합 중인 input 노드까지 교체돼 한글 IME가 자모로 flush된다('ㅇㅣㅂㄹㅕㄱ'). 모바일 IME는 compositionstart/end를 신뢰성 있게 쏘지 않아 조합 가드로는 못 막음 — **포커스·커서 복원 방식으로 되돌리지 말 것**. 목록을 주입한 뒤엔 **반드시 `armListMore()`** (아래) |
+| `setSearch(v)` / `listResultsHtml(all?)` | 내역 검색 — 200ms 디바운스 후 **`#listResults`만** 부분 갱신(`listResultsHtml`가 결과 목록 HTML만 반환). 이동을 **묶은 뒤** 거르므로 입금계좌 이름(`to`)으로도 찾힌다. ⚠️`render()`로 전체 재렌더하면 조합 중인 input 노드까지 교체돼 한글 IME가 자모로 flush된다('ㅇㅣㅂㄹㅕㄱ'). 모바일 IME는 compositionstart/end를 신뢰성 있게 쏘지 않아 조합 가드로는 못 막음 — **포커스·커서 복원 방식으로 되돌리지 말 것**. 목록을 주입한 뒤엔 **반드시 `armListMore()`** (아래) |
 | `dayGroupHtml(date,rows)` / `listChunkHtml()` / `listMoreHtml()` | 내역 목록 점진 렌더링 — 날짜 그룹 1개 HTML / 다음 `LIST_CHUNK`(150)행어치를 **그룹 단위로** / 하단 감시자(`#listMore`). ⚠️자르는 단위는 '행'이 아니라 **'날짜 그룹'**이다 — 행으로 자르면 경계에서 같은 날짜 헤더가 두 번 나온다 |
 | `growList()` / `armListMore()` | 감시자 위치에 다음 청크를 이어 붙임 / `IntersectionObserver` 장착. ⚠️**목록을 새로 주입한 곳마다 `armListMore()`를 불러야 한다**(`render()`의 `after` 훅 + `setSearch` 부분갱신). ⚠️청크를 넣어도 감시자가 화면 안이면 IntersectionObserver엔 '교차 변화'가 없어 다시 안 쏜다 → `growList`가 화면 찰 때까지 직접 이어 그린다(빼면 스크롤할 것도 없이 멈춰 보임). 재렌더마다 옛 observer를 `disconnect` — 안 하면 detached 노드를 잡고 샌다 |
 | `setDeviceUser(name) / openDeviceUser()` | 기기 기본 사용자 설정·선택 모달 (헤더 👤 칩에서도 열림) |
@@ -440,15 +442,19 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 | `esc(s) / jsq(s)` | HTML 이스케이프 / onclick 속성 내 JS 문자열 이스케이프 — **innerHTML에 넣는 사용자 문자열은 esc, onclick 인자는 jsq 필수** |
 | `fmtNum(el)` | 숫자 입력 콤마 포맷 (금액·한도 등) |
 | `saveEntry(more?) / submitSheet(more,query,msg)` | 거래 추가/수정 (구분이 '이동'이면 `saveTransfer()`로 위임). `more`=**저장하고 계속**: 시트를 닫지 않고 금액·메모·카테고리만 비운다(`clearForNext`). ⚠️비우기와 금액 칸 포커스는 **응답을 기다리지 않고 누른 즉시** 한다 — iOS는 누른 순간이 아니면 키보드를 안 띄운다. 실패하면 `restoreForm(snap)`으로 적던 내용을 되돌린다. ⚠️`saving` 잠금은 버튼 `disabled`와 별개로 필요하다(두 번 눌러 두 건). ⚠️비울 때 `refreshCatList()`를 부르지 말 것 — 방금 저장한 건 때문에 버튼 자리가 바뀐다 |
-| `saveTransfer(amount, more?)` | 계좌간 이동 — 출금계좌 지출 + 입금계좌 입금 2건을 한 번에 insert (category='계좌간 이동') |
+| `saveTransfer(amount, more?)` | 계좌간 이동 — 출금계좌 지출 + 입금계좌 입금 2건을 한 번에 insert (category='계좌간 이동'). 수정이면(`editLegs`) 두 행을 **한 요청의 `upsert`**로 보낸다 — 두 번에 나누면 하나만 성공했을 때 잔액이 틀어진다. 짝이 빠졌으면 그쪽 행을 새 id로 만든다 |
 | `syncFoot() / sheetDoneText()` | 시트 바닥 버튼(새 입력: 저장하고 계속·저장 / 수정: 삭제·복사해서 추가·수정)과 제목 아래 `N건 저장, 합계 …`를 상태에 맞춘다. 건수 줄이 생겨도 제목줄 높이가 그대로여야 한다(아래 버튼이 밀리면 잘못 누른다) |
 | `askFor(selId,msg)` | 빠진 필수 칸 하나를 알리고 그 자리로 데려간다(`.frow.miss`). 지출은 결제수단도 필수(`없음`은 고른 것) |
-| `delFromSheet() / copyEntry()` | 수정 시트의 삭제(`delEntry`가 `true`일 때만 닫음) / 값은 그대로, 날짜만 오늘인 새 입력으로 |
+| `delFromSheet() / copyEntry()` | 수정 시트의 삭제(`delEntry`가 `true`일 때만 닫음) / 값은 그대로, 날짜만 오늘인 새 입력으로(이동 포함) |
+| `delEntry(id) / restoreRows(rows, afterSent)` | 삭제는 **묻지 않고 지운 뒤 5초 동안 '되돌리기'**(2026-12-23, 확인 창을 대신한다). 되돌리면 같은 id로 `upsert`한다. ⚠️`_t`를 빼고 보낼 것 — 표에 없는 열이라 저장이 통째로 실패한다. ⚠️시트 백업은 삭제 전송이 끝난 뒤에 보낸다 — 순서가 뒤집히면 시트에서만 사라진다. 실패하면 '다시 시도' 버튼 |
+| `toast(m) / toastUndo(msg,fn,label?)` | 안내 / 버튼 달린 안내(5초). ⚠️새 안내가 뜨면 되돌리기도 함께 사라져야 한다(`_undoFn=null`) — 안 보이는 버튼이 옛 일을 되돌린다 |
+| `openBal(m,a) / saveBal() / openAdjust(r)` | **잔액 맞추기**(2026-12-23) — 실제 잔액을 적으면 차이만큼 `category=ADJUST_CAT('잔액 맞추기')` 한 건을 남긴다 / 저장 직전에 `loadAll()`로 최신을 받고, 보여준 잔액과 달라졌으면 저장하지 않고 다시 보여준다 / 맞춘 기록은 수정 없이 안내와 삭제만 |
+| `accountList() / drillAcct(a)` | 계좌별 잔액 목록 — 멤버별로 나누고(같은 이름이어도 다른 계좌다), 설정에 등록됐으면 내역이 없어도 0원으로 보인다(처음 잔액을 넣는 자리) / 그 계좌의 전체 기간 내역으로 |
 | `stepDate(n)` | 날짜 하루씩(‹ ›). 앞으로는 오늘에서 멈춘다 — 미래는 달력으로 |
 | `syncKb()` | 폰 키보드가 가린 높이를 `--kb`에 넣어 입력 시트를 줄인다 → 바닥 버튼이 키보드 위에 남는다(`visualViewport`. fixed 기준은 키보드가 떠도 안 줄어 CSS만으로는 못 한다) |
 | `renderKeepScroll()` | 스크롤 유지 재렌더. **입력 시트가 열려 있으면 미뤘다가 `closeSheet`에서 한 번** 그린다 — 이어 적는 동안 뒤 화면을 그리면 폰에서 흔들린다 |
 | `saveLimit(member, cat)` | 멤버별 한도 upsert — **빈값/0이면 해당 행 delete**(한도 해제) |
-| `editEntry(id)` | 수정 시트 열기 — id로 ROWS 조회. ⚠️행 JSON을 onclick에 인라인 금지(메모 따옴표에 깨짐) |
+| `editEntry(id)` | 수정 시트 열기 — id로 ROWS 조회. 이동이면 두 leg를 `editLegs`에 담아 '이동 수정'으로, 잔액 맞추기면 `openAdjust`로 간다. ⚠️행 JSON을 onclick에 인라인 금지(메모 따옴표에 깨짐) |
 | `addMember() / delMember()` | 멤버 DB CRUD. **거래가 1건이라도 있으면 delMember는 차단** — `transactions.member` FK가 cascade라 거래가 통째로 사라지는데 구글 시트 백업엔 그 삭제가 전파되지 않아 복구 근거가 없다 |
 | `addMaster(key) / delMaster(key, val)` | 카테고리·결제수단·계좌 CRUD. 삭제는 **확인을 거친다**(2026-10-25까지 확인 없이 지우던 유일한 삭제였다 — 바로 옆이 연말정산 셀렉트라 잘못 누르기 쉽다). 이미 저장된 거래 값은 그대로 남는다 |
 | `refreshCatList(keep?) / updateSelBtn(selId) / pickChip(selId,i)` | 입력 시트의 고르는 버튼. **값의 원본은 숨은 `<select>` 5개**(`SEL_IDS`)고 버튼 묶음(`#<id>Chips`)은 그걸 비춘 것. '아직 안 고름' = `selectedIndex -1`(결제수단 `없음`은 `value=""` 옵션이라 구별된다). 순서는 그 멤버의 최근 200건 사용 횟수순(카테고리·결제수단은 같은 구분끼리). 카테고리는 9개까지 전부, 넘으면 앞 6개 + `다른 …`(피커). `keep`이면 새 목록에 있는 값만 유지 |
@@ -472,7 +478,7 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 | `cssVar(n)` | `getComputedStyle(document.documentElement).getPropertyValue(n)` — **차트 색은 전부 이걸로 읽는다.** 하드코딩하면 OS 다크모드에서 캔버스만 옛 색으로 남는다(캔버스는 이미 칠해진 픽셀이라 CSS가 못 바꾼다) |
 | `setCatSlots(ranked) / catColor(c) / ETC_CAT` | 카테고리 색 배정 — 지출 상위 **6개에만** 슬롯 `--s1`…`--s6`을 주고 나머지는 `기타`(무채색 `--ink-3`)로 접는다. ⚠️**`CAT_PALETTE[i % n]` 순환으로 되돌리지 말 것**: 라이트·다크 양쪽에서 색각이상 분리도를 통과하는 색은 6개뿐이라 순환시키면 같은 차트에 같은 색이 두 번 나온다. ⚠️이름해시·'처음 등장 순서'도 금지(옛 회귀 2건) |
 | `tyColor(kind)` | 연말정산 3색(신용 `--s2` / 체크 `--s1` / 현금 `--s3`). ⚠️**`--s4`(노랑)를 쓰지 말 것** — `--s2`(주황)와 한 막대에 있으면 정상 시력으로도 구분이 안 된다(실측 ΔE 13.7 라이트 / 10.6 다크로 FAIL) |
-| `isTransfer(r)` | 계좌간 이동 거래 판별(`r.category===TRANSFER_CAT`) — 통계 제외 필터에 공통 사용 |
+| `isTransfer(r) / isAdjust(r) / isNeutral(r)` | 계좌간 이동 / 잔액 맞추기 / **둘 중 하나 = 번 돈도 쓴 돈도 아님**. ⚠️집계에서 빼는 필터는 `isNeutral` — `isTransfer`만 쓰면 잔액을 맞춘 날 지출·수입이 부푼다. `isTransfer`는 짝을 다룰 때만. `test_ledger.js`가 집계마다 조정을 넣어 보고 그대로인지 본다 |
 | `limPct(used,limit) / limState(used,limit)` | 한도 표시 %(내림) / 판정(`over`=금액이 한도 이상, `warn`=반올림 전 비율≥WARN_TH). 한도 탭·분석 탭 진단 공용. ⚠️반올림한 %로 판정하지 말 것 — 99.6%가 '초과'·'-400원 초과'로 떴다(2026-11-01) |
 | `catFlows(rows) / limitUsage(rows) / netSplit(rows)` | 카테고리별 돈 흐름. **같은 카테고리 입금 중 정산·환불 크기만 지출에서 뺀다**(2026-11-25): 멤버별로, 입금을 작은 것부터 남은 지출까지 상쇄하고 남은 지출보다 20%(`SETTLE_SLACK`) 넘게 큰 입금은 **수입**으로 센다. 한도 탭·분석 탭 '한도 초과/임박'은 `limitUsage`(= 지출 − 상쇄, 음수 없음), 분석 탭 차트·요약·진단은 `netSplit`(한 카테고리가 지출·수입 양쪽에 있을 수 있다). ⚠️옛 규칙(카테고리 순액 지출−입금)으로 되돌리지 말 것 — 진짜 수입이 지출 카테고리에 섞이면 **지출을 통째로 지웠다**(실측: 지현 생활비 '예금 해지' 1,057만이 생활비 57만을 0으로 · 정우 이자 '월세'가 이자 지출 87.6만을 0으로 · '전체' 필터에서 멤버를 넘어 상쇄). ⚠️분석 탭에 `type!=="입금"` 필터로 카테고리 합을 다시 쓰지 말 것 — 차트끼리 숫자가 갈린다. 순수익(`incTot−expTot`)은 총액 방식과 같다(`test_net.js`가 고정). 분류 탭(`aggCat`)은 수입·지출을 따로 보여주는 화면이라 총액 유지, 연말정산은 매핑에 맡긴다 |
 | `$(id) / parseDate(s) / todayStr() / amtVal(id)` | getElementById 축약 / 날짜 파싱(YYYY-MM-DD는 정오로 — 타임존 경계 안전) / 오늘 날짜 문자열 / 콤마 금액 input→숫자 |
@@ -496,11 +502,11 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 ### 탭 구성
 | 탭 | 설명 |
 |----|------|
-| 내역 (list) | 날짜별 거래 목록, 주기(◀▶ 과거 주기 탐색)/멤버 필터 + 검색바(searchQ)·건수 표시. **'전체' 필은 점진 렌더링**(150행씩, 스크롤하면 이어짐) — 건수 라벨은 '그린 것'이 아니라 **걸린 것 전체**를 보여준다 |
+| 내역 (list) | 날짜별 거래 목록, 주기(◀▶ 과거 주기 탐색)/멤버 필터 + 검색바(searchQ)·건수 표시. 이동은 `출금계좌 → 입금계좌` 한 줄. **'전체' 필은 점진 렌더링**(150행씩, 스크롤하면 이어짐) — 건수 라벨은 '그린 것'이 아니라 **걸린 것 전체**를 보여준다 |
 | 분류 (cat) | 카테고리별/결제수단별 집계(catBy 토글 필), 주기(◀▶)/멤버 필터, 카드 클릭 시 내역 드릴다운 |
 | 한도 (limit) | 멤버별 한도 설정 및 진행률 (warn 임계값=WARN_TH) + 상단 '전체 한도 요약' 카드. 사용액은 **지출 − 정산·환불 입금**(`limitUsage` — 위 `catFlows` 규칙). 막대마다 **'오늘' 눈금**(`.l-pace` = 주기 경과율)과, 주기 1/4(`PACE_MIN`)이 지난 뒤 지금 속도면 한도를 넘을 때 **속도 경고**. ⚠️1/4 전엔 어림하지 않는다(첫날 사용액×30이 늘 경고를 띄운다). 입력칸은 **행을 탭해야 펴진다**(`limEdit`, 한 번에 하나) — 예전엔 모든 행에 입력칸이 떠 화면 절반이었다. 한도 없는 카테고리는 '한도 미설정'에 한 줄씩. `test_limit_view.js` |
 | 분석 (analysis) | 상단 세그먼트 3개(`anView`, 세 번째 `report` = 월간 리포트) — **지출분석**: 최근 AN_PERIODS주기 차트·반복지출·요약, 금액은 정산·환불만 지출에서 뺀 값(`netSplit`) / **연말정산**: 아래 참조 / **월간 리포트**: 아래 '월간 리포트' 절(거래 전량이 필요 없어 `needsFullRows` 예외) |
-| 계좌 (acct) | 계좌별 잔액(이동 포함), 총수입·지출(이동 제외), 멤버 필터 |
+| 계좌 (acct) | 계좌별 잔액(이동·잔액 맞추기 포함), 총수입·지출(둘 다 제외), 멤버 필터. 계좌를 누르면 그 계좌 내역, '맞추기'를 누르면 실제 잔액 입력 |
 | 설정 (master) | 멤버·기기사용자(+비밀번호 변경·로그아웃)·앱설정(임계값·주기수)·CSV 내보내기·결제주기·카테고리(아이콘 포함)·결제수단·계좌 관리 |
 
 > 헤더 우측: 기기사용자 칩(누르면 openDeviceUser) + 새로고침(refreshData). 칩의 이름 텍스트는 `#hdUserName` span을 render()에서 갱신 (칩 innerHTML을 통째로 덮으면 SVG 아이콘이 사라지므로 금지).
@@ -561,18 +567,17 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 - 섹션 제목(`.p-t`·`.m-title`)에는 이모지를 넣지 않는다(2026-08-24에 21건 제거).
 - 숫자는 body에 `font-variant-numeric:tabular-nums`, 전역 `:focus-visible`은 잉크 링
 
-**UX 계약 (2026-10-25) — 검사 `node scripts/audit_ux.js`** (9화면 실렌더, 가짜 DB. 고치기 전 69건 → 0건)
+**UX 계약 (2026-10-25) — 검사 `node scripts/audit_ux.js`** (전 화면 실렌더, 가짜 DB. 고치기 전 69건 → 0건)
 - **터치 영역**: 누르는 영역은 `elementFromPoint`로 실측해 **24px 이상**(WCAG 2.5.8 AA, 미달이면 FAIL), 44px 권고.
   작은 컨트롤은 **보이는 크기를 바꾸지 말고 `::after`로 누르는 영역만** 넓힌다(헤더 칩·새로고침·주기 ◀▶·주기 라벨·
-  내역 수정/삭제·설정 삭제·아이콘·시트 취소). 내역 수정·삭제는 22×19px → 35×43px.
-  ⚠️ 가로 확장은 이웃과의 간격 절반 이하로 — 넘으면 옆 버튼을 누른 게 이쪽으로 간다(그래서 `.i-act` 간격이 14px이다)
+  설정 삭제·아이콘·시트 취소).
+  ⚠️ 가로 확장은 이웃과의 간격 절반 이하로 — 넘으면 옆 버튼을 누른 게 이쪽으로 간다
 - **누를 수 있는 것은 `<button>`**: 필은 `pill()`이 `<button aria-pressed>`로 만든다(옛 `<span onclick>`은 키보드로 못 가고
   스크린리더가 버튼으로 안 읽었다). 버튼일 수 없는 div(분류 카드·한도 행·피커 옵션·주기 라벨)는 `asBtn()`으로
   `role=button tabindex=0`을 달고, 전역 keydown 리스너가 Enter/Space를 클릭으로 바꾼다.
   ⚠️ `.pill`의 `line-height:inherit`을 지우지 말 것 — button UA 기본값 때문에 높이가 34→30px로 준다
-- **내역 행 전체 = 수정**(`data-row-tap`). 예전엔 누르면 흐려지기만 하고(`:active`) 아무 일도 없었다.
-  ⚠️ 안쪽 수정·삭제 버튼의 `event.stopPropagation()`을 빼지 말 것 — 빼면 삭제를 누를 때 수정 시트까지 열린다(`test_optimistic.js`).
-  행에 role=button을 주지 않는 건 의도다(버튼 안에 버튼). 키보드·스크린리더 경로는 안쪽 '수정' 버튼(aria-label에 카테고리·금액)
+- **내역 행 = `<button class="item">` 하나**(`rowHtml`). 누르면 수정 시트가 열리고 삭제·복사는 그 안에 있다.
+  행 안에 수정·삭제 버튼을 다시 넣지 말 것(2026-12-23 제거) — 버튼 안에 버튼이 되고, 스크롤하다 삭제를 누른다
 - **입력칸엔 이름**: 보이는 라벨이 있으면 `<label for>`, 없으면 `aria-label`. placeholder만으로는 스크린리더가 이름을 못 읽는다
 - **글자 하한**: 마이크로 라벨(탭 이름·지표 라벨·꼬리표 `.m-tag`)은 11px, **읽어야 하는 설명문·각주는 12px**(`.75rem`). 11px 미만 금지
 - ⚠️ **음수 margin으로 밑줄 있는 앞 요소에 파고들지 말 것.** `.m-title`·`.p-t`·`.astat`은 border-bottom이 있어서
@@ -631,7 +636,7 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 - **기존 가계부 GAS 프로젝트**(구버전 앱을 `doGet`으로 서빙)에 `doPost` 백업 수신부만 추가하는 방식
 - 코드: `backup_appscript.gs` (그 프로젝트 Code.gs 맨 끝에 추가하는 블록), 배포 방법 주석 참고
 - 시트: `지출리스트` 탭 (1~7열 기존 형식 + 8열 user + 9열 id(uuid, 매칭용))
-- 클라이언트: `backupToSheet(action, payload)` — `saveEntry()`·`saveTransfer()`(2건)·`delEntry()`(이동이면 짝 포함 2건)에서 호출
+- 클라이언트: `backupToSheet(action, payload)` — `saveEntry()`·`saveTransfer()`(2건)·`delEntry()`(이동이면 짝 포함 2건)·`restoreRows()`·`saveBal()`에서 호출
 - `GAS_BACKUP_URL` 비어있으면 자동 비활성 (앱 동작엔 영향 없음, fire-and-forget)
 - 시트 행은 Supabase `id`(uuid)로 매칭 → 수정/삭제가 같은 행에 반영
 - CORS: `mode:'no-cors'` + `Content-Type:text/plain` 으로 preflight 회피 (응답은 읽지 않음)
@@ -707,6 +712,7 @@ node scripts/test_period.js                             # 주기 판정 (집계�
 node scripts/test_net.js                                # 순액 집계 (한도·분석 금액을 건드렸다면)
 node scripts/test_tax.js                                # 연말정산 계산·한도 판정 (연말정산·한도 탭을 건드렸다면)
 node scripts/test_optimistic.js                         # 저장 직후 즉시 반영 (저장·삭제·로드를 건드렸다면)
+node scripts/test_ledger.js                             # 이동·되돌리기·잔액 맞추기·집계 제외 (내역·계좌·집계를 건드렸다면)
 node scripts/test_input_habit.js                        # 입력 시트 기본값·입력칸 16px (입력 시트·입력칸 CSS를 건드렸다면)
 node scripts/test_samepoint.js                          # 분석 탭 같은 시점 비교 (분석 요약·진단을 건드렸다면)
 node scripts/test_limit_view.js                         # 한도 탭·진입 모션 (한도 탭·render()를 건드렸다면)
@@ -769,11 +775,12 @@ Windows 작업 사본은 CRLF, 리포 blob은 LF라 작업 사본과 비교하�
 - 토글 버튼 3개: `tgExp`(지출)·`tgInc`(입금)·`tgTrf`(이동). `setType(t)`가 버튼 색(`tg-e/tg-i/tg-t`)과 행 표시를 토글
 - **'이동'(계좌간 이동)** 선택 시: 카테고리·결제수단·계좌 행(`#rowCategory/#rowMethod/#rowAccount`) 숨김 → 출금/입금계좌 행(`#rowFromAccount/#rowToAccount`) 노출. `fFromAccount`·`fToAccount` 셀렉트는 계좌 마스터로 채움
 - 저장 시 `saveTransfer()`가 거래 2건 insert: 출금계좌 `지출` + 입금계좌 `입금`, 둘 다 `category=TRANSFER_CAT('계좌간 이동')`. 계좌 탭 잔액은 정확히 반영(출금 −, 입금 +)
-- **소비/수입 통계에서 제외**: `isTransfer(r)`(=`r.category===TRANSFER_CAT`) 헬퍼로 `expOf/incOf`·`aggCat`·분석 집계·한도 spent에서 이동을 빼서 총지출·총수입·분류·분석이 부풀지 않음. **계좌 탭(`viewAccount`)은 이원화**: 잔액(`bal`·계좌별)은 이동 포함(계좌간 돈 흐름에 필요), 상단 총수입·총지출 카드는 이동 제외 표시('계좌간 이동 제외' 캡션). 새 집계 추가 시 `!isTransfer(r)` 적용 여부 판단
-- 내역(list) 리스트엔 이동 2건이 그대로 보임 + `🔄` 아이콘과 `.chip.trf`(파란 '출금·이동'/'입금·이동' 배지)로 한 쌍임을 표시. 날짜별 소계 `de=expOf()`도 이동 제외라, 이동이 낀 날은 보이는 지출행이 소계에 안 잡힐 수 있음(의도된 동작)
-- **수정 불가**: 이동 leg는 한 쌍이라 단건 수정 시 짝과 어긋남 → `editEntry`가 `isTransfer(r)`이면 토스트 띄우고 차단(삭제 후 재등록 유도). 신규 입력에서만 `tgTrf` 노출
-- **짝 삭제**: `delEntry(id)`가 이동 leg 삭제 시 짝(같은 member·date·amount·`TRANSFER_CAT`·반대 type)을 찾아 `.in("id",[id,mate])`로 함께 삭제 + 구글 시트 백업도 양쪽 전송. 동일 이동이 2쌍 있어도 1건씩 매칭돼 남은 쌍은 유효하게 보존됨
-- **짝 없는 leg 감지**: `orphanTransfers()`가 (멤버·날짜·금액) 그룹에서 지출·입금 수를 맞춰보고 남는 쪽을 반환 → `orphanBanner()`가 계좌 탭 상단에 경고. 한쪽만 남으면 **그 계좌 잔액이 금액만큼 틀어지는데 `isTransfer`로 통계에서도 빠져 화면 어디에도 안 드러난다**(구 시트 이관분으로 추정되는 50만원 건이 그렇게 숨어 있었음 — 코드 경로로는 재현 불가). 짝 판정 기준은 `delEntry`와 반드시 같이 움직일 것
+- **소비/수입 통계에서 제외**: `isNeutral(r)`(이동 또는 잔액 맞추기) 헬퍼로 `expOf/incOf`·`aggCat`·분석 집계·한도 spent에서 이동을 빼서 총지출·총수입·분류·분석이 부풀지 않음. **계좌 탭(`viewAccount`)은 이원화**: 잔액(`bal`·계좌별)은 이동 포함(계좌간 돈 흐름에 필요), 상단 총수입·총지출은 둘 다 제외('계좌간 이동, 잔액 맞추기 제외' 각주). 새 집계엔 `!isNeutral(r)`을 넣을 것
+- 내역(list)엔 이동이 **한 줄**로 보인다(`mergeTransfers`: 제목 `출금계좌 → 입금계좌`, 금액은 부호·색 없음). 날짜별 소계도 이동·잔액 맞추기 제외라, 보이는 금액의 합과 소계가 다를 수 있음(의도된 동작)
+- **수정**: 이동도 고칠 수 있다(2026-12-23). `editEntry`가 두 leg를 함께 열고 `saveTransfer`가 한 요청으로 저장한다. 이동을 지출로, 지출을 이동으로 바꾸는 것은 막아 둔다(구분 버튼이 '이동'만 보인다)
+- **짝 삭제**: `delEntry(id)`가 `transferMate`로 짝을 찾아 `.in("id",[id,mate])`로 함께 삭제 + 구글 시트 백업도 양쪽 전송. 되돌리면 둘 다 돌아온다
+- ⚠️ `계좌간 이동`·`잔액 맞추기`는 앱이 쓰는 이름이라 설정에서 카테고리로 추가할 수 없다(`addMaster`) — 사용자가 만들면 그 지출이 모든 합계에서 조용히 빠진다
+- **짝 없는 leg 감지**: `orphanTransfers()`가 남는 쪽을 반환 → `orphanBanner()`가 계좌 탭 상단에 경고. 한쪽만 남으면 **그 계좌 잔액이 금액만큼 틀어지는데 `isTransfer`로 통계에서도 빠져 화면 어디에도 안 드러난다**(구 시트 이관분으로 추정되는 50만원 건이 그렇게 숨어 있었음 — 코드 경로로는 재현 불가). 짝 판정은 `transferPairs` 한 곳뿐이다
 
 ### 모바일 대응 주의사항
 - `<input list="datalist">` 사용 금지 → iOS Safari 미지원

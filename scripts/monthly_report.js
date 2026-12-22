@@ -125,7 +125,7 @@ async function due(){
     const cur = cycleAt(m, today);
     const elapsed = Math.floor((today.getTime() - cur.sT) / DAY);   // 새 주기 시작일 = 0
     const p = prevCycle(m, cur), info = periodInfo(p);
-    const rowsN = A("ROWS").filter(r => r.member === m && A("inPeriodRow")(r, p)).length;
+    const rowsN = A("ROWS").filter(r => r.member === m && A("inPeriodRow")(r, p) && !A("isAdjust")(r)).length;
     out.push({ member:m, ...info, billingStart:A("BILLING_STARTS")[m], daysSinceEnd:elapsed + 1,
                reported:have.has(m + "|" + info.start), rows:rowsN,
                due:elapsed >= GRACE_DAYS && !have.has(m + "|" + info.start) && rowsN > 0 });
@@ -142,7 +142,8 @@ async function facts(m, startArg){
   const prevs = []; for(let p = P, i = 0; i < PREV_N; i++){ p = prevCycle(m, p); prevs.push(p); }
 
   const inP = A("inPeriodRow"), isT = A("isTransfer"), netSplit = A("netSplit"), limitUsage = A("limitUsage");
-  const mine = A("ROWS").filter(r => r.member === m);
+  // 잔액 맞추기는 쓴 돈도 번 돈도 아니다 — 여기서 한 번에 빼야 기록한 날 수·마지막 기록일에도 안 섞인다
+  const mine = A("ROWS").filter(r => r.member === m && !A("isAdjust")(r));
   const rowsOf = p => mine.filter(r => inP(r, p));
   const cur = rowsOf(P), prevRows = prevs.map(rowsOf);
   const n = netSplit(cur), pn = prevRows.map(netSplit);
@@ -212,7 +213,7 @@ async function facts(m, startArg){
 
   const out = {
     member:m, period:periodInfo(P), generatedFor:ymdOf(todayDate()),
-    note:"금액 단위 원. expense/income 은 앱 분석 탭과 같은 기준 — 같은 카테고리 입금 중 정산·환불 크기(그 카테고리 지출 이하, 20% 여유)만 지출에서 빼고 나머지 입금은 수입. 계좌간 이동 제외.",
+    note:"금액 단위 원. expense/income 은 앱 분석 탭과 같은 기준 — 같은 카테고리 입금 중 정산·환불 크기(그 카테고리 지출 이하, 20% 여유)만 지출에서 빼고 나머지 입금은 수입. 계좌간 이동·잔액 맞추기 제외.",
     totals:{ expense:n.expTot, income:n.incTot, net:n.incTot - n.expTot,
              grossExpense:A("expOf")(cur), grossIncome:A("incOf")(cur), txCount:cur.length - transfers.length },
     previousCycles:prevs.map((p, i) => ({ ...periodInfo(p), expense:pn[i].expTot, income:pn[i].incTot, txCount:prevRows[i].length,

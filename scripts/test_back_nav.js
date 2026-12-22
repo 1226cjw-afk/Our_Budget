@@ -78,6 +78,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await back(); s4 = await st();
   ok("레이어를 다 닫은 뒤 뒤로 → 이전 탭(내역)", s4.tab === "list", s4.tab);
 
+  // ④-2 잔액 맞추기 시트도 뒤로가기로 닫힌다
+  await tapTab("계좌");
+  await ev("document.querySelector('.a-fit').click(); 1"); await sleep(300);
+  const balOpen = () => ev("document.getElementById('balOv').classList.contains('open')");
+  ok("(전제) 잔액 맞추기 시트가 열렸다", await balOpen());
+  await back();
+  ok("잔액 맞추기 시트에서 뒤로 → 시트만 닫힌다", !(await balOpen()) && (await st()).tab === "acct" && !(await ev("document.body.classList.contains('sheet-open')")));
+  await back();
+
   // ⑤ 분류 카드 드릴다운 → 뒤로 → 분류
   await tapTab("분류");
   const p5 = JSON.parse(await ev("(function(){var c=document.querySelector('.ccard.link'); c.scrollIntoView({block:'center'}); var r=c.getBoundingClientRect(); return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()"));

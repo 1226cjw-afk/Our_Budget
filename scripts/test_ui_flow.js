@@ -11,7 +11,7 @@
 //   ⑥ 이어 적기: 카테고리 → 메모 → 저장하고 계속, 세 번 누르면 한 건이 끝나는가(결제수단·날짜 유지)
 //   ⑦ 필수 안내가 시트 '위에' 보이는가 — 2026-12-23까지 토스트가 시트 뒤에 가려 아무 일도 없는 것처럼 보였다
 //   ⑧ 폰 키보드가 떠 있어도 저장 버튼과 적던 칸이 키보드 위에 있는가(visualViewport 흉내)
-// ⚠️ 실서비스 DB 를 건드리지 않는다(lib_mock.js). 삭제는 스텁으로 덮고 confirm 은 '취소'를 돌려준다.
+// ⚠️ 실서비스 DB 를 건드리지 않는다(lib_mock.js — 저장·삭제는 그 페이지의 메모리에만, 구글 시트 백업도 막는다).
 const http = require("http"), os = require("os"), path = require("path"), fs = require("fs");
 const { spawn } = require("child_process");
 const ROOT = path.join(__dirname, "..");
@@ -32,7 +32,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await new Promise(r => ws.addEventListener("open", r));
   ws.addEventListener("message", e => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m.result); pend.delete(m.id); } });
   await send("Page.enable", {}); await send("Runtime.enable", {});
-  await send("Network.enable", {}); await send("Network.setBlockedURLs", { urls: ["*@supabase/supabase-js*"] });
+  await send("Network.enable", {}); await send("Network.setBlockedURLs", { urls: ["*@supabase/supabase-js*", "*script.google.com*"] });
   const ev = async x => { const r = await send("Runtime.evaluate", { expression: x, returnByValue: true, awaitPromise: true }); return r.result.value; };
   const tap = async (x, y) => { for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); };
   let bad = 0; const ok = (n, c, d) => { if (!c) bad++; console.log((c ? "ok   " : "FAIL ") + n + (d ? "  — " + d : "")); };
@@ -41,23 +41,62 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await send("Page.navigate", { url: "file:///" + tmp.replace(/\\/g, "/") }); await sleep(2500);
   await ev("try{closeDeviceUser()}catch(e){}; goTab('list'); setScope('all'); 1");
   await sleep(500);
-  // 저장·삭제 함수는 스텁으로 덮는다(가짜 DB지만 원칙대로)
-  await ev("window.__calls=[]; window.delEntry=function(id){__calls.push(['del',id]); return confirm('x');}; window.confirm=function(){return false}; 1");
+  const J = async x => JSON.parse(await ev("JSON.stringify(" + x + ")"));
+  const mid = sel => J(`(function(){var r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()`);
+  // 화면 가운데로 데려온 뒤 그 자리를 실제로 누른다. sel 은 페이지 안에서 요소를 돌려주는 식
+  const tapEl = async x => { await tap(...await J(`(function(){var e=${x}; e.scrollIntoView({block:'center'}); var r=e.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()`)); await sleep(350); };
+  const rowOf = id => `[...document.querySelectorAll('.item')].find(function(e){return e.getAttribute('onclick').indexOf("'${id}'")>0})`;
+  const sheet = () => J("({open:document.getElementById('overlay').classList.contains('open'), title:document.getElementById('sheetTitle').textContent})");
 
-  // ① 행 몸통(카테고리 글자)을 실제 좌표로 탭 → 수정 시트
-  const p1 = JSON.parse(await ev("(function(){var it=document.querySelector('.item'); it.scrollIntoView({block:'center'}); var r=it.querySelector('.i-cat').getBoundingClientRect(); return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()"));
-  await tap(p1.x, p1.y); await sleep(300);
-  const t1 = JSON.parse(await ev("JSON.stringify({open:document.getElementById('overlay').classList.contains('open'), title:document.getElementById('sheetTitle').textContent})"));
-  ok("행을 누르면 수정 시트가 열린다", t1.open && t1.title === "내역 수정", JSON.stringify(t1));
-  await ev("closeSheet(); 1"); await sleep(200);
+  // ① 행을 실제 좌표로 탭 → 수정 시트
+  const rid = await ev("ROWS.find(function(r){return !isTransfer(r) && r.memo && r.member===memberFilter}).id"), n1 = await ev("ROWS.length");
+  await tapEl(rowOf(rid));
+  const t1 = await sheet();
+  ok("행을 누르면 수정 시트가 열린다", t1.open && t1.title === "내역 수정" && (await ev("editId")) === rid, JSON.stringify(t1));
 
-  // ② '삭제' 글자 바로 위·아래 10px(넓힌 영역) 탭 → 삭제만 불리고 시트는 안 열린다
-  const p2 = JSON.parse(await ev("(function(){var b=document.querySelector('.b-del'); b.scrollIntoView({block:'center'}); var r=b.getBoundingClientRect(); return JSON.stringify({x:r.left+r.width/2,y:r.top-9, y2:r.bottom+9})})()"));
-  await tap(p2.x, p2.y); await sleep(200);
-  await tap(p2.x, p2.y2); await sleep(300);
-  const t2 = JSON.parse(await ev("JSON.stringify({calls:__calls.length, open:document.getElementById('overlay').classList.contains('open')})"));
-  ok("삭제 글자 위·아래 9px을 눌러도 삭제가 받는다(넓힌 영역)", t2.calls === 2, JSON.stringify(t2));
-  ok("삭제를 눌러도 수정 시트는 안 열린다(전파 차단)", !t2.open);
+  // ② 시트의 삭제 → 묻지 않고 지워지고, 떠 있는 '되돌리기'를 누르면 돌아온다
+  await tap(...await mid("#delBtn")); await sleep(400);
+  const t2 = await J("({n:ROWS.length, dom:!!" + rowOf(rid) + ", toast:document.getElementById('toast').className, open:document.getElementById('overlay').classList.contains('open')})");
+  ok("삭제하면 바로 사라지고 시트가 닫힌다", t2.n === n1 - 1 && !t2.dom && !t2.open && /show/.test(t2.toast), JSON.stringify(t2));
+  const hit = await J("(function(){var r=document.querySelector('.t-act').getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {hit:e&&e.className,h:r.height}})()");
+  ok("되돌리기 버튼이 가려지지 않고 44px 이상", hit.hit === "t-act" && hit.h >= 44, JSON.stringify(hit));
+  await tap(...await mid(".t-act")); await sleep(400);
+  ok("되돌리기를 누르면 돌아온다", (await ev("ROWS.length")) === n1 && (await ev("!!" + rowOf(rid))) === true);
+  ok("안내가 사라진 자리는 눌리지 않는다(뒤 화면을 막지 않는다)", (await ev("(function(){toast('x');var t=document.getElementById('toast');return getComputedStyle(t).pointerEvents})()")) === "none");
+  ok("시트 백업은 가짜로만 갔다", (await J("__sheet.map(function(x){return x.action})")).join() === "delete,upsert");
+
+  // ②-2 이동은 한 줄이고, 누르면 두 계좌가 골라진 채 열린다
+  const trf = await J("ROWS.filter(isTransfer).map(function(r){return r.id})");
+  ok("이동 두 행이 한 줄로 보인다", (await ev(`[${trf.map(rowOf)}].filter(Boolean).length`)) === 1);
+  await ev("closeSheet(); 1"); await tapEl(`(${rowOf(trf[0])}||${rowOf(trf[1])})`);
+  const t3 = await J("({t:document.getElementById('sheetTitle').textContent, from:$('fFromAccount').value, to:$('fToAccount').value, types:[...document.querySelectorAll('.s-who .tg')].filter(function(e){return e.offsetWidth}).length})");
+  ok("이동을 누르면 두 계좌가 골라진 수정 시트", t3.t === "이동 수정" && t3.from === "국민은행" && t3.to === "현대카드" && t3.types === 1, JSON.stringify(t3));
+  await ev("closeSheet(); 1");
+
+  // ②-3 잔액 맞추기 — 누르고, 적고, 키보드가 떠도 버튼이 보이고, 저장된다
+  await ev("goTab('acct'); 1"); await sleep(400);
+  await tapEl("document.querySelector('.a-fit')");
+  const bal1 = await J("({open:document.getElementById('balOv').classList.contains('open'), focus:document.activeElement.id, seen:bal.seen})");
+  ok("맞추기를 누르면 시트가 열리고 금액 칸에 커서가 있다", bal1.open && bal1.focus === "balAmt", JSON.stringify(bal1));
+  await send("Input.insertText", { text: "1234567" }); await sleep(100);
+  ok("쉼표가 붙고 차이가 보인다", (await ev("$('balAmt').value")) === "1,234,567" && (await ev("$('balNote').textContent")).includes((await ev("won(Math.abs(1234567-bal.seen))"))), await ev("$('balNote').textContent"));
+  await ev("Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>innerHeight-300}); visualViewport.dispatchEvent(new Event('resize')); 1"); await sleep(400);
+  const bal2 = await J("(function(){var r=document.getElementById('balBtn').getBoundingClientRect(),i=document.getElementById('balAmt').getBoundingClientRect();return {btn:r.bottom,top:i.top,vh:innerHeight}})()");
+  ok("키보드가 떠도 맞추기 버튼과 입력칸이 보인다", bal2.btn <= bal2.vh - 300 && bal2.top > 0, JSON.stringify(bal2));
+  await tap(...await mid("#balBtn")); await sleep(500);
+  await ev("delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); 1");
+  const bal3 = await J("({open:document.getElementById('balOv').classList.contains('open'), row:document.querySelector('.acard').innerText, lock:document.body.className, kb:document.documentElement.style.getPropertyValue('--kb')})");
+  ok("맞추면 닫히고 그 계좌 잔액이 적은 값이 된다", !bal3.open && /1,234,567원/.test(bal3.row) && /맞췄어요/.test(bal3.row) && !/sheet-open/.test(bal3.lock) && parseInt(bal3.kb || 0) === 0, JSON.stringify(bal3));
+  // 계좌 이름을 누르면 그 계좌 내역, 맨 위의 맞춘 기록을 누르면 안내가 뜬다
+  await tapEl("document.querySelector('.a-go')");
+  const bal4 = await J("({tab, scope, q:searchQ})");
+  ok("계좌를 누르면 그 계좌의 전체 내역으로", bal4.tab === "list" && bal4.scope === "all" && bal4.q === "국민은행", JSON.stringify(bal4));
+  const aid = await ev("ROWS.find(isAdjust).id");
+  await tapEl(rowOf(aid));
+  ok("맞춘 기록을 누르면 안내와 삭제만", (await ev("$('balBody').innerText")).includes("국민은행") && (await ev("$('balForm').offsetHeight")) === 0);
+  await tapEl("document.querySelector('#balBody .s-btn.del')");
+  ok("거기서 삭제하면 닫히고 기록이 사라진다", !(await ev("ROWS.some(isAdjust)")) && !(await ev("document.getElementById('balOv').classList.contains('open')")));
+  await ev("setSearch(''); toast(''); 1");
 
   // ③ 키보드: 분류 카드에 포커스 → Enter
   await ev("goTab('cat'); 1"); await sleep(400);
@@ -70,7 +109,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // ④ 스크롤 없이 금액·카테고리·메모가 제목줄과 바닥 버튼 사이에 다 보이고, 저장 버튼이 눌린다
   const box = "(function(){var q=function(s){var r=document.querySelector(s).getBoundingClientRect();return {t:Math.round(r.top),b:Math.round(r.bottom)}};" +
     "var b=document.getElementById('saveBtn').getBoundingClientRect(), e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);" +
-    "return JSON.stringify({head:q('.s-top'),foot:q('.s-foot'),amount:q('#fAmount'),cat:q('#fCategoryChips'),memo:q('#fMemo'),acct:q('#fAccountChips'),vh:innerHeight,hit:e&&e.id})})()";
+    "return JSON.stringify({head:q('.s-top'),foot:q('#overlay .s-foot'),amount:q('#fAmount'),cat:q('#fCategoryChips'),memo:q('#fMemo'),acct:q('#fAccountChips'),vh:innerHeight,hit:e&&e.id})})()";
   for (const [w, h] of [[390, 844], [375, 667]]) {
     await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: true });
     await ev("closeSheet(); openSheet(); document.activeElement.blur(); 1"); await sleep(400);
@@ -82,7 +121,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(`${w}×${h}: 끝까지 내리면 마지막 칸(계좌)이 버튼에 안 가린다`, u.acct.b <= u.foot.t, JSON.stringify(u));
   }
   // 금액 칸 '원' 단위가 입력과 겹치지 않는다
-  const t6 = JSON.parse(await ev("(function(){var i=document.getElementById('fAmount'); i.value='1,234,567,890'; var u=document.querySelector('.amt-u').getBoundingClientRect(), r=i.getBoundingClientRect(); var cs=getComputedStyle(i); return JSON.stringify({fs:cs.fontSize, padR:cs.paddingRight, uLeft:Math.round(u.left), contentRight:Math.round(r.right-parseFloat(cs.paddingRight))})})()"));
+  const t6 = JSON.parse(await ev("(function(){var i=document.getElementById('fAmount'); i.value='1,234,567,890'; var u=document.querySelector('#overlay .amt-u').getBoundingClientRect(), r=i.getBoundingClientRect(); var cs=getComputedStyle(i); return JSON.stringify({fs:cs.fontSize, padR:cs.paddingRight, uLeft:Math.round(u.left), contentRight:Math.round(r.right-parseFloat(cs.paddingRight))})})()"));
   ok("금액 글자 22px · '원'이 입력 영역 밖(오른쪽 여백)에 있다", t6.fs === "22px" && t6.uLeft >= t6.contentRight, JSON.stringify(t6));
 
 
@@ -93,7 +132,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     window.backupToSheet=()=>{}; window.syncInBackground=async()=>{}; closeSheet(); openSheet(); return 1})()`);
   await sleep(300);
   const at = async sel => {
-    await ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}),r=e.getBoundingClientRect(),f=document.querySelector(".s-foot").getBoundingClientRect();
+    await ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}),r=e.getBoundingClientRect(),f=document.querySelector("#overlay .s-foot").getBoundingClientRect();
       if(!e.closest(".s-foot")&&(r.bottom>f.top||r.top<70))e.scrollIntoView({block:"center"})})()`);
     return JSON.parse(await ev(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2])})()`));
   };
@@ -128,7 +167,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const s7 = JSON.parse(await ev(seen));
   ok("금액이 비면 안내가 시트 위에 보인다", s7.on && s7.hit === "toast" && /금액/.test(s7.text), JSON.stringify(s7));
   await ev("$('fAmount').value='1,000'; pickChip('fCategory',0); saveEntry(); 1"); await sleep(400);
-  const s7b = JSON.parse(await ev("(()=>{const r=document.getElementById('fMethodChips').getBoundingClientRect(),f=document.querySelector('.s-foot').getBoundingClientRect(),h=document.querySelector('.s-top').getBoundingClientRect();return JSON.stringify({top:r.top,bottom:r.bottom,foot:f.top,head:h.bottom,miss:document.getElementById('rowMethod').classList.contains('miss')})})()"));
+  const s7b = JSON.parse(await ev("(()=>{const r=document.getElementById('fMethodChips').getBoundingClientRect(),f=document.querySelector('#overlay .s-foot').getBoundingClientRect(),h=document.querySelector('.s-top').getBoundingClientRect();return JSON.stringify({top:r.top,bottom:r.bottom,foot:f.top,head:h.bottom,miss:document.getElementById('rowMethod').classList.contains('miss')})})()"));
   ok("결제수단이 비면 그 칸이 보이는 자리로 간다", s7b.miss && s7b.top >= s7b.head && s7b.bottom <= s7b.foot, JSON.stringify(s7b));
 
   // ⑧ 키보드 — 헤드리스엔 키보드가 없어 visualViewport 를 줄여 흉내낸다

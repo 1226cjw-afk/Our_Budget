@@ -156,14 +156,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 
 /* ── 터치 영역 넓히기 (2026-10-25) ──
    보이는 크기는 그대로 두고 **누르는 영역만** ::after 로 키운다(레이아웃·디자인 불변).
-   실측(audit_ux.js, elementFromPoint): 내역 수정·삭제 22×19px · 주기 라벨 높이 22px · 새로고침 32px ·
+   실측(audit_ux.js, elementFromPoint): 주기 라벨 높이 22px · 새로고침 32px ·
    주기 ◀▶ 30×26px · 설정 삭제 42×24px — 손가락(≈44px)보다 한참 작았다.
    ⚠️ 가로 확장은 이웃 대상과의 간격 절반 이하로 둘 것 — 넘으면 옆 버튼을 누른 게 이 버튼으로 간다. */
-.hd-chip,.hd-btn,.pnav button,.pnav-t,.b-edit,.b-del,.m-del,.m-ico,.s-x,.picker-cl{position:relative}
+.hd-chip,.hd-btn,.pnav button,.pnav-t,.m-del,.m-ico,.s-x,.picker-cl{position:relative}
 .hd-chip::after,.hd-btn::after{content:"";position:absolute;inset:-8px -3px}          /* 칩·버튼 간격 6px */
 .pnav button::after{content:"";position:absolute;inset:-9px -7px}
 .pnav-t::after{content:"";position:absolute;inset:-10px -8px}
-.b-edit::after,.b-del::after{content:"";position:absolute;inset:-12px -7px}            /* .i-act 간격 14px */
 .m-del::after{content:"";position:absolute;inset:-10px -4px}                           /* 옆 셀렉트와 8px */
 .m-ico::after{content:"";position:absolute;inset:-5px}
 .s-x::after,.picker-cl::after{content:"";position:absolute;inset:-7px -4px}
@@ -259,14 +258,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   position:sticky;top:61px;z-index:5;background:var(--bg);
 }
 .dtot{font-size:.75rem;color:var(--ink-3);font-weight:550}
+/* 행 하나가 버튼 하나 — 누르면 수정 시트가 열리고, 삭제는 그 안에 있다. 안의 요소는 전부 span 이다(버튼 안에 div 는 안 된다) */
 .item{
-  display:flex;gap:11px;align-items:flex-start;
-  padding:13px 0;
+  display:flex;gap:11px;align-items:center;width:100%;text-align:left;line-height:inherit;letter-spacing:inherit;
+  padding:12px 0;
   border-bottom:1px solid var(--line);
-  background:none;border-radius:0;
-  transition:opacity .15s;cursor:pointer;
+  transition:opacity .15s;
 }
-/* 행 전체가 '수정'이다. 예전엔 누르면 흐려지기만 하고(:active) 아무 일도 없었다 — 누를 수 있어 보이는데 반응이 없었다 */
 .item:active{opacity:.6}
 .i-ic{
   width:34px;height:34px;min-width:34px;
@@ -274,28 +272,10 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   display:flex;align-items:center;justify-content:center;font-size:1rem;
 }
 .i-bd{flex:1;min-width:0}
-.i-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.i-cat{font-size:.9375rem;font-weight:500;line-height:1.35;letter-spacing:-.01em}
+.i-t,.i-sub{display:block;overflow-wrap:anywhere}
+.i-t{font-size:.9375rem;font-weight:500;line-height:1.35;letter-spacing:-.01em}
+.i-sub{font-size:.8125rem;color:var(--ink-2);font-weight:450;line-height:1.5}
 .i-amt{font-size:.9375rem;font-weight:600;white-space:nowrap;letter-spacing:-.02em}
-/* 서브텍스트 한 줄 — 옛 칩 3개를 가운뎃점으로 이었다.
-   수정·삭제는 별도 행이 아니라 이 줄의 오른쪽 끝에 붙어 행을 2줄로 유지한다. */
-.i-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:1px}
-.i-sub{flex:1;min-width:0;font-size:.8125rem;color:var(--ink-3);font-weight:450;line-height:1.5}
-.i-sub .memo{color:var(--ink-2)}
-.chip{
-  font-size:.75rem;color:var(--ink-3);background:none;
-  padding:0;border:none;font-weight:450;
-}
-.chip.mem{color:var(--ink-2);font-weight:550}
-.chip.trf{color:var(--s1);font-weight:600}
-/* 테두리 없는 텍스트 버튼 — 행마다 상자가 2개씩 뜨면 룰선 리스트가 도로 카드처럼 보인다.
-   ⚠️ 없애지는 말 것: 계좌간 이동은 수정이 막혀 있어 여기 삭제가 유일한 제거 수단이다. */
-.i-act{display:flex;gap:14px;flex-shrink:0;padding-bottom:1px}
-.b-edit,.b-del{padding:2px 0;font-size:.75rem;font-weight:550;border:none;background:none;transition:color .15s}
-.b-edit{color:var(--ink-3)}
-.b-edit:hover{color:var(--ink)}
-.b-del{color:var(--ink-3)}
-.b-del:hover{color:var(--exp)}
 
 /* ── 분류 행 ── */
 .ccard{
@@ -452,12 +432,20 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .am-l{font-size:.6875rem;font-weight:600;color:var(--ink-3);margin-bottom:2px;letter-spacing:.01em}
 .am-v{font-size:.9375rem;font-weight:600;letter-spacing:-.02em}
 .acard{
-  background:none;border:none;border-bottom:1px solid var(--line);border-radius:0;
-  padding:14px 0;margin-bottom:0;
-  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;
 }
+.a-go{flex:1;min-width:0;text-align:left;line-height:inherit;padding:12px 0}   /* 이름 쪽을 누르면 그 계좌의 내역으로 */
+.a-go:active{opacity:.6}
+.a-nm,.a-sub{display:block;overflow-wrap:anywhere}
 .a-nm{font-size:.9375rem;font-weight:500;letter-spacing:-.01em}
-.a-sub{font-size:.75rem;color:var(--ink-3);margin-top:1px;font-weight:450}
+.a-sub{font-size:.75rem;color:var(--ink-2);margin-top:1px;font-weight:450}
+.a-fit{
+  min-height:44px;padding:0 12px;flex-shrink:0;
+  border:1px solid var(--line-2);border-radius:8px;background:var(--bg);color:var(--ink);
+  font-size:.8125rem;font-weight:600;
+}
+.a-fit:active{opacity:.6}
 .a-bal{font-size:.9375rem;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
 
 /* ── FAB ── */
@@ -484,6 +472,10 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   box-shadow:0 2px 8px rgba(0,0,0,.14);
 }
 .toast.show{opacity:1}
+/* 되돌리기가 달린 안내 — 버튼이 있을 때만 눌린다 */
+.toast.act{display:flex;align-items:center;gap:4px;padding:3px 6px 3px 18px}
+.toast.act.show{pointer-events:auto}
+.t-act{min-height:44px;padding:0 12px;font-size:.875rem;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 /* 시트가 열려 있으면 위쪽에 — 아래는 키보드와 저장 버튼 자리다. --vt 는 syncKb() 가 넣는다 */
 body.sheet-open .toast{bottom:auto;top:calc(72px + var(--vt,0px))}
 
@@ -541,7 +533,7 @@ body.sheet-open{overflow:hidden}
 /* 금액 — 시트에서 가장 중요한 값이라 크기·굵기로 위계를 준다(색 예산은 늘리지 않는다).
    단위 '원'을 칸 안에 붙여 자릿수를 읽기 쉽게 — 오른쪽 여백은 그 자리다 */
 .amtw{position:relative}
-#fAmount{font-size:1.375rem;font-weight:650;letter-spacing:-.02em;padding:10px 40px 10px 14px}
+#fAmount,#balAmt{font-size:1.375rem;font-weight:650;letter-spacing:-.02em;padding:10px 40px 10px 14px}
 .amt-u{position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:1rem;font-weight:550;color:var(--ink-3);pointer-events:none}
 .inp option{background:var(--bg)}
 
@@ -736,6 +728,10 @@ body.sheet-open{overflow:hidden}
 .wc-t{font-size:.875rem;font-weight:650;color:var(--warn);margin-bottom:6px}
 .wc-b{font-size:.8125rem;color:var(--ink-2);line-height:1.65}
 .wc-b b{color:var(--ink);font-weight:600}
+.sec>.warn-card{margin-top:14px}
+.wc-row{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left;line-height:1.5;font-size:.8125rem;color:var(--ink-2);border-top:1px solid var(--line-2)}
+.wc-row:first-of-type{margin-top:8px}
+.wc-row b{color:var(--ink);font-weight:600}
 .wc-btn{
   margin-top:11px;padding:9px 15px;background:var(--ink);color:var(--on-ink);
   border:1px solid var(--ink);border-radius:8px;font-weight:600;font-size:.8rem;
@@ -784,6 +780,19 @@ body.sheet-open{overflow:hidden}
 .picker-opt:last-child{border:none}
 .picker-opt.on{color:var(--ink);background:var(--fill);font-weight:650}
 .picker-opt:active{background:var(--fill-2)}
+
+/* ── 잔액 맞추기 시트 ── 입력칸이 있어 키보드가 뜨면 그만큼 위로 올린다(syncKb) */
+#balOv{bottom:var(--kb,0px)}
+#balOv .picker-sht{max-height:100%}
+.bal-bd{padding:16px 20px 0;font-size:.875rem;color:var(--ink-2);line-height:1.6;overflow-y:auto}
+.bal-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.bal-bd b{color:var(--ink);font-weight:650}
+.bal-row b{font-size:1.0625rem;letter-spacing:-.02em;white-space:nowrap}
+.bal-bd,.bal-note,.wc-b{word-break:keep-all}
+.bal-bd p+p{margin-top:8px}
+.bal-bd .s-btn{width:100%;margin:16px 0 18px}
+.bal-f{padding:14px 20px 18px;display:flex;flex-direction:column}
+.bal-note{font-size:.8125rem;color:var(--ink-2);line-height:1.6;min-height:3.2em;margin:10px 0}   /* 두 줄 자리를 늘 비워 둔다 — 글이 바뀌어도 버튼이 안 움직인다 */
 
 /* ── 로그인 게이트 ── */
 /* .picker-ov(고정 오버레이·백드롭)를 재사용하되 하단 시트가 아니라 중앙 카드.
@@ -955,7 +964,23 @@ body.sheet-open{overflow:hidden}
   </button>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="picker-ov" id="balOv" onclick="closeBal()">
+  <div class="picker-sht" role="dialog" aria-labelledby="balTitle" onclick="event.stopPropagation()">
+    <div class="picker-hd">
+      <span class="picker-t" id="balTitle"></span>
+      <button class="picker-cl" onclick="closeBal()">닫기</button>
+    </div>
+    <div class="bal-bd" id="balBody"></div>
+    <form class="bal-f" id="balForm" onsubmit="saveBal();return false">
+      <label class="flb" for="balAmt">실제 잔액</label>
+      <div class="amtw"><input class="inp" id="balAmt" inputmode="numeric" placeholder="0" autocomplete="off" enterkeyhint="done" oninput="fmtNum(this);drawBal()"><span class="amt-u" aria-hidden="true">원</span></div>
+      <div class="bal-note" id="balNote"></div>
+      <button type="submit" class="s-btn main" id="balBtn">맞추기</button>
+    </form>
+  </div>
+</div>
 
 <div class="picker-ov" id="pickerOv" onclick="closePicker()">
   <div class="picker-sht" onclick="event.stopPropagation()">
@@ -1092,6 +1117,7 @@ body.sheet-open{overflow:hidden}
 /* ── 상수 ── */
 const DEFAULT_CATS = ["식비","생활비","교통","의료","쇼핑","문화","교육","통신","보험","고정비","데이트","월급","이자","기타"];
 const TRANSFER_CAT = "계좌간 이동";  // 계좌간 이동 거래 카테고리 — 소비/수입 통계에선 제외, 계좌 잔액엔 반영
+const ADJUST_CAT   = "잔액 맞추기";  // 앱 잔액을 실제 잔액에 맞춘 차액 — 위와 같이 통계에선 제외, 잔액엔 반영
 const MASTER_KEYS  = {categories:"카테고리", methods:"결제수단", accounts:"계좌"};
 const MASTER_TYPE  = {categories:"category", methods:"method", accounts:"account"};  // JS key → DB type
 const MASTER_KEY_OF= {category:"categories", method:"methods", account:"accounts"};   // DB type → JS key
@@ -1104,7 +1130,7 @@ const RECENT_DAYS     = 45;                   // 1차 로드 창 — 결제 주�
 // 구글 시트 백업 (Apps Script 웹앱). URL 비우면 백업 비활성.
 const GAS_BACKUP_URL    = "https://script.google.com/macros/s/AKfycbweq9PLy5VDBa68VN-76aWL8wUW6nvLZOlVaktn5oZE-HMkwg_iuXNGP6dBfcqjH56G/exec";  // Apps Script 웹앱
 const GAS_BACKUP_SECRET = "ourbudget-backup-2026";  // GAS 코드의 SECRET과 동일하게
-const CAT_ICON     = {생활비:"🛒",고정비:"🏠",월급:"💵",이자:"📈",데이트:"❤️",식비:"🍽️",교통:"🚌",의료:"💊",쇼핑:"👜",문화:"🎬",교육:"📚",통신:"📱",보험:"🛡️",기타:"📌","계좌간 이동":"🔄"};
+const CAT_ICON     = {생활비:"🛒",고정비:"🏠",월급:"💵",이자:"📈",데이트:"❤️",식비:"🍽️",교통:"🚌",의료:"💊",쇼핑:"👜",문화:"🎬",교육:"📚",통신:"📱",보험:"🛡️",기타:"📌","계좌간 이동":"🔄","잔액 맞추기":"⚖️"};
 /* 연말정산 — 결제수단별 소득공제 구분.
    공제율은 체크·현금영수증이 동일(30%)하지만, 사용 추이를 따로 보려고 화면에선 셋을 분리한다. */
 const TY_KINDS     = {credit:"신용", check:"체크", cash:"현금영수증", none:"제외"};   // ⚠️ cash 라벨을 '현금'으로 되돌리지 말 것 — 영수증 없는 현금을 고르게 만든다   // 지출: 결제수단별 공제 구분
@@ -1201,6 +1227,7 @@ let typeVal      = "지출";
 let memberVal    = null;    // 입력 시트
 let memberNew    = null;    // 새 입력에서 마지막으로 고른 멤버 — 수정 시트(editEntry)의 멤버가 다음 새 입력으로 새지 않게 따로 둔다
 let editId       = null;
+let editLegs     = null;       // 이동을 수정 중이면 {out, inn} — 짝이 없던 쪽은 null
 let loadError    = null;
 // 부분 로드 실패한 테이블 이름들 — 앱은 폴백으로 계속 돌지만 화면 상단 배너로 반드시 표면화한다.
 // (예전엔 master_data 로드가 실패하면 조용히 DEFAULT_CATS로 떨어져 '설정이 사라진' 것처럼 보였다)
@@ -1227,7 +1254,23 @@ const esc = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
 // onclick="fn('…')" 속 JS 문자열 리터럴용 — JS 이스케이프 후 HTML 이스케이프 (따옴표 든 항목명에도 안전)
 const jsq = s => esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"));
 let _toastT=null;  // 연속 호출 시 이전 타이머가 새 토스트를 조기에 닫지 않도록
-const toast    = m => { const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(_toastT); _toastT=setTimeout(()=>t.classList.remove("show"),1800); };
+let _undoFn=null;  // 지금 떠 있는 안내의 버튼이 할 일
+const toast    = m => { const t=$("toast"); _undoFn=null; t.classList.remove("act"); t.textContent=m; showToast(1800); };
+function showToast(ms){
+  const t=$("toast"); t.classList.add("show"); clearTimeout(_toastT);
+  _toastT=setTimeout(()=>{ t.classList.remove("show"); _undoFn=null; }, ms);
+}
+/* 버튼이 달린 안내(5초) — 다른 안내가 뜨면 함께 사라진다 */
+function toastUndo(msg, fn, label="되돌리기"){
+  const t=$("toast"); _undoFn=fn;
+  t.innerHTML=`<span>${esc(msg)}</span><button type="button" class="t-act" onclick="runUndo()">${esc(label)}</button>`;
+  t.classList.add("act"); showToast(5000);
+}
+function runUndo(){
+  const f=_undoFn; if(!f) return;
+  _undoFn=null; $("toast").classList.remove("show");
+  return f();
+}
 const empty    = (ic,msg) => `<div class="empty"><div class="e-ic">${ic}</div><p>${msg.replace(/\n/g,"<br>")}</p></div>`;
 // Supabase 응답 에러 공통 처리 — 에러면 토스트 후 true (호출부는 if(dbErr(res))return; 한 줄)
 const dbErr    = (res,pre="오류") => { if(res.error){ toast(pre+": "+res.error.message); return true; } return false; };
@@ -1243,29 +1286,52 @@ const defMember = () => (DEVICE_USER && MEMBERS.includes(DEVICE_USER)) ? DEVICE_
 // 멤버의 카테고리 목록 — master_data 설정 + 이미 한도가 저장된 카테고리(레거시 보존) 합집합
 const catsOf = m => Array.from(new Set([...((MASTER[m]&&MASTER[m].categories)||DEFAULT_CATS),...Object.keys(LIMITS[m]||{})]));
 
-// 계좌간 이동 거래 여부 — 소비/수입 통계에선 제외, 계좌 잔액엔 포함
+// 돈이 늘거나 준 게 아닌 거래 둘 — 계좌 잔액엔 들어가고 지출·수입 통계에선 빠진다.
+// ⚠️ 새 집계를 만들면 isNeutral 로 뺄 것. isTransfer 는 '짝'을 다루는 자리에서만 쓴다
 const isTransfer = r => r.category===TRANSFER_CAT;
-// 짝 없는 이동 leg 탐지. 한쪽만 남으면 그 계좌 잔액이 금액만큼 틀어지는데, isTransfer()로 수입·지출
-// 통계에서도 빠져 있어 그 돈이 화면 어디에도 드러나지 않는다(50만원 건이 실제로 그렇게 숨어 있었음).
-// 짝 판정 기준은 delEntry의 mate 탐색과 동일하게 유지할 것: 같은 멤버·날짜·금액의 반대 type
-function orphanTransfers(){
-  const g = {};
-  ROWS.forEach(r => {
+const isAdjust   = r => r.category===ADJUST_CAT;
+const isNeutral  = r => isTransfer(r) || isAdjust(r);
+/* 이동의 짝 찾기 — 목록에서 한 줄로 묶기·수정·삭제·'짝 없는 이동' 경고가 모두 이 함수를 쓴다(따로 판정하면 서로 어긋난다).
+   같은 멤버·날짜·금액의 반대 구분끼리. 같은 날 같은 금액이 여러 쌍이면 함께 저장된 것부터 묶는다
+   (한 번에 저장한 두 행은 created_at 이 같다) — 엉뚱한 쪽과 묶이면 하나를 고칠 때 다른 이동의 계좌가 바뀐다. */
+const PAIR_BY = [
+  (a,b) => !!a.created_at && a.created_at===b.created_at && (a.memo||"")===(b.memo||""),
+  (a,b) => !!a.created_at && a.created_at===b.created_at,
+  (a,b) => (a.memo||"")===(b.memo||""),
+  () => true,
+];
+function transferPairs(rows){
+  const g={}, pair=new Map();
+  rows.forEach(r => {
     if(!isTransfer(r)) return;
-    const k = `${r.member}|${r.date}|${Number(r.amount)}`;
-    (g[k] || (g[k] = [])).push(r);
+    const k=`${r.member}|${r.date}|${Number(r.amount)}`;
+    (g[k] || (g[k]=[[],[]]))[r.type==="입금"?1:0].push(r);
   });
-  const out = [];
-  Object.values(g).forEach(list => {
-    const ex = list.filter(r => r.type!=="입금"), inc = list.filter(r => r.type==="입금");
-    const n = Math.min(ex.length, inc.length);   // 앞의 n쌍은 정상 매칭, 남는 쪽이 짝 없는 leg
-    out.push(...ex.slice(n), ...inc.slice(n));
-  });
-  return out.sort((a,b) => String(b.date).localeCompare(String(a.date)));  // 최신순 (동일 날짜는 원래 순서 유지)
+  Object.values(g).forEach(([outs,ins]) => PAIR_BY.forEach(same => outs.forEach(o => {
+    if(pair.has(o.id)) return;
+    const i=ins.find(x => !pair.has(x.id) && same(o,x));
+    if(i){ pair.set(o.id,i); pair.set(i.id,o); }
+  })));
+  return pair;
 }
-// 합계 헬퍼 (지출/수입) — 여러 뷰에서 반복되던 filter+reduce 통합. 이동은 합계에서 제외
-const expOf = rs => rs.reduce((s,r)=>s+((r.type!=="입금"&&!isTransfer(r))?r.amount:0),0);
-const incOf = rs => rs.reduce((s,r)=>s+((r.type==="입금"&&!isTransfer(r))?r.amount:0),0);
+const transferMate = (r, pool=ROWS) => transferPairs(pool).get(r.id) || null;
+/* 목록용 — 짝이 맞는 이동은 출금 행 하나로 묶고 입금 계좌를 to 에 적는다. 원본 행은 건드리지 않는다 */
+function mergeTransfers(rows){
+  const pair=transferPairs(rows);
+  if(!pair.size) return rows;
+  const out=[];
+  rows.forEach(r => { const m=pair.get(r.id); if(!m) out.push(r); else if(r.type!=="입금") out.push({...r, to:m.account}); });
+  return out;
+}
+// 짝 없는 이동 — 한쪽만 남으면 그 계좌 잔액이 금액만큼 틀어지는데, 통계에서도 빠져 있어
+// 그 돈이 화면 어디에도 드러나지 않는다(실제로 그렇게 숨어 있던 건이 있었다)
+function orphanTransfers(){
+  const pair=transferPairs(ROWS);
+  return ROWS.filter(r => isTransfer(r) && !pair.has(r.id)).sort((a,b) => String(b.date).localeCompare(String(a.date)));
+}
+// 합계 헬퍼 (지출/수입) — 여러 뷰에서 반복되던 filter+reduce 통합. 이동·잔액 맞추기는 합계에서 제외
+const expOf = rs => rs.reduce((s,r)=>s+((r.type!=="입금"&&!isNeutral(r))?r.amount:0),0);
+const incOf = rs => rs.reduce((s,r)=>s+((r.type==="입금"&&!isNeutral(r))?r.amount:0),0);
 // CSS 커스텀 프로퍼티를 읽는다 — 차트 색을 하드코딩하면 OS 다크모드에서 따라오지 않는다.
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
@@ -1785,11 +1851,11 @@ async function syncInBackground(){
   renderKeepScroll();
 }
 
-/* ── 구글 시트 백업 (단방향, fire-and-forget) ── */
+/* ── 구글 시트 백업 (단방향) ── 돌려주는 약속은 '보내기가 끝났다'는 뜻뿐이고 성공 여부는 모른다(no-cors) */
 function backupToSheet(action, payload){
   if(!GAS_BACKUP_URL) return;  // URL 미설정 시 비활성
   try{
-    fetch(GAS_BACKUP_URL, {
+    return fetch(GAS_BACKUP_URL, {
       method:"POST", mode:"no-cors", keepalive:true,
       headers:{"Content-Type":"text/plain;charset=utf-8"},  // preflight 회피
       body: JSON.stringify({secret:GAS_BACKUP_SECRET, action, ...payload})
@@ -1812,6 +1878,7 @@ function syncFoot(){
   $("sheetDone").textContent = savingMore ? "저장 중..." : sheetDoneText();
 }
 function sheetDoneText(){
+  if(editLegs && !(editLegs.out && editLegs.inn)) return `${editLegs.out?"입금":"출금"}계좌가 빠졌어요. 골라서 저장해주세요`;
   if(!sheetSaved.length) return "";
   const kind = r => isTransfer(r)?"이동":r.type, last=sheetSaved[sheetSaved.length-1];
   const sums = ["지출","입금","이동"].map(k=>[k, sheetSaved.filter(r=>kind(r)===k).reduce((s,r)=>s+Number(r.amount),0)]).filter(x=>x[1]);
@@ -1894,21 +1961,28 @@ async function saveEntry(more){
     : sb.from("transactions").insert(row).select("*").single(), id?"수정 완료":"저장 완료");
 }
 
-// 계좌간 이동: 출금계좌 지출 + 입금계좌 입금 2건을 한 번에 생성 (category='계좌간 이동')
+// 계좌간 이동: 출금계좌 지출 + 입금계좌 입금 2건을 한 번에 저장 (category='계좌간 이동')
+// ⚠️ 수정도 두 행을 upsert 한 요청으로 보낸다 — 따로 보내면 하나만 성공했을 때 두 계좌 잔액이 어긋난다.
+// 짝이 없던 이동을 수정하면 빠진 쪽이 새 id로 함께 생긴다(수정 = 고치기)
+const trfMemo = (from,to) => `${from} → ${to}`;
 async function saveTransfer(amount, more){
   const from = $("fFromAccount").value;
   const to   = $("fToAccount").value;
   if(!from){ askFor("fFromAccount","출금계좌를 골라주세요"); return; }
   if(!to){ askFor("fToAccount","입금계좌를 골라주세요"); return; }
   if(from===to){ askFor("fToAccount","출금·입금 계좌가 같아요"); return; }
-  const memoTxt = $("fMemo").value.trim() || `${from} → ${to}`;
-  const base = { date:$("fDate").value, amount, member:memberVal, category:TRANSFER_CAT, method:"", memo:memoTxt };
-  const out  = { ...base, type:"지출", account:from };  // 출금계좌에서 빠짐
-  const inn  = { ...base, type:"입금", account:to };    // 입금계좌로 들어옴
-  await submitSheet(more, () => sb.from("transactions").insert([out,inn]).select(), "이동 완료");
+  const L=editLegs, known=L&&(L.out||L.inn);
+  const base = { date:$("fDate").value, amount, member:memberVal, category:TRANSFER_CAT, memo:$("fMemo").value.trim() || trfMemo(from,to) };
+  // 두 행의 키는 같아야 한다(PostgREST 는 한쪽에만 있는 열을 다른 쪽에서 null 로 채운다)
+  const leg = (old, type, account) => ({ ...base, type, account, method:old?old.method:"",
+    ...(L ? { id:old?old.id:crypto.randomUUID(), created_at:(old||known).created_at } : {}) });
+  const rows = [leg(L&&L.out,"지출",from), leg(L&&L.inn,"입금",to)];
+  await submitSheet(more && !L, () => L
+    ? sb.from("transactions").upsert(rows).select("*")
+    : sb.from("transactions").insert(rows).select(), L?"수정 완료":"이동 완료");
 }
 
-/* 수정 시트의 '삭제' — 확인·짝 삭제는 delEntry 그대로, 지워졌을 때만 시트를 닫는다 */
+/* 수정 시트의 '삭제' — 짝 삭제·되돌리기는 delEntry 그대로, 지워졌을 때만 시트를 닫는다 */
 async function delFromSheet(){
   if(saving || !editId) return;
   const sheet=_sheetSeq;
@@ -1919,9 +1993,9 @@ async function delFromSheet(){
 /* 복사해서 추가 — 지금 칸에 있는 값 그대로, 날짜만 오늘인 새 입력으로 바꾼다. 저장을 눌러야 생긴다 */
 function copyEntry(){
   if(saving) return;
-  editId=null;
+  editId=editLegs=null;
   $("sheetTitle").textContent="내역 추가";
-  $("tgTrf").style.display="";
+  showTypes(["지출","입금","이동"]);
   $("fDate").value=todayStr(); syncDateDisp();
   acctAuto=false; showAcctHint();
   renderOften(); syncFoot();
@@ -1929,22 +2003,111 @@ function copyEntry(){
   toast("오늘 날짜로 복사했어요. 저장을 눌러주세요");
 }
 
-/* 삭제했으면 true — 취소·실패면 아무것도 돌려주지 않는다(수정 시트가 닫을지 정하는 데 쓴다) */
+/* 묻지 않고 바로 지우고 5초 동안 되돌릴 수 있게 한다. 지웠으면 true(시트를 닫을지 정하는 데 쓴다).
+   ⚠️ '5초 뒤에 진짜로 지우기'로 바꾸지 말 것 — 그 사이 앱을 닫으면 지운 줄 알았던 내역이 남는다 */
 async function delEntry(id){
   const r = ROWS.find(x=>x.id===id);
-  const trf = r && isTransfer(r);
-  // 이동이면 짝(반대편 leg)을 찾아 함께 삭제 → 한쪽만 남아 잔액이 깨지는 것 방지
-  const mate = trf ? ROWS.find(x=>x.id!==id && isTransfer(x) && x.member===r.member
-      && x.date===r.date && Number(x.amount)===Number(r.amount) && x.type!==r.type) : null;
-  if(!confirm(trf?"계좌간 이동 거래예요. 출금·입금 양쪽이 함께 삭제됩니다. 계속할까요?":"삭제하시겠습니까?")) return;
-  const ids = mate ? [id, mate.id] : [id];
+  if(!r){ toast("이미 지워진 내역이에요"); return true; }
+  // 이동이면 짝까지 함께 지운다 → 한쪽만 남아 잔액이 깨지는 것 방지
+  const mate = isTransfer(r) ? transferMate(r) : null;
+  const gone = mate ? [r, mate] : [r], ids = gone.map(x=>x.id);
   const res=await sb.from("transactions").delete().in("id",ids);
   if(dbErr(res,"삭제 오류")) return;
-  ids.forEach(x=>backupToSheet("delete",{id:x}));  // 구글 시트 백업(양쪽 모두)
+  const sent = Promise.all(ids.map(x=>backupToSheet("delete",{id:x})));  // 구글 시트 백업(양쪽 모두)
   patchRows([], ids);
-  renderKeepScroll(); toast(mate?"이동(2건) 삭제 완료":"삭제 완료");
+  renderKeepScroll();
+  toastUndo(mate?"이동을 삭제했어요":"삭제했어요", ()=>restoreRows(gone, sent));
   syncInBackground();
   return true;
+}
+/* 되돌리기 — 지운 행을 같은 id·created_at 으로 다시 넣는다.
+   insert 가 아니라 upsert 인 이유: 응답만 못 받은 뒤 '다시 시도'를 눌러도 'id가 이미 있다'며 막히지 않는다.
+   ⚠️ _t(화면용 숫자)는 빼고 보낸다 — 표에 없는 열이라 저장이 통째로 거절된다.
+   시트 백업은 삭제가 다 간 뒤에 보낸다 — 먼저 도착하면 되살린 줄을 뒤늦은 삭제가 지운다 */
+async function restoreRows(rows, afterSent){
+  try{
+    const res=await sb.from("transactions").upsert(rows.map(({_t,...r})=>r)).select("*");
+    if(res.error) throw new Error(res.error.message);
+    const back=[].concat(res.data||[]);
+    Promise.resolve(afterSent).then(()=>back.forEach(r=>backupToSheet("upsert",r)));
+    patchRows(back);
+    renderKeepScroll(); toast("되돌렸어요");
+    syncInBackground();
+  }catch(e){
+    console.warn("되돌리기 실패:", e);
+    toastUndo("되돌리지 못했어요", ()=>restoreRows(rows, afterSent), "다시 시도");
+  }
+}
+
+/* ── 잔액 맞추기 ──
+   앱 잔액과 실제 잔액의 차이를 ADJUST_CAT 거래 1건으로 적는다. 옛 기록은 고치지 않는다.
+   bal = 지금 맞추는 계좌 {m 멤버, a 계좌, seen 화면에 보여준 앱 잔액, busy} */
+let bal = null;
+const balOf = (m,a) => ROWS.reduce((s,r)=> r.member===m && (r.account||"미분류")===a ? s+(r.type==="입금"?r.amount:-r.amount) : s, 0);
+function openBal(m,a){
+  bal={ m, a, seen:balOf(m,a), busy:false };
+  $("balTitle").textContent=`${a} 잔액 맞추기`;
+  $("balForm").style.display=""; $("balAmt").value="";
+  drawBal(); showBal();
+  $("balAmt").focus();        // 탭 핸들러 안에서 동기로 — iOS 키보드(openSheet 주석)
+}
+function showBal(){ $("balOv").classList.add("open"); document.body.classList.add("sheet-open"); syncKb(); }
+function closeBal(){
+  bal=null; $("balOv").classList.remove("open");
+  if(!$("overlay").classList.contains("open")) document.body.classList.remove("sheet-open");
+  syncKb();
+}
+function drawBal(){
+  if(!bal) return;
+  $("balBody").innerHTML=`<div class="bal-row"><span>앱에 적힌 잔액${memberFilter==="전체"?` (${esc(bal.m)})`:""}</span><b>${won(bal.seen)}</b></div>`;
+  const diff=amtVal("balAmt")-bal.seen, none=$("balAmt").value==="";
+  $("balNote").textContent = none ? "차이만큼 한 줄이 자동으로 적혀요. 지출·수입 합계에는 들어가지 않아요."
+    : !diff ? "이미 맞아요." : `차이 ${diff>0?"+":"-"}${won(Math.abs(diff))}이 적혀요. 지출·수입 합계에는 들어가지 않아요.`;
+  $("balBtn").disabled=bal.busy; $("balBtn").textContent=bal.busy?"확인하는 중...":"맞추기";
+}
+/* ⚠️ 저장 직전에 최신 내역을 받아 다시 센다. 오래 열어 둔 화면이면 다른 폰에서 적은 내역이 아직 없어서,
+   그대로 빼면 틀린 차액이 티 없이 저장된다. 보여준 숫자와 달라졌으면 저장하지 않고 새 숫자를 보여준다. */
+async function saveBal(){
+  const b=bal; if(!b || b.busy) return;
+  if($("balAmt").value===""){ toast("실제 잔액을 적어주세요"); $("balAmt").focus(); return; }
+  const want=amtVal("balAmt");
+  b.busy=true; drawBal();
+  try{
+    // false = 더 새 동기화가 끼어들었다 → 다시
+    let fresh=false; for(let i=0;i<3 && !fresh;i++) fresh=await loadAll();
+    if(!fresh) throw new Error("최신 내역 없음");
+    if(bal!==b) return;                                  // 그새 닫았다
+    const diff=want-balOf(b.m,b.a);
+    if(want-b.seen!==diff){
+      b.seen=want-diff; toast("그사이 내역이 바뀌었어요. 확인하고 다시 눌러주세요"); renderKeepScroll(); return;
+    }
+    if(!diff){ closeBal(); renderKeepScroll(); toast("이미 맞아요"); return; }
+    const res=await sb.from("transactions").insert({ date:todayStr(), amount:Math.abs(diff), type:diff>0?"입금":"지출",
+      member:b.m, category:ADJUST_CAT, method:"", account:b.a, memo:"" }).select("*").single();
+    if(dbErr(res,"저장 오류")) return;
+    backupToSheet("upsert",res.data);
+    patchRows([res.data]);
+    if(bal===b) closeBal();
+    renderKeepScroll(); toast(`잔액을 맞췄어요 (${diff>0?"+":"-"}${won(Math.abs(diff))})`);
+    syncInBackground();
+  }catch(e){
+    if(isAuthErr(e)){ closeBal(); authLost(); return; }
+    toast("최신 내역을 받지 못해 저장하지 않았어요. 잠시 뒤 다시 눌러주세요");
+  }finally{ b.busy=false; if(bal===b) drawBal(); }
+}
+/* 맞춘 기록을 누르면 — 고칠 칸이 없으니 무엇인지 알려주고 지울 수만 있게 한다 */
+function openAdjust(r){
+  bal=null;
+  $("balTitle").textContent="잔액 맞추기";
+  $("balForm").style.display="none";
+  $("balBody").innerHTML=`<p>${dayLabel(r.date)}에 ${esc(r.member)}의 <b>${esc(r.account)}</b> 잔액을 맞추면서 <b>${r.type==="입금"?"+":"-"}${won(r.amount)}</b>이 적혔어요. 지출·수입 합계에는 들어가지 않아요.</p>
+    <p>금액을 바꾸려면 계좌 화면에서 다시 맞추면 돼요.</p>
+    <button type="button" class="s-btn del" onclick="delAdjust(this,'${jsq(r.id)}')">삭제</button>`;
+  showBal();
+}
+async function delAdjust(btn,id){
+  btn.disabled=true;
+  try{ if(await delEntry(id)) closeBal(); } finally{ btn.disabled=false; }
 }
 
 /* ── 한도 저장 (멤버별) — 빈값/0이면 한도 삭제 ── */
@@ -2112,6 +2275,8 @@ function stepDate(n){
 /* ── 마스터 데이터 추가/삭제 ── */
 async function addMaster(key){
   const el=$("m_input_"+key), val=el.value.trim(); if(!val||!masterMember) return;
+  // 이 이름의 카테고리로 적은 지출은 모든 합계에서 조용히 빠진다(isNeutral)
+  if(key==="categories" && isNeutral({category:val})){ toast(`'${val}' 이름은 앱이 따로 쓰고 있어요. 다른 이름으로 적어주세요`); return; }
   const type=MASTER_TYPE[key];
   const res=await sb.from("master_data").upsert({member:masterMember,type,value:val},{onConflict:'member,type,value'});
   if(dbErr(res)) return;
@@ -2149,6 +2314,7 @@ function closeTopLayer(){
   if(navOpen("pickerOv")){ closePicker(); return true; }
   if(navOpen("pwOv")){ closePwChange(); return true; }
   if(navOpen("duOv")){ closeDeviceUser(); return true; }
+  if(navOpen("balOv")){ closeBal(); return true; }
   if(navOpen("overlay")){ closeSheet(); return true; }
   return false;
 }
@@ -2351,7 +2517,7 @@ function viewList(){
   return searchBar+`<div id="listResults">${listResultsHtml(all)}</div>`;
 }
 /* ── 내역 목록: 날짜 그룹 단위 점진 렌더링 ──
-   ⚠️ 전량을 한 번에 innerHTML로 넣지 말 것. 행마다 DOM 노드가 16개라 '전체' 스코프에서 통째로 주입하면
+   ⚠️ 전량을 한 번에 innerHTML로 넣지 말 것. 행마다 DOM 노드가 여럿이라 '전체' 스코프에서 통째로 주입하면
    폰(CPU 4배 근사) 기준 515건 1.1초 / 2,000건 4.7초 / 10,000건 20초가 걸린다(2026-08-15 실측).
    LIST_CHUNK행씩 그리고 하단 감시자(#listMore)가 보이면 이어 붙인다 — 자르는 단위는 '행'이 아니라
    '날짜 그룹'이다. 행으로 자르면 경계에서 같은 날짜 헤더가 두 번 나온다.
@@ -2364,26 +2530,23 @@ let _listObs = null;   // IntersectionObserver — 재렌더마다 갈아끼운�
 function dayGroupHtml(date, dr){
   const d=parseDate(date), de=expOf(dr);
   let h=`<div class="dgroup"><div class="dhead"><span>${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</span><span class="dtot">${de>0?'지출 '+won(de):''}</span></div>`;
-  dr.forEach(r=>{
-    const cls=r.type==="입금"?"g":"r", pf=r.type==="입금"?"+":"-";
-    // 옛 칩 3개 나열 → 가운뎃점으로 이은 한 줄. 이동 leg 배지만 색으로 남긴다.
-    // ⚠️ 사용자 문자열은 전부 esc() 를 통과해야 한다 (계좌명·메모에 < 나 따옴표가 들어올 수 있다).
-    const sub=[];
-    if(isTransfer(r)) sub.push(`<span class="chip trf">${r.type==="입금"?"입금":"출금"} · 이동</span>`);
-    sub.push(esc(r.account));
-    if(r.method) sub.push(esc(r.method));
-    if(r.member) sub.push(`<span class="chip mem">${esc(r.member)}</span>`);
-    if(r.memo)   sub.push(`<span class="memo">${esc(r.memo)}</span>`);
-    // 행 전체 탭 = 수정(손가락 편의). 키보드·스크린리더 경로는 안쪽 '수정' 버튼이 맡는다 — 행에 role=button 을
-    // 주면 버튼 안에 버튼이 든 꼴이 된다. ⚠️ 안쪽 버튼은 stopPropagation 필수: 빼면 '삭제'를 누를 때 수정 시트까지 열린다
-    const what=`${esc(r.category)} ${pf}${won(r.amount)}`;
-    h+=`<div class="item" data-row-tap onclick="editEntry('${r.id}')"><div class="i-ic" aria-hidden="true">${icon(r.category)}</div><div class="i-bd">
-      <div class="i-top"><span class="i-cat">${esc(r.category)}</span><span class="i-amt ${cls}">${pf}${won(r.amount)}</span></div>
-      <div class="i-foot"><div class="i-sub">${sub.join(" · ")}</div>
-        <div class="i-act"><button class="b-edit" aria-label="${what} 수정" onclick="event.stopPropagation();editEntry('${r.id}')">수정</button><button class="b-del" aria-label="${what} 삭제" onclick="event.stopPropagation();delEntry('${r.id}')">삭제</button></div></div>
-    </div></div>`;
-  });
+  dr.forEach(r=>h+=rowHtml(r));
   return h+`</div>`;
+}
+/* 내역 한 줄. 제목은 메모(없으면 카테고리), 아랫줄은 나머지. r.to 가 있으면 mergeTransfers 가 묶은 이동이다.
+   ⚠️ 사용자 문자열은 전부 esc() 를 통과해야 한다 (계좌명·메모에 < 나 따옴표가 들어올 수 있다). */
+function rowHtml(r){
+  const inn=r.type==="입금";
+  let title, sub, cls=inn?"g":"r", pf=inn?"+":"-";
+  if(isTransfer(r)){
+    const route=r.to?trfMemo(r.account,r.to):`${r.account}, ${inn?"출금":"입금"} 쪽이 빠졌어요`;
+    const own=r.memo && r.memo!==route;
+    title=own?r.memo:r.to?route:TRANSFER_CAT; sub=own||!r.to?route:TRANSFER_CAT;
+    cls=""; if(r.to) pf="";                     // 내 돈끼리 옮긴 것 — 늘거나 줄지 않았다
+  } else if(isAdjust(r)){ title=ADJUST_CAT; sub=r.account; cls=""; }
+  else { title=r.memo||r.category; sub=[r.memo&&r.category, r.method||r.account].filter(Boolean).join(", "); }
+  if(memberFilter==="전체" && r.member) sub=`${r.member}, ${sub}`;
+  return `<button type="button" class="item" onclick="editEntry('${jsq(r.id)}')"><span class="i-ic" aria-hidden="true">${icon(r.category)}</span><span class="i-bd"><span class="i-t">${esc(title)}</span><span class="i-sub">${esc(sub)}</span></span><span class="i-amt ${cls}">${pf}${won(r.amount)}</span></button>`;
 }
 function listRestCount(){ let n=0; for(let i=LIST_I;i<LIST_G.length;i++) n+=LIST_G[i][1].length; return n; }
 function listChunkHtml(){
@@ -2424,7 +2587,9 @@ function armListMore(){
 function listResultsHtml(all){
   all = all || scoped();
   const q=searchQ.trim().toLowerCase();
-  const rows=q?all.filter(r=>[r.memo,r.category,r.account,r.method,r.member].some(f=>f&&String(f).toLowerCase().includes(q))):all;
+  // ⚠️ 이동을 묶은 뒤에 찾는다 — 먼저 거르면 입금 계좌 이름으로 찾았을 때 한쪽만 남아 '짝 없는 이동'처럼 보인다
+  const merged=mergeTransfers(all);
+  const rows=q?merged.filter(r=>[r.memo,r.category,r.account,r.to,r.method,r.member].some(f=>f&&String(f).toLowerCase().includes(q))):merged;
   if(!rows.length){ LIST_G=[]; LIST_I=0; return `<div class="sec">${empty("🔍",`'${esc(searchQ)}' 검색 결과가 없어요.`)}</div>`; }
   const inc=incOf(rows), exp=expOf(rows);
   const groups={}; rows.forEach(r=>{(groups[r.date]=groups[r.date]||[]).push(r);});
@@ -2436,14 +2601,14 @@ function listResultsHtml(all){
     <div class="card exp"><div class="c-lb">지출</div><div class="c-v r">-${won(exp)}</div></div>
   </div>`;
   // 건수는 '그린 것'이 아니라 '걸린 것' 전체를 보여준다 — 점진 렌더링이 집계를 줄인 것처럼 보이면 안 된다
-  h+=`<div style="font-size:.72rem;color:var(--ink-3);font-weight:600;text-align:right;padding:0 2px">${q?`'${esc(searchQ)}' 검색 결과 · 지출 ${won(exp)} · `:""}${rows.length}건</div>`;
+  h+=`<div style="font-size:.72rem;color:var(--ink-3);font-weight:600;text-align:right;padding:0 2px">${q?`'${esc(searchQ)}' 검색 결과, 지출 ${won(exp)} `:""}<span>${comma(rows.length)}건</span></div>`;
   h+=listChunkHtml();
   return h+listMoreHtml()+`</div>`;
 }
 
 /* ── 분류 탭 ── */
 // field: 'category' | 'method' — 분류 탭 집계 기준. 값이 비면 '미지정'으로 묶음 (입금 등 결제수단 없는 건)
-function aggCat(rs, field="category"){ const o={}; rs.forEach(r=>{ if(isTransfer(r)) return; const k=r[field]||"미지정"; (o[k]=o[k]||{inc:0,exp:0}); r.type==="입금"?o[k].inc+=r.amount:o[k].exp+=r.amount;}); return o; }
+function aggCat(rs, field="category"){ const o={}; rs.forEach(r=>{ if(isNeutral(r)) return; const k=r[field]||"미지정"; (o[k]=o[k]||{inc:0,exp:0}); r.type==="입금"?o[k].inc+=r.amount:o[k].exp+=r.amount;}); return o; }
 function catCard(cat,v,pct,drill){
   const net=v.inc-v.exp;
   // ⚠️ 수입·지출이 함께 있는 항목만 둘을 따로 적는다.
@@ -2497,7 +2662,7 @@ function viewCategory(){
 const SETTLE_SLACK = 1.2;
 function catFlows(rows){
   const g={};   // 멤버|카테고리 → {spend, ins[]}
-  rows.forEach(r=>{ if(isTransfer(r)) return;
+  rows.forEach(r=>{ if(isNeutral(r)) return;
     const k=r.member+"\u0000"+r.category, x=g[k]||(g[k]={c:r.category,spend:0,ins:[]});
     if(r.type==="입금") x.ins.push(r.amount); else x.spend+=r.amount; });
   const out={};
@@ -2634,7 +2799,7 @@ const _median = a => { const s=[...a].sort((x,y)=>x-y), n=s.length; return n?(n%
 const _md     = s => { const d=parseDate(s); return `${d.getMonth()+1}/${d.getDate()}`; };
 function bigSpends(rows){
   const byCat={};
-  rows.filter(r=>r.type==="지출"&&!isTransfer(r)).forEach(r=>(byCat[r.category]=byCat[r.category]||[]).push(r));
+  rows.filter(r=>r.type==="지출"&&!isNeutral(r)).forEach(r=>(byCat[r.category]=byCat[r.category]||[]).push(r));
   const out=[];
   Object.entries(byCat).forEach(([,arr])=>{
     if(arr.length<3) return;                          // 표본이 적으면 '평소'를 신뢰 못함
@@ -2711,7 +2876,7 @@ function viewAnalysis(){
   // 반복 지출 (세부내역 기준, 2주기 이상 등장) — 주기 판정은 위 버킷을 그대로 재사용해
   // 차트와 같은 기준을 쓴다(따로 findIndex로 재판정하면 멤버별 주기가 다시 어긋난다)
   const byMemo={};
-  rowsByPeriod.forEach((rs,pi)=>rs.filter(r=>r.type==="지출"&&r.memo&&!isTransfer(r)).forEach(r=>{
+  rowsByPeriod.forEach((rs,pi)=>rs.filter(r=>r.type==="지출"&&r.memo&&!isNeutral(r)).forEach(r=>{
     const k=r.category+"::"+r.memo.replace(/\(.*\)/,"").trim();
     (byMemo[k]=byMemo[k]||{cat:r.category,memo:r.memo,total:0,ps:new Set()});
     byMemo[k].total+=r.amount; byMemo[k].ps.add(pi);
@@ -3001,7 +3166,7 @@ function tyItems(member, kind){
   const reg = new Set((MASTER[member]||{})[isCat?"categories":"methods"]||[]);
   const used = new Set();
   ROWS.forEach(r=>{
-    if(r.member!==member || isTransfer(r)) return;
+    if(r.member!==member || isNeutral(r)) return;
     if(isCat){ if(r.type==="입금") used.add(r.category||""); }
     else     { if(r.type==="지출") used.add(r.method||""); }
   });
@@ -3016,7 +3181,7 @@ function tyItems(member, kind){
 function tyAmounts(member, kind){
   const isCat=kind==="category", year=new Date().getFullYear(), amt={};
   ROWS.forEach(r=>{
-    if(r.member!==member || isTransfer(r) || String(r.date).slice(0,4)!==String(year)) return;
+    if(r.member!==member || isNeutral(r) || String(r.date).slice(0,4)!==String(year)) return;
     if(isCat){ if(r.type==="입금") amt[r.category||""]=(amt[r.category||""]||0)+r.amount; }
     else     { if(r.type==="지출") amt[r.method||""]  =(amt[r.method||""]  ||0)+r.amount; }
   });
@@ -3074,7 +3239,7 @@ function taxCalc(member, now){
 
   ROWS.forEach(r=>{
     if(r.member!==member || String(r.date).slice(0,4)!==String(year)) return;
-    if(isTransfer(r)) return;
+    if(isNeutral(r)) return;
     if(r.type==="입금"){
       // 소득 판정은 오직 사용자 매핑(CTMAP)만 따른다 — 이름 규칙은 추천 UI에서만 쓴다
       const cat=r.category||"", ck=cmap[cat];
@@ -3598,41 +3763,49 @@ function orphanBanner(){
   const all = orphanTransfers();
   const os  = memberFilter==="전체" ? all : all.filter(r=>r.member===memberFilter);
   if(!os.length) return "";
-  const li = os.slice(0,5).map(r=>
-    `<div style="margin-top:6px">· ${r.date} · <b>${won(Number(r.amount))}</b> · ${esc(r.account||"미분류")}
-     <span style="color:var(--ink-3)">(${r.type==="입금"?"입금":"출금"}만 있음${r.memo?" · "+esc(r.memo):""})</span></div>`).join("");
+  const li = os.slice(0,5).map(r=>`<button type="button" class="wc-row" onclick="editEntry('${jsq(r.id)}')">${dayLabel(r.date)}, ${esc(r.account||"미분류")} <b>${won(r.amount)}</b><br>${r.type==="입금"?"출금":"입금"} 쪽이 빠졌어요</button>`).join("");
   return `<div class="warn-card">
-    <div class="wc-t">🔗 짝 없는 계좌간 이동 ${os.length}건</div>
-    <div class="wc-b">이동은 출금·입금 2건이 한 쌍이어야 해요. 한쪽만 있으면 <b>그 계좌 잔액이 그만큼 틀어지고</b>,
-      이동은 수입·지출 통계에서도 빠지기 때문에 그 금액이 화면 어디에도 잡히지 않습니다.<br>
-      내역 탭(◀로 해당 주기 이동)에서 짝을 추가하거나, 실제 이동이 아니면 카테고리를 바꿔주세요.
-      ${li}${os.length>5?`<div style="margin-top:6px;color:var(--ink-3)">…외 ${os.length-5}건</div>`:""}</div>
+    <div class="wc-t">짝 없는 계좌간 이동 ${os.length}건</div>
+    <div class="wc-b">한쪽만 있으면 <b>그 계좌 잔액이 틀려요.</b> 눌러서 빠진 계좌를 고르고 저장하면 고쳐져요.${li}${os.length>5?`<div>외 ${os.length-5}건</div>`:""}</div>
   </div>`;
 }
-function viewAccount(){
-  const rows = myRows();
-  // 잔액(acct)엔 이동 포함(계좌 간 돈 흐름), 총 수입·지출 표시엔 이동 제외(같은 금액이 양쪽에 잡혀 부풀어 보임)
-  let inc=0, exp=0, bal=0, acct={}, cnt={};
-  rows.forEach(r=>{
-    const a=r.account||"미분류";
-    cnt[a]=(cnt[a]||0)+1;
-    if(r.type==="입금"){ if(!isTransfer(r))inc+=r.amount; bal+=r.amount; acct[a]=(acct[a]||0)+r.amount; }
-    else{ if(!isTransfer(r))exp+=r.amount; bal-=r.amount; acct[a]=(acct[a]||0)-r.amount; }
+/* 계좌 목록 [{m,a,cnt,bal,fit}] — 설정에 등록한 순서, 그다음 내역에만 있는 계좌.
+   내역이 없는 등록 계좌도 0원으로 보여준다: 처음 쓸 때 여기서 잔액을 넣는다. fit = 마지막으로 맞춘 날 */
+function accountList(){
+  const o=new Map(), at=(m,a)=>{ const k=m+"\u0000"+a; if(!o.has(k)) o.set(k,{m,a,cnt:0,bal:0,fit:""}); return o.get(k); };
+  (memberFilter==="전체"?MEMBERS:[memberFilter]).forEach(m=>((MASTER[m]||{}).accounts||[]).forEach(a=>at(m,a)));
+  myRows().forEach(r=>{
+    const x=at(r.member, r.account||"미분류");
+    x.cnt++; x.bal+=r.type==="입금"?r.amount:-r.amount;
+    if(isAdjust(r) && r.date>x.fit) x.fit=r.date;
   });
+  return [...o.values()];
+}
+// '12월 23일' — 올해가 아니면 연도까지
+function dayLabel(s){
+  const [y,m,d]=String(s).split("-").map(Number);
+  return `${y===new Date().getFullYear()?"":y+"년 "}${m}월 ${d}일`;
+}
+// 계좌를 누르면 그 계좌의 내역 전체로 (분류 카드의 drillTo 와 같은 방식)
+function drillAcct(a){ scope="all"; periodOffset=0; drillTo(a); }
+function viewAccount(){
+  // 잔액엔 이동·잔액 맞추기 포함(실제 계좌에 있는 돈), 총 수입·지출엔 제외
+  const rows=myRows(), inc=incOf(rows), exp=expOf(rows), list=accountList();
   let h=`${memberFilterPills()}<div class="sec">${orphanBanner()}
-    <div class="acct-tot"><div class="at-l">${memberFilter==="전체"?"전체 합산 잔액":esc(memberFilter)+"의 잔액"}</div><div class="at-v">${won(bal)}</div></div>
+    <div class="acct-tot"><div class="at-l">${memberFilter==="전체"?"전체 합산 잔액":esc(memberFilter)+"의 잔액"}</div><div class="at-v">${won(list.reduce((s,x)=>s+x.bal,0))}</div></div>
     <div class="acct-grid">
       <div class="am"><div class="am-l">총 수입</div><div class="am-v g">+${won(inc)}</div></div>
       <div class="am"><div class="am-l">총 지출</div><div class="am-v r">-${won(exp)}</div></div>
     </div>
-    <div class="acct-note">계좌간 이동 제외</div>
-    <div class="sec-t">계좌별 잔액<span>${Object.keys(acct).length}개 · 이동 포함</span></div>`;
-  if(Object.keys(acct).length){
-    // 행마다 '잔액' 라벨을 다시 적으면 바로 위 섹션 제목과 중복된다 → 건수를 대신 보여준다
-    Object.entries(acct).forEach(([nm,b])=>h+=`<div class="acard"><div><div class="a-nm">${esc(nm)}</div><div class="a-sub">${cnt[nm]}건</div></div><div class="a-bal ${b>=0?'g':'r'}">${b>=0?'+':''}${won(b)}</div></div>`);
-  } else {
-    h+=empty("🏦","계좌 데이터가 없어요.");
-  }
+    <div class="acct-note">계좌간 이동, 잔액 맞추기 제외</div>
+    <div class="sec-t">계좌별 잔액<span>${list.length}개</span></div>`;
+  if(!list.length) h+=empty("🏦","계좌 데이터가 없어요.");
+  list.forEach(({m,a,cnt,bal:b,fit})=>{
+    const sub=[memberFilter==="전체"?m:"", cnt?`${comma(cnt)}건`:"내역 없음", fit?`${dayLabel(fit)}에 맞췄어요`:""].filter(Boolean).join(", ");
+    h+=`<div class="acard"><button type="button" class="a-go" onclick="drillAcct('${jsq(a)}')"><span class="a-nm">${esc(a)}</span><span class="a-sub">${esc(sub)}</span></button>
+      <span class="a-bal${b<0?" r":""}">${won(b)}</span>
+      <button type="button" class="a-fit" aria-label="${esc(a)} 잔액 맞추기" onclick="openBal('${jsq(m)}','${jsq(a)}')">맞추기</button></div>`;
+  });
   return h+`</div>`;
 }
 
@@ -3806,7 +3979,7 @@ const RECENT_HABIT = 200;
 function habitRows(m){
   const out=[];
   for(const r of ROWS){            // ROWS는 날짜 내림차순 → 앞에서부터가 최근
-    if(r.member!==m || isTransfer(r)) continue;
+    if(r.member!==m || isNeutral(r)) continue;
     out.push(r); if(out.length>=RECENT_HABIT) break;
   }
   return out;
@@ -3902,6 +4075,8 @@ function setMember(m){
   renderMemberSeg(); refreshCatList(true);
   if(acctAuto || !$("fAccount").value) autoAccount();
 }
+/* 고를 수 있는 구분만 보인다 — 이동은 두 행이 한 쌍이라 수정 중에 지출·입금과 서로 바꿀 수 없다 */
+function showTypes(list){ [["tgExp","지출"],["tgInc","입금"],["tgTrf","이동"]].forEach(([id,v])=>{ $(id).style.display=list.includes(v)?"":"none"; }); }
 function setType(t){
   typeVal=t;
   $("tgExp").className="tg"+(t==="지출"?" tg-e":"");
@@ -3919,12 +4094,12 @@ function setType(t){
 }
 function openSheet(){
   if(!MEMBERS.length){ toast("설정에서 멤버를 먼저 추가해주세요"); return; }
-  editId=null;
+  editId=editLegs=null;
   $("sheetTitle").textContent="내역 추가";
   $("fMemo").value="";
   $("fDate").value=todayStr(); syncDateDisp();
   $("fAmount").value="";
-  $("tgTrf").style.display="";  // 신규 입력에서만 이동 허용
+  showTypes(["지출","입금","이동"]);
   memberVal=(memberNew&&MEMBERS.includes(memberNew))?memberNew:defMember();
   renderMemberSeg();
   setType("지출");
@@ -3938,22 +4113,32 @@ function openSheet(){
 function editEntry(id){
   // id로 ROWS에서 조회 — 행 JSON을 onclick 속성에 인라인하면 메모의 따옴표에 깨짐
   const r=ROWS.find(x=>x.id===id); if(!r) return;
-  // 계좌간 이동은 2건이 한 쌍 → 단건 수정 시 짝과 어긋나므로 막음(삭제 후 재등록 유도)
-  if(isTransfer(r)){ toast("계좌간 이동은 수정할 수 없어요. 삭제 후 다시 추가해주세요"); return; }
+  if(isAdjust(r)){ openAdjust(r); return; }
+  // 이동은 두 행이 한 쌍 — 어느 쪽을 눌렀든 둘 다 열고 둘 다 저장한다(saveTransfer)
+  const trf=isTransfer(r), mate=trf?transferMate(r):null;
+  const L = editLegs = !trf ? null : r.type==="입금" ? {out:mate, inn:r} : {out:r, inn:mate};
   editId=r.id;
-  $("sheetTitle").textContent="내역 수정";
-  $("tgTrf").style.display="none";  // 수정 시엔 이동 불가(단건 수정)
+  $("sheetTitle").textContent=trf?"이동 수정":"내역 수정";
+  showTypes(trf?["이동"]:["지출","입금"]);
   memberVal=r.member||MEMBERS[0];
   renderMemberSeg();
-  setType(r.type);
+  setType(trf?"이동":r.type);
   refreshCatList();
   $("fDate").value=r.date; syncDateDisp();
   $("fAmount").value=comma(r.amount);
-  ensureOpt("fCategory",r.category);
-  ensureOpt("fMethod",r.method);
-  ensureOpt("fAccount",r.account);
   acctAuto=false; showAcctHint();   // 수정은 저장된 계좌 그대로 — 자동 선택 아님
   $("fMemo").value=r.memo||"";
+  if(trf){
+    const from=L.out?L.out.account:"", to=L.inn?L.inn.account:"";
+    ensureOpt("fFromAccount",from); ensureOpt("fToAccount",to);        // 빠진 쪽은 '아직 안 고름'
+    // 앱이 붙인 메모('A → B')는 비워 둔다 — 계좌를 바꾸면 저장할 때 새 이름으로 다시 붙는다
+    const auto=mate ? r.memo===trfMemo(from,to) : from ? (r.memo||"").startsWith(from+" → ") : (r.memo||"").endsWith(" → "+to);
+    if(auto) $("fMemo").value="";
+  } else {
+    ensureOpt("fCategory",r.category);
+    ensureOpt("fMethod",r.method);
+    ensureOpt("fAccount",r.account);
+  }
   showSheet();
 }
 // 마스터에서 삭제된 값이라도 수정 시 그대로 유지되도록 — select에 없으면 옵션 임시 추가
@@ -3972,7 +4157,7 @@ function showSheet(){
 }
 let _sheetSeq = 0;   // 시트를 닫을 때마다 오른다 — 저장 응답이 돌아왔을 때 그 시트가 아직 열려 있는지 판정
 function closeSheet(){
-  _sheetSeq++; $("overlay").classList.remove("open"); document.body.classList.remove("sheet-open"); editId=null;
+  _sheetSeq++; $("overlay").classList.remove("open"); document.body.classList.remove("sheet-open"); editId=editLegs=null;
   sheetSaved=[]; syncFoot(); syncKb();
   if(_renderDue) renderKeepScroll();
 }
@@ -3983,7 +4168,7 @@ $("fAmount").addEventListener("input",e=>{ fmtNum(e.target); $("rowAmount").clas
    확대 중(scale>1)엔 줄어든 게 키보드 탓이 아니므로 0으로 둔다. 80px 미만은 주소창 변화로 본다. */
 function syncKb(){
   const v=window.visualViewport; if(!v) return;
-  const o=$("overlay"), st=document.documentElement.style, cur=parseFloat(st.getPropertyValue("--kb"))||0;
+  const o=$(navOpen("balOv")?"balOv":"overlay"), st=document.documentElement.style, cur=parseFloat(st.getPropertyValue("--kb"))||0;
   let kb=0;
   if(o.classList.contains("open") && v.scale<1.05) kb=Math.round(o.getBoundingClientRect().bottom+cur-v.offsetTop-v.height);
   if(kb<80) kb=0;
@@ -4001,6 +4186,7 @@ document.addEventListener("keydown",e=>{
   if($("pickerOv").classList.contains("open")) closePicker();
   else if($("pwOv").classList.contains("open")) closePwChange();
   else if($("duOv").classList.contains("open")) closeDeviceUser();
+  else if($("balOv").classList.contains("open")) closeBal();
   else if($("overlay").classList.contains("open")) closeSheet();
   // authOv(로그인 게이트)는 의도적으로 제외 — ESC로 닫히면 게이트가 아니다
 });

@@ -36,6 +36,7 @@ const SHOTS = [
   ["analysis", "지출분석"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
   ["acct", "계좌"], ["master", "설정"],
   ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:trf", "이동 입력"], ["list:picker", "피커"],
+  ["list:trfedit", "이동 수정"], ["list:undo", "되돌리기 안내"], ["acct:bal", "잔액 맞추기"],
 ];
 
 const get = p => new Promise((res, rej) => {
@@ -112,10 +113,7 @@ const PROBE = function () {
     }
   }
   // ③ 키보드·스크린리더
-  // data-row-tap: 행 전체 탭은 손가락 편의이고, 같은 동작이 안쪽 <button>(내역 '수정')으로 열려 있다 —
-  // 행에 role=button 을 주면 버튼 안에 버튼이 든 꼴이라 일부러 안 준다. 대신 안쪽 버튼이 있는지는 확인한다
   var noRole = [].slice.call(root.querySelectorAll("div[onclick], span[onclick], li[onclick]")).filter(function (el) {
-    if (el.hasAttribute("data-row-tap")) return !el.querySelector("button");
     // 시트 본체의 onclick="event.stopPropagation()" 은 동작이 아니라 '바깥 클릭으로 닫기'를 막는 차단막이다
     if (/^\s*event\.stopPropagation\(\)\s*;?\s*$/.test(el.getAttribute("onclick"))) return false;
     return vis(el) && !el.hasAttribute("role") && !el.hasAttribute("tabindex");
@@ -180,7 +178,7 @@ const PROBE = function () {
     await sleep(2400);
     await send("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
     const [tab, seg] = tabKey.split(":");
-    const open = seg === "sheet" ? "openSheet();" : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);" : seg === "trf" ? "openSheet(); setType('이동');" : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
+    const open = seg === "trfedit" ? "editEntry(ROWS.find(isTransfer).id);" : seg === "undo" ? "toastUndo('삭제했어요', function(){});" : seg === "bal" ? "openBal('정우','국민은행');" : seg === "sheet" ? "openSheet();" : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);" : seg === "trf" ? "openSheet(); setType('이동');" : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
                : seg ? `setAnView(${JSON.stringify(seg)});` : "";
     await send("Runtime.evaluate", { expression: `(function(){try{closeDeviceUser&&closeDeviceUser();}catch(e){} goTab(${JSON.stringify(tab)}); ${open}})()` });
     await sleep(tab === "analysis" ? 2600 : 700);

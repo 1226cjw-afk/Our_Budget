@@ -12,13 +12,12 @@
 // 그리고 '저장하고 계속'(2026-12-23): 두 번 눌러 두 건이 되거나, 실패했는데 적던 내용이 사라지거나,
 // 닫고 새로 연 시트를 옛 응답이 건드리는 것.
 // ⚠️ 실 DB를 건드리지 않는다 — 가짜 sb만 쓴다(테스트 DB 없음, 가족 실데이터다).
-const fs = require("fs");
 const path = require("path");
-const { selectEl, SELECT_IDS } = require("./lib_mock.js");
+const { appCode, boot: bootApp, seed, norm, uuid, dbOrder } = require("./lib_app.js");
 
 const SRC = process.argv[2] || path.join(__dirname, "..", "public", "index.html");
-const html = fs.readFileSync(SRC, "utf8");
-const code = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()[1];
+const code = appCode(SRC);
+const boot = (db, delay) => bootApp(code, db, delay);
 
 let fails = 0;
 const ok = (name, cond, note) => {
@@ -27,142 +26,6 @@ const ok = (name, cond, note) => {
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// ── 가짜 supabase ─────────────────────────────────────────
-// thenable 빌더. 지연은 delay(call)로 호출마다 정할 수 있다 — 직렬/병렬·응답 역전을 시간으로 가른다
-const COLS = ["id","date","amount","type","category","member","method","account","memo","created_at"];
-const norm = r => Object.fromEntries(COLS.map(k => [k, r[k] === undefined ? (k === "memo" || k === "method" ? "" : null) : r[k]]));
-const dbOrder = (a,b) => a.date<b.date ? 1 : a.date>b.date ? -1 : (a.id<b.id ? -1 : a.id>b.id ? 1 : 0);
-let _uid = 0;
-const uuid = () => { _uid++; const h = (Math.random().toString(16).slice(2) + "0".repeat(12)).slice(0,12);
-                     return `${String(_uid).padStart(8,"0")}-0000-4000-8000-${h}`; };
-
-function fakeSb(db, delay) {
-  const calls = [];
-  const from = table => {
-    const st = { table, op: "select", filters: [], range: null, payload: null, single: false, count: false, gte: false };
-    const b = {
-      select(_c, o) { if (st.op === "select" && o && o.count) st.count = true; return b; },
-      order() { return b; },
-      gte(c, v) { st.gte = true; st.filters.push(r => r[c] >= v); return b; },
-      eq(c, v) { st.filters.push(r => r[c] === v); return b; },
-      in(c, a) { st.filters.push(r => a.includes(r[c])); return b; },
-      range(a, z) { st.range = [a, z]; return b; },
-      single() { st.single = true; return b; },
-      insert(p) { st.op = "insert"; st.payload = p; return b; },
-      update(p) { st.op = "update"; st.payload = p; return b; },
-      upsert(p, o) { st.op = "upsert"; st.payload = p;
-                     st.conflict = String((o && o.onConflict) || "").split(",").filter(Boolean); return b; },
-      delete() { st.op = "delete"; return b; },
-      then(res, rej) {
-        const call = { table, op: st.op, gte: st.gte };
-        calls.push(call);
-        // ⚠️ 결과는 **요청 시점**에 만든다. 도착 시점에 만들면 늦게 온 응답도 최신 DB를 읽어서
-        //    응답 역전(아래 5번)이 재현되지 않는다 — 실제로 그래서 가드를 빼도 통과했었다.
-        const out = exec(st);
-        return new Promise(r => setTimeout(r, delay(call))).then(() => out).then(res, rej);
-      },
-    };
-    return b;
-  };
-  const clone = x => JSON.parse(JSON.stringify(x));
-  function exec(st) {
-    const rows = db[st.table] || (db[st.table] = []);
-    const hit = r => st.filters.every(f => f(r));
-    if (st.op === "select") {
-      let out = rows.filter(hit);
-      if (st.table === "transactions") out = out.slice().sort(dbOrder);
-      const total = out.length;
-      if (st.range) out = out.slice(st.range[0], st.range[1] + 1);
-      return { data: clone(out), error: null, count: st.count ? total : null };
-    }
-    if (st.op === "insert" && db.__fail) return { data: null, error: { message: "연결 실패" } };
-    if (st.op === "insert") {
-      const made = [].concat(st.payload).map(p => norm({ ...p, id: uuid(), created_at: "2026-10-05T00:00:00+00:00" }));
-      rows.push(...made);
-      const d = clone(made);
-      return { data: st.single ? d[0] : d, error: null };
-    }
-    if (st.op === "update") {
-      const m = rows.filter(hit); m.forEach(r => Object.assign(r, st.payload));
-      const d = clone(m.map(norm));
-      return { data: st.single ? d[0] : d, error: null };
-    }
-    if (st.op === "delete") { db[st.table] = rows.filter(r => !hit(r)); return { data: null, error: null }; }
-    if (st.op === "upsert") {
-      // ⚠️ 실제로 DB에 써야 한다. 예전엔 결과만 성공으로 돌려서, 동기화가 저장값을 되돌리는 회귀를 못 잡았다
-      [].concat(st.payload).forEach(p => {
-        const cur = st.conflict.length && rows.find(r => st.conflict.every(k => r[k] === p[k]));
-        if (cur) Object.assign(cur, p); else rows.push({ ...p });
-      });
-      return { data: null, error: null };
-    }
-    return { data: null, error: null };
-  }
-  return { sb: { from, auth: { onAuthStateChange(){}, getSession: async () => ({ data: { session: {} } }) } }, calls };
-}
-
-// ── stub 환경 (test_boot_cache.js 와 같은 방식) ─────────────
-function makeEnv() {
-  const store = new Map(), els = new Map();
-  const el = () => ({ style: {}, classList: { add(){}, remove(){}, toggle(){}, contains: () => false },
-                      addEventListener(){}, appendChild(){}, setAttribute(){}, focus(){}, select(){},
-                      innerHTML: "", textContent: "", value: "", scrollTop: 0, options: [], selectedIndex: 0 });
-  let mainSets = 0;
-  const main = el();
-  let mainHtml = "";
-  Object.defineProperty(main, "innerHTML", { get: () => mainHtml, set: v => { mainHtml = v; mainSets++; } });
-  els.set("main", main);
-  SELECT_IDS.forEach(id => els.set(id, selectEl()));
-  const doc = {
-    createElement: () => el(), head: { appendChild(){} }, body: el(), documentElement: el(),
-    getElementById: id => { if (!els.has(id)) els.set(id, el()); return els.get(id); },
-    querySelector: () => null, querySelectorAll: () => [], addEventListener(){}, removeEventListener(){},
-    activeElement: null,
-  };
-  const win = {
-    addEventListener(){}, removeEventListener(){}, matchMedia: () => ({ matches: false, addEventListener(){} }),
-    requestIdleCallback: null, scrollTo(){}, scrollY: 0, location: { reload(){}, href: "" },
-    IntersectionObserver: function(){ this.observe = () => {}; this.disconnect = () => {}; },
-  };
-  return {
-    document: doc, window: win, els, mainSets: () => mainSets,
-    localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k,v) => store.set(k, String(v)),
-                    removeItem: k => store.delete(k) },
-    supabase: { createClient: () => ({}) }, Chart: undefined,
-    setTimeout, clearTimeout, console, Intl, Date, Math, JSON,
-    navigator: { userAgent: "node" }, fetch: async () => ({}),   // 구글 시트 백업은 무시
-    IntersectionObserver: win.IntersectionObserver,
-    getComputedStyle: () => ({ getPropertyValue: () => "" }),
-    confirm: () => true, alert(){}, innerHeight: 800,
-    __T: {}, Option: function(t, v){ this.text = t; this.value = v; },
-  };
-}
-function boot(db, delay) {
-  const env = makeEnv();
-  const { sb, calls } = fakeSb(db, delay);
-  const keys = Object.keys(env).filter(k => k !== "els" && k !== "mainSets");
-  const ev = new Function(...keys, code + "\n;return (expr)=>eval(expr);")(...keys.map(k => env[k]));
-  env.__T.sb = sb;
-  ev("sb = __T.sb");
-  const $ = id => env.document.getElementById(id);
-  return { ev, env, calls, $ };
-}
-function seed() {
-  const t = new Date(), d = n => { const x = new Date(t); x.setDate(x.getDate() - n);
-    return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`; };
-  const tx = [];
-  for (let i = 0; i < 40; i++)
-    tx.push(norm({ id: uuid(), date: d(i % 20), amount: 1000 * (i + 1), type: i % 7 ? "지출" : "입금",
-                   category: ["식비","교통","생활비"][i % 3], member: i % 2 ? "정우" : "지현",
-                   method: "", account: i % 2 ? "국민" : "신한", memo: "m" + i, created_at: "2026-09-01T00:00:00+00:00" }));
-  return {
-    members: [{ name: "정우" }, { name: "지현" }],
-    transactions: tx, category_limits: [{ member: "정우", category: "식비", monthly_limit: 300000 }],
-    master_data: [{ member: "정우", type: "account", value: "국민" }],
-    app_settings: [{ key: "billing_start_정우", value: "25" }, { key: "billing_start_지현", value: "21" }],
-    tax_map: [], today: d(0),
-  };
-}
 const RTT = 60;
 const txRows = A => JSON.parse(A.ev("JSON.stringify(ROWS)"));
 const dbRowsSorted = db => db.transactions.slice().sort(dbOrder).map(r => r.id);
@@ -178,16 +41,8 @@ const dbRowsSorted = db => db.transactions.slice().sort(dbOrder).map(r => r.id);
        "저장 뒤 왕복이 다시 직렬로 붙는다");
   }
 
-  // 내역 행 전체가 '수정'이다(2026-10-25). 안쪽 버튼이 전파를 막지 않으면 '삭제'를 누를 때 수정 시트까지 열린다
+  // 설정의 삭제는 확인을 거친다(내역 삭제는 묻지 않는 대신 되돌릴 수 있다 — test_ledger.js)
   {
-    const A = boot(seed(), () => 1);
-    await A.ev("loadAll()");
-    const g = A.ev("dayGroupHtml(ROWS[0].date, [ROWS[0]])");
-    ok("내역 행을 누르면 수정", /class="item" data-row-tap onclick="editEntry\('/.test(g));
-    ok("행 안의 수정·삭제는 행 탭으로 번지지 않는다",
-       /class="b-edit"[^>]*onclick="event\.stopPropagation\(\);editEntry/.test(g) &&
-       /class="b-del"[^>]*onclick="event\.stopPropagation\(\);delEntry/.test(g),
-       "삭제를 누르면 확인창 뒤에 수정 시트가 열린다");
     const dm = code.slice(code.indexOf("async function delMaster("), code.indexOf("async function delMaster(") + 600);
     ok("카테고리·결제수단·계좌 삭제는 확인을 거친다", /if\(!confirm\(/.test(dm.slice(0, dm.indexOf("sb.from"))),
        "바로 옆이 연말정산 셀렉트라 잘못 누르면 확인 없이 지워진다");
@@ -477,11 +332,11 @@ const dbRowsSorted = db => db.transactions.slice().sort(dbOrder).map(r => r.id);
     ok("복사해서 저장하면 한 건 늘고 원래 행은 그대로", txRows(A).length === n0 + 1 &&
        JSON.stringify(db.transactions.find(r => r.id === target.id)) === before, "원래 내역을 덮어썼다");
 
-    A.ev(`confirm = () => false; editEntry('${target.id}')`);
+    A.ev(`editEntry('${target.id}')`); db.__fail = true;
     let seq = A.ev("_sheetSeq");
     await A.ev("delFromSheet()");
-    ok("삭제를 취소하면 시트가 열린 채 그대로", A.ev("_sheetSeq") === seq && A.ev("editId") === target.id && txRows(A).length === n0 + 1);
-    A.ev("confirm = () => true");
+    ok("삭제가 실패하면 시트가 열린 채 그대로", A.ev("_sheetSeq") === seq && A.ev("editId") === target.id && txRows(A).length === n0 + 1);
+    db.__fail = false;
     await A.ev("delFromSheet()");
     ok("삭제하면 행이 빠지고 시트가 닫힌다", A.ev("_sheetSeq") === seq + 1 && !txRows(A).some(r => r.id === target.id));
   }
