@@ -90,8 +90,8 @@ value text
 > 전역 key-value 설정.
 > - `billing_start_day` : 전역 기본 시작일 (fallback)
 > - `billing_start_<멤버명>` : 멤버별 시작일 override (예: `billing_start_지현` = `21`)
-> - `warn_threshold` : 한도 경고 임계값 % (50~99, 기본 80) — 한도 탭 warn 상태·분석 '한도 임박' 공통
-> - `analysis_periods` : 분석·분류 탭 표시 주기 수 (2~6, 기본 3)
+> - `warn_threshold` : 한도 경고 임계값 % (50~99, 기본 80) — 홈·예산의 임박 판정·분석 '한도 임박' 공통
+> - `analysis_periods` : 분석 탭 표시 주기 수 (2~6, 기본 3)
 > - `ty_salary_<멤버명>` : 연말정산 총급여 수동값. 없으면 올해 '월급·급여·상여' 입금의 연환산 추정을 쓴다(수동값이 항상 우선)
 > - `cat_icon_<카테고리명>` : 카테고리 이모지 아이콘 (전 멤버 공통). master_data에 icon 컬럼을 두지 않은 이유: 신규 멤버는 카테고리가 DB 없이 DEFAULT_CATS fallback으로 돌아 행이 없을 수 있음
 

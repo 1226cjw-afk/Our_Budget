@@ -8,7 +8,7 @@
 //   ② 같은 탭을 다시 눌러도 기록이 안 쌓인다
 //   ③ 맨 앞(바닥)까지 오면 앱이 안 닫히고 안내 토스트
 //   ④ 입력 시트·피커가 열려 있으면 뒤로가기가 탭 대신 레이어를 닫는다(피커 → 시트 순)
-//   ⑤ 분류 카드 드릴다운(→내역) 뒤 뒤로가기 → 분류
+//   ⑤ 예산의 '내역 보기' 뒤 뒤로가기 → 예산
 //   ⑥ 로그인 화면에선 뒤로가기가 아무것도 안 한다
 // ⚠️ 실서비스 DB 를 건드리지 않는다(lib_mock.js).
 const http = require("http"), os = require("os"), path = require("path"), fs = require("fs");
@@ -48,17 +48,26 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await send("Page.navigate", { url: "file:///" + tmp.replace(/\\/g, "/") }); await sleep(2500);
   await ev("try{closeDeviceUser()}catch(e){}; 1");
   const href0 = (await st()).href;
-  ok("시작 탭은 내역", (await st()).tab === "list");
+  ok("시작 탭은 홈", (await st()).tab === "home");
 
   // ① 탭 세 번 이동 → 뒤로 세 번
-  await tapTab("분류"); await tapTab("한도"); await tapTab("분석");
+  await tapTab("내역"); await tapTab("예산"); await tapTab("분석");
   ok("탭을 누르면 옮겨 간다", (await st()).tab === "analysis");
-  await back(); ok("뒤로 → 한도", (await st()).tab === "limit", (await st()).tab);
-  await back(); ok("뒤로 → 분류", (await st()).tab === "cat", (await st()).tab);
+  await back(); ok("뒤로 → 예산", (await st()).tab === "budget", (await st()).tab);
   await back(); ok("뒤로 → 내역", (await st()).tab === "list", (await st()).tab);
+  await back(); ok("뒤로 → 홈", (await st()).tab === "home", (await st()).tab);
+
+  // ①-2 하단 탭에 없는 설정도 똑같이 쌓이고 돌아온다
+  await tapTab("내역");
+  const g = JSON.parse(await ev("(function(){var r=document.getElementById('hdSet').getBoundingClientRect();return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()"));
+  await tap(g.x, g.y); await sleep(350);
+  ok("헤더 버튼으로 설정이 열리고 버튼이 켜진다", (await st()).tab === "master" && await ev("document.getElementById('hdSet').classList.contains('on') && !document.querySelector('#nav .tab.on')"));
+  await tapTab("계좌"); await back(); ok("계좌에서 뒤로 → 설정", (await st()).tab === "master", (await st()).tab);
+  await back(); ok("설정에서 뒤로 → 내역", (await st()).tab === "list", (await st()).tab);
+  await back();
 
   // ② 같은 탭 재탭은 기록을 안 쌓는다
-  const l0 = (await st()).len; await tapTab("내역"); await tapTab("내역");
+  const l0 = (await st()).len; await tapTab("홈"); await tapTab("홈");
   ok("같은 탭을 다시 눌러도 기록이 안 쌓인다", (await st()).len === l0, `${l0} → ${(await st()).len}`);
 
   // ③ 바닥까지 → 앱이 안 닫히고 안내
@@ -68,15 +77,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok("첫 화면에서 뒤로 → '한 번 더' 안내 토스트", /한 번 더/.test(s3.toast), s3.toast);
 
   // ④ 레이어: 피커 → 시트 순으로 닫히고 탭은 그대로
-  await tapTab("한도");
+  await tapTab("예산");
   await ev("openSheet(); document.activeElement && document.activeElement.blur(); 1"); await sleep(300);
   await ev("openPicker('fCategory','카테고리'); 1"); await sleep(300);
   await back(); let s4 = await st();
-  ok("피커가 열려 있으면 뒤로 → 피커만 닫힌다", !s4.picker && s4.sheet && s4.tab === "limit", JSON.stringify(s4));
+  ok("피커가 열려 있으면 뒤로 → 피커만 닫힌다", !s4.picker && s4.sheet && s4.tab === "budget", JSON.stringify(s4));
   await back(); s4 = await st();
-  ok("시트가 열려 있으면 뒤로 → 시트가 닫히고 탭은 그대로", !s4.sheet && s4.tab === "limit", JSON.stringify(s4));
+  ok("시트가 열려 있으면 뒤로 → 시트가 닫히고 탭은 그대로", !s4.sheet && s4.tab === "budget", JSON.stringify(s4));
   await back(); s4 = await st();
-  ok("레이어를 다 닫은 뒤 뒤로 → 이전 탭(내역)", s4.tab === "list", s4.tab);
+  ok("레이어를 다 닫은 뒤 뒤로 → 이전 탭(홈)", s4.tab === "home", s4.tab);
 
   // ④-2 잔액 맞추기 시트도 뒤로가기로 닫힌다
   await tapTab("계좌");
@@ -87,12 +96,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok("잔액 맞추기 시트에서 뒤로 → 시트만 닫힌다", !(await balOpen()) && (await st()).tab === "acct" && !(await ev("document.body.classList.contains('sheet-open')")));
   await back();
 
-  // ⑤ 분류 카드 드릴다운 → 뒤로 → 분류
-  await tapTab("분류");
-  const p5 = JSON.parse(await ev("(function(){var c=document.querySelector('.ccard.link'); c.scrollIntoView({block:'center'}); var r=c.getBoundingClientRect(); return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()"));
+  // ④-3 한도 제안 시트도 뒤로가기로 닫힌다
+  await tapTab("예산");
+  await ev("memberFilter='정우'; render(); openSug('정우'); 1"); await sleep(300);
+  const sugOpen = () => ev("document.getElementById('sugOv').classList.contains('open')");
+  ok("(전제) 한도 제안 시트가 열렸다", await sugOpen());
+  await back();
+  ok("한도 제안 시트에서 뒤로 → 시트만 닫힌다", !(await sugOpen()) && (await st()).tab === "budget" && !(await ev("document.body.classList.contains('sheet-open')")));
+  await back();
+
+  // ⑤ 예산에서 내역 보기 → 뒤로 → 예산
+  await tapTab("예산");
+  await ev("document.querySelector('.b-row').click(); 1"); await sleep(300);
+  const p5 = JSON.parse(await ev("(function(){var c=document.querySelector('.b-go'); c.scrollIntoView({block:'center'}); var r=c.getBoundingClientRect(); return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()"));
   await tap(p5.x, p5.y); await sleep(400);
-  ok("분류 카드를 누르면 내역으로", (await st()).tab === "list");
-  await back(); ok("드릴다운 뒤 뒤로 → 분류", (await st()).tab === "cat", (await st()).tab);
+  ok("예산에서 '내역 보기'를 누르면 내역으로", (await st()).tab === "list");
+  await back(); ok("그 뒤 뒤로 → 예산", (await st()).tab === "budget", (await st()).tab);
 
   // ⑥ 로그인 화면에선 아무것도 안 한다
   await tapTab("계좌");

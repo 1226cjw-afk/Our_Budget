@@ -34,11 +34,12 @@ const PROFILE = path.join(os.tmpdir(), "ourbudget-shot-theme");
 // "탭" 또는 "탭:세그먼트". 연말정산은 분석 탭 안의 세그먼트라 따로 찍지 않으면
 // tyColor 8곳이 아예 렌더되지 않는다.
 const SHOTS = [
-  ["list", "내역"], ["cat", "분류"], ["limit", "한도"],
+  ["home", "홈"], ["list", "내역"], ["budget", "예산"],
   ["analysis", "지출분석"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
   ["acct", "계좌"], ["master", "설정"],
   ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:picker", "피커"],
   ["list:trfedit", "이동 수정"], ["list:undo", "되돌리기 안내"], ["acct:bal", "잔액 맞추기"],
+  ["home:nolim", "홈(한도 없음)"], ["budget:open", "예산 펼침"], ["budget:method", "예산 결제수단별"], ["budget:sug", "한도 제안"],
 ];
 
 const { MOCK } = require(require("path").join(__dirname, "lib_mock.js"));
@@ -114,7 +115,8 @@ const EXPECT = {
       // 기기사용자 모달이 떠 있으면 닫고(이미 localStorage 로 정했지만 방어), 탭 전환
       const [tab, seg] = tabKey.split(":");
       // 오버레이(입력 시트·피커)는 탭이 아니라 상태다. ⚠️ 저장 함수는 절대 호출하지 않는다.
-      const open = seg === "sheet" ? "openSheet();"
+      const open = seg === "nolim" ? "LIMITS={}; render();" : seg === "open" ? "toggleBud('식비');" : seg === "method" ? "setCatBy('method');" : seg === "sug" ? "openSug('정우');"
+                 : seg === "sheet" ? "openSheet();"
                  : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);"
                  : seg === "trfedit" ? "editEntry(ROWS.find(isTransfer).id);"
                  : seg === "undo" ? "toastUndo('삭제했어요', function(){});"

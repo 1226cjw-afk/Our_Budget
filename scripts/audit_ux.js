@@ -32,11 +32,12 @@ const PROFILE = path.join(os.tmpdir(), "ourbudget-audit-ux");
 const { MOCK } = require(path.join(__dirname, "lib_mock.js"));
 
 const SHOTS = [
-  ["list", "내역"], ["cat", "분류"], ["limit", "한도"],
+  ["home", "홈"], ["list", "내역"], ["budget", "예산"],
   ["analysis", "지출분석"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
   ["acct", "계좌"], ["master", "설정"],
   ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:trf", "이동 입력"], ["list:picker", "피커"],
   ["list:trfedit", "이동 수정"], ["list:undo", "되돌리기 안내"], ["acct:bal", "잔액 맞추기"],
+  ["home:nolim", "홈(한도 없음)"], ["budget:open", "예산 펼침"], ["budget:method", "예산 결제수단별"], ["budget:sug", "한도 제안"],
 ];
 
 const get = p => new Promise((res, rej) => {
@@ -178,7 +179,7 @@ const PROBE = function () {
     await sleep(2400);
     await send("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
     const [tab, seg] = tabKey.split(":");
-    const open = seg === "trfedit" ? "editEntry(ROWS.find(isTransfer).id);" : seg === "undo" ? "toastUndo('삭제했어요', function(){});" : seg === "bal" ? "openBal('정우','국민은행');" : seg === "sheet" ? "openSheet();" : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);" : seg === "trf" ? "openSheet(); setType('이동');" : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
+    const open = seg === "nolim" ? "LIMITS={}; render();" : seg === "open" ? "toggleBud('식비');" : seg === "method" ? "setCatBy('method');" : seg === "sug" ? "openSug('정우');" : seg === "trfedit" ? "editEntry(ROWS.find(isTransfer).id);" : seg === "undo" ? "toastUndo('삭제했어요', function(){});" : seg === "bal" ? "openBal('정우','국민은행');" : seg === "sheet" ? "openSheet();" : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);" : seg === "trf" ? "openSheet(); setType('이동');" : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
                : seg ? `setAnView(${JSON.stringify(seg)});` : "";
     await send("Runtime.evaluate", { expression: `(function(){try{closeDeviceUser&&closeDeviceUser();}catch(e){} goTab(${JSON.stringify(tab)}); ${open}})()` });
     await sleep(tab === "analysis" ? 2600 : 700);

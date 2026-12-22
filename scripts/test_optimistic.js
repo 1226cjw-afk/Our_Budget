@@ -48,7 +48,7 @@ const dbRowsSorted = db => db.transactions.slice().sort(dbOrder).map(r => r.id);
        "바로 옆이 연말정산 셀렉트라 잘못 누르면 확인 없이 지워진다");
   }
 
-  // ── 2. CRUD 재로드는 '최근 45일' 쿼리를 내지 않는다 ─────────
+  // ── 2. CRUD 재로드는 '최근분' 쿼리를 내지 않는다 ─────────
   {
     const A = boot(seed(), () => 1);
     await A.ev("loadAll()");
@@ -139,10 +139,10 @@ const dbRowsSorted = db => db.transactions.slice().sort(dbOrder).map(r => r.id);
     await A.ev(`delEntry('${legs[0].id}')`);
     ok("이동 삭제는 짝까지 즉시 빠진다", txRows(A).filter(r => r.category === "계좌간 이동").length === 0);
 
-    A.$("lim_정우_교통").value = "50,000";
+    A.$("budLim").value = "50,000";
     await A.ev("saveLimit('정우','교통')");
     ok("한도 저장이 즉시 반영된다", A.ev("LIMITS['정우']['교통']") === 50000);
-    A.$("lim_정우_식비").value = "";
+    A.$("budLim").value = "";
     await A.ev("saveLimit('정우','식비')");
     ok("빈값 저장은 한도를 즉시 지운다", A.ev("LIMITS['정우']['식비']") === undefined);
     await sleep(40);

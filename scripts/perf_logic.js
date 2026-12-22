@@ -79,7 +79,7 @@ function makeRows(n){
   const rows = [];
   const months = Math.max(9, Math.round(n / 70));
   // ⚠️ 끝을 고정 날짜로 두지 말 것 — '이번 주기'는 오늘로 계산되므로, 데이터가 오늘 전에 끝나면
-  //    이번 주기 케이스(scoped·render·viewCategory)가 빈 창을 재서 **조용히 싸게** 나온다
+  //    이번 주기 케이스(scoped·render·viewHome)가 빈 창을 재서 **조용히 싸게** 나온다
   //    (2026-09-28 발견: 8/28 고정이라 9/25~ 주기가 비어 있었다). 난수 시드는 그대로라 분포는 같다.
   const t = new Date(), end = new Date(t.getFullYear(), t.getMonth(), t.getDate());
   const start = new Date(end.getFullYear(), end.getMonth() - months, 1);
@@ -134,14 +134,17 @@ const CASES = [
   // 검색은 200ms 디바운스 뒤 #listResults만 부분 갱신한다 — 타이핑마다 도는 경로라 따로 본다
   ["listResultsHtml(검색)",  "tab='list';scope='all';searchQ='메모1'", "listResultsHtml()"],
   ["listResultsHtml(무검색)", "tab='list';scope='all';searchQ=''", "listResultsHtml()"],
-  ["viewCategory",          "tab='cat';scope='current'", "viewCategory()"],
-  ["viewLimit",             "tab='limit'", "viewLimit()"],
+  ["viewHome(전체)",         "tab='home'", "viewHome()"],
+  ["viewHome(한 사람)",      "tab='home';memberFilter=MEMBERS[0]", "viewHome()"],
+  ["viewBudget(한 사람)",    "tab='budget';memberFilter=MEMBERS[0]", "viewBudget()"],
+  ["viewBudget(펼침)",       "tab='budget';memberFilter=MEMBERS[0];budOpen=Object.keys(limitsOf(MEMBERS[0]))[0]", "viewBudget()"],
   ["viewAnalysis",          "tab='analysis';anView='spend'", "viewAnalysis()"],
   ["viewTaxYear",           "tab='analysis';anView='tax'", "viewTaxYear()"],
   ["viewAccount",           "tab='acct'", "viewAccount()"],
   ["saveSnapshot",          null, "saveSnapshot(__T.payload)"],
   ["readSnapshot",          null, "readSnapshot()"],
   ["render(내역)",           "tab='list';scope='current';periodOffset=0", "render()"],
+  ["render(홈)",             "tab='home'", "render()"],
   ["render(분석)",           "tab='analysis';anView='spend'", "render()"],
   ["render(계좌)",           "tab='acct'", "render()"],
 ];
@@ -171,7 +174,7 @@ for (const n of SIZES) {
   //    다음 케이스가 절반의 행만 처리하고, 그 수치가 조용히 작게 나온다
   //    (2026-09-01에 실제로 viewAnalysis가 자기 안의 bucketByPeriod보다 싸게 나왔다).
   const RESET = "tab='list';scope='current';periodOffset=0;memberFilter='전체';searchQ='';" +
-                "anView='spend';catBy='category';limitMember=MEMBERS[0];masterMember=MEMBERS[0];tyMember=MEMBERS[0]";
+                "anView='spend';catBy='category';budOpen=null;masterMember=MEMBERS[0];tyMember=MEMBERS[0]";
   for (const [name, prep, expr] of CASES) {
     ev(RESET);
     if (prep) ev(prep);

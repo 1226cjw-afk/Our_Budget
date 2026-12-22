@@ -87,10 +87,11 @@ Our_Budget/
 │   ├── test_ledger.js   #   내역·계좌 — 이동 짝 찾기·한 줄·수정, 삭제 되돌리기, 잔액 맞추기, 모든 집계에서 조정 제외
 │   ├── test_input_habit.js # 입력 시트 — 자주 쓰는 순·미리 안 고름·단골 계좌·자주 쓰는 내역·입력칸 16px
 │   ├── test_samepoint.js # 분석 탭 '같은 시점' 비교 — 진행 중 주기를 다 찬 주기와 비교하지 않는가
-│   ├── test_limit_view.js # 한도 탭 오늘 눈금·속도 경고·접힌 입력칸 + 진입 모션 1회
+│   ├── test_home.js     #   홈·예산 — 누적 선=예산=분석 합계, 하루 금액, 챙길 것, 한도 제안·되돌리기, 돌아오면 자동 갱신
+│   ├── test_limit_view.js # 예산 화면의 한도 — 오늘 눈금·속도 경고·접힌 입력칸 + 진입 모션 1회
 │   ├── perf_logic.js    #   계산 성능 — 행 수를 늘려가며 집계·렌더 비용과 '차수'를 잰다
 │   ├── audit_ux.js      #   UX 실측 — 실제 터치 영역·라벨·키보드 접근·글자 크기·요소 겹침 (가짜 DB)
-│   ├── test_ui_flow.js  #   실제 좌표로 눌러보기 — 행 탭=수정·삭제→되돌리기·이동 수정·잔액 맞추기·이어 적기 3번·안내가 시트 위에·키보드
+│   ├── test_ui_flow.js  #   실제 좌표로 눌러보기 — 한도 펼쳐 저장·홈 선 짚기·한도 제안 끄기·행 탭=수정·삭제→되돌리기·이동 수정·잔액 맞추기·이어 적기 3번·안내가 시트 위에·키보드
 │   ├── test_back_nav.js #   뒤로가기 = 이전 탭 · 레이어 먼저 닫기 · 바닥 안내 · 로그인 게이트 (실브라우저, 가짜 DB)
 │   ├── monthly_report.js #  월간 리포트 — due·facts·save·list (예약 작업용, docs/monthly-report.md)
 │   └── poll_deploy.js   #   배포 반영 폴링
@@ -232,7 +233,7 @@ CSS · JS 모두 `public/index.html` 안에 인라인. 외부 의존성:
 | `scoped()`(이번주기·전체멤버) | 0.08 | 0.6 | 5.0 | O(n) | 45 |
 | `viewAnalysis` | 0.74 | 1.3 | 10 | O(n) | 130 |
 | `render(내역)` 기본 화면 | 0.14 | 0.6 | 5.6 | O(n) | 58 |
-| `viewCategory` | 0.08 | 0.6 | 5.3 | O(n) | 46 |
+| `viewHome` · `viewBudget` (2026-12-23) | 1~2 | 3 | 25 | O(n) | — |
 | `aggCat` · `taxCalc` · `orphanTransfers` | <0.2 | ~1 | ~4 | O(n) | 같음 |
 | `listResultsHtml`(검색) | 1.3 | 8.2 | 35 | O(n) | 같음 |
 | `saveSnapshot` / `readSnapshot` | 0.7 | 13 | 66 / — | O(n) | 같음 |
@@ -247,7 +248,7 @@ CSS · JS 모두 `public/index.html` 안에 인라인. 외부 의존성:
   - ⚠️ `rowTime()`의 `_t` 폴백을 지우지 말 것 — 캐시 밖에서 만든 임시 행 객체가 조용히 전부 탈락한다
     (`test_period.js`가 이 변이로 6건 FAIL 한다).
   - ⚠️ `billingPeriod()`의 `sT`·`eT`는 `start`·`end`와 **같은 경계의 숫자판**이다. 한쪽만 고치면 갈린다.
-- **스냅샷이 `SNAP_MAX`(2MB, ≈9,400행)를 넘으면** 포기하지 않고 **최근 45일만 담고 `partial:true`**를 단다.
+- **스냅샷이 `SNAP_MAX`(2MB, ≈9,400행)를 넘으면** 포기하지 않고 **최근 70일(`RECENT_DAYS`)만 담고 `partial:true`**를 단다.
   `bootFromSnapshot`이 그 표시를 보고 `ROWS_PARTIAL`을 켜므로 `needsFullRows()` 가드가 그대로 걸린다 —
   잘린 데이터로 잔액·공제액이 계산되는 일은 없다.
   ⚠️ 예전엔 그냥 `return false`였는데, 그러면 한도를 넘는 날부터 첫 화면이 다시 2~3초로 돌아가면서
@@ -301,27 +302,27 @@ CSS · JS 모두 `public/index.html` 안에 인라인. 외부 의존성:
 FAMILY_EMAIL   // (상수) 가족 공용 계정 이메일. 비밀번호는 앱 어디에도 없다 — 사용자가 입력해 Supabase가 검증
 MEMBERS        // string[]  — DB에서 로드
 ROWS           // 거래내역 전체
-ROWS_PARTIAL   // ROWS가 최근 45일치뿐인 상태(1차 로드). needsFullRows()가 창 밖 화면을 막는다
+ROWS_PARTIAL   // ROWS가 최근 70일(RECENT_DAYS)치뿐인 상태(1차 로드). needsFullRows()가 창 밖 화면을 막는다
 LIMITS         // { 멤버: { 카테고리: 금액 } }
 MASTER         // { 멤버: { categories, methods, accounts } }
 BILLING_STARTS // { 멤버: 시작일 } — app_settings에서 로드
 DEVICE_USER    // 이 기기의 기본 사용자 (localStorage, 없으면 null)
 USER_ICONS     // { 카테고리: 이모지 } — app_settings의 cat_icon_* (icon() 헬퍼가 CAT_ICON보다 우선 사용)
 WARN_TH        // 한도 경고 임계값 % (app_settings.warn_threshold, 기본 80)
-AN_PERIODS     // 분석·분류 탭 표시 주기 수 (app_settings.analysis_periods, 기본 3)
+AN_PERIODS     // 분석 탭 표시 주기 수 (app_settings.analysis_periods, 기본 3)
 MTMAP          // { 멤버: { 결제수단: kind } } — tax_map(type='method')
 CTMAP          // { 멤버: { 카테고리: kind } } — tax_map(type='category'), 소득 판정
 TAX_READY      // tax_map 테이블 존재 여부. false면 연말정산이 설치 안내를 띄움
 TY_SALARY      // { 멤버: 총급여 수동값 } — app_settings의 ty_salary_*
 loadWarn       // string[] 부분 로드 실패 테이블 이름 — warnBanner()가 모든 탭 상단에 노출
 
-tab          // 현재 탭: list | cat | limit | analysis | acct | master
+tab          // 현재 화면: home | list | budget | analysis | acct (하단 탭) | master (헤더 오른쪽 버튼)
 scope        // 'current' | 'all'
-periodOffset // 내역·분류 탭 주기 탐색: 0=이번 주기, -1=한 주기 전 … (◀▶로 이동, 0 초과 불가)
-memberFilter // 내역·분류·분석·계좌 탭 공통 멤버 필터 ('전체' 포함)
+periodOffset // 내역·예산 탭 주기 탐색: 0=이번 주기, -1=한 주기 전 … (◀▶로 이동, 0 초과 불가)
+memberFilter // 홈·내역·예산·분석·계좌 공통 멤버 필터 ('전체' 포함)
 searchQ      // 내역 탭 검색어 (메모·카테고리·계좌·결제수단·멤버 부분일치)
-catBy        // 분류 탭 집계 기준: 'category' | 'method' — aggCat(rs, field)가 키 필드로 사용, 빈 결제수단은 '미지정'
-limitMember  // 한도 탭 전용 멤버 선택 (null 없음)
+catBy        // 예산 탭 집계 기준: 'category' | 'method' — aggCat(rs, field)가 키 필드로 사용, 빈 결제수단은 '미지정'
+budOpen      // 예산 탭에서 펼친 행(카테고리·결제수단 이름) — 한 번에 하나, null이면 다 접힘
 masterMember // 설정 탭 전용 멤버 선택
 anView       // 분석 탭 세그먼트: 'spend'(지출분석) | 'tax'(연말정산)
 tyMember     // 연말정산 전용 멤버 ('전체' 없음 — 각자 총급여·25% 문턱이 달라 합산이 무의미)
@@ -334,7 +335,7 @@ memberVal    // 입력 시트의 '누가' 선택값
 > 앱 안의 사람 구분은 예전 그대로 이 값이 맡는다. 로그인 게이트와 서로 대체 관계가 아니다.
 - 최초 접속 시 "이 기기는 누구의 폰인가요?" 모달 1회 표시
 - 설정 탭 → 📱 이 기기 사용자에서 변경 (멤버 / 공용)
-- 정해지면 입력 시트 '누가', `memberFilter`·`limitMember`·`masterMember` 기본값이 그 사람으로 맞춰짐 (`defMember()`)
+- 정해지면 입력 시트 '누가', `memberFilter`·`masterMember` 기본값이 그 사람으로 맞춰짐 (`defMember()`)
 - '공용' 선택 시 기존처럼 `MEMBERS[0]` 기본 + `memberFilter='전체'`
 
 ### 로그인 게이트 (2026-08-07)
@@ -384,15 +385,17 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
   - 폴백이 섞인 응답(6종 중 하나라도 error)은 **저장하지 않는다** — 다음 접속에 폴백이 '사용자가 지운 설정'처럼 보인다.
   - 재방문 시 갱신 전까지 **지난 화면(최대 몇 초 전)**이 보인다. 신선한 데이터가 도착하면 제자리에서 바뀐다.
 
-- **2단 로드**: `loadAll(onPartial)`이 작은 표 5개 + **최근 45일** + **전량**을 한꺼번에 던지고,
+- **2단 로드**: `loadAll(onPartial)`이 작은 표 5개 + **최근 70일** + **전량**을 한꺼번에 던지고,
   최근분이 오면 1차 렌더(`ROWS_PARTIAL=true`), 전량이 오면 2차 렌더.
   `onPartial` 없이 부르면(CRUD 후 `reloadAndRender`·`retryLoad`·`refreshData`) 전량만 기다린다 — 기존 동작 그대로.
-  - 45일인 이유: 결제 주기 최대 31일 + 여유 → **이번 주기는 시작일과 무관하게 항상 덮인다**.
+  - 70일인 이유: 결제 주기 최대 31일 × 2 + 여유 → **이번 주기와 지난 주기가 시작일과 무관하게 항상 덮인다**.
+    2026-12-23에 45일에서 늘렸다 — 첫 화면인 홈이 지난 주기의 같은 시점과 비교한다. ⚠️ 62 아래로 줄이면 홈의 비교가 조용히 틀린다
   - ⚠️ **`ROWS_PARTIAL` 동안 창 밖 숫자를 그리면 안 된다.** `needsFullRows()`가 막는 화면:
-    **분석**(최근 N주기·연말정산 역년) · **계좌**(전기간 잔액) · **내역 '전체'** · **`periodOffset<0`**.
+    **분석**(최근 N주기·연말정산 역년) · **계좌**(전기간 잔액) · **내역 '전체'** · 내역·예산의 **`periodOffset<0`**.
+    화면 일부만 더 옛날 기록이 필요하면 그 자리에서 `ROWS_PARTIAL`을 본다(예산 펼친 행의 최근 3주기 · 한도 제안 · 홈의 '마지막 기록 N일 전').
     여기서 하나 빠지면 반쪽 데이터로 계산된 값이 오류도 배너도 없이 '그냥 좀 적은 숫자'로 나간다 —
     이 앱에서 가장 위험한 실패 방식이다. **새 화면을 만들면 이 목록을 같이 볼 것.**
-  - 오늘 기준 이득은 작다(614행 중 최근 45일이 ~200행). 이 구조의 값은 **히스토리가 늘어도 첫 화면이 안 느려지는 것**이다.
+  - 지금은 이득이 작다. 이 구조의 값은 **히스토리가 늘어도 첫 화면이 안 느려지는 것**이다.
 
 - ⚠️ `scripts/lib_mock.js`의 가짜 빌더에 **`gte`가 있어야 한다**. 앱이 새 필터 메서드를 쓰기 시작했는데
   목에 없으면 TypeError로 앱이 통째로 죽고, 목을 쓰는 검사들이 "JSON parse 실패" 같은 **엉뚱한 오류**로 떨어진다
@@ -420,7 +423,7 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 | `doLogin(ev) / doLogout()` | 공용 계정 로그인 / 로그아웃(`signOut` 후 `location.reload()`로 전역 상태를 확실히 비움) |
 | `openPwChange() / doPwChange(ev)` | 설정 탭 비밀번호 변경. **현재 비밀번호를 재확인한 뒤** `updateUser` (위 '로그인 게이트' 절의 이유) |
 | `isAuthErr(e)` | 인증 실패를 일반 로드 오류와 구분 (`401`·`JWT`·`PGRST301`·`Invalid Refresh Token`) — 화면 분기의 기준 |
-| `loadAll(onPartial?)` | 작은 표 5개 + **최근 45일 거래** + **전량 거래**를 한꺼번에 발사. `onPartial`을 주면 최근분이 오는 즉시 1차 렌더(`ROWS_PARTIAL=true`)하고 전량이 오면 2차 렌더 + 스냅샷 저장. 안 주면 전량만 기다리고 **최근분 쿼리 자체를 안 낸다**(CRUD·↻·재시도 경로). ⚠️1차를 `await`한 뒤 2차를 시작하지 말 것 — 싱가포르 왕복이 직렬로 쌓인다. ⚠️**더 나중에 시작된 `loadAll`이 있으면 결과를 버리고 `false`**(`_loadSeq`) — 저장 직후 동기화가 연달아 돌 때 먼저 출발한 응답이 늦게 오면 방금 저장한 행이 사라진다 |
+| `loadAll(onPartial?)` | 작은 표 5개 + **최근 70일 거래** + **전량 거래**를 한꺼번에 발사. `onPartial`을 주면 최근분이 오는 즉시 1차 렌더(`ROWS_PARTIAL=true`)하고 전량이 오면 2차 렌더 + 스냅샷 저장. 안 주면 전량만 기다리고 **최근분 쿼리 자체를 안 낸다**(CRUD·↻·재시도 경로). ⚠️1차를 `await`한 뒤 2차를 시작하지 말 것 — 싱가포르 왕복이 직렬로 쌓인다. ⚠️**더 나중에 시작된 `loadAll`이 있으면 결과를 버리고 `false`**(`_loadSeq`) — 저장 직후 동기화가 연달아 돌 때 먼저 출발한 응답이 늦게 오면 방금 저장한 행이 사라진다 |
 | `patchRows(add, removeIds) / syncInBackground()` | **저장 직후 즉시 반영**(2026-10-05). `saveEntry`·`saveTransfer`·`delEntry`는 insert/update가 `.select("*")`로 돌려준 행을 `ROWS`에 바로 넣어 그리고, 전체 동기화는 뒤에서 돈다(`saveLimit`은 `LIMITS`를 직접 고친다). 예전엔 저장 → 전체 재로드가 끝나야 새 행이 보여 **왕복이 2회** 직렬이었다. ⚠️`patchRows`의 정렬(`rowOrder`: 날짜↓→id↑)은 `fetchTransactions`의 `order`와 같아야 한다 — 다르면 동기화가 끝날 때 같은 날 행들이 자리를 바꿔 튄다. ⚠️동기화 결과가 로컬과 같으면(`stateSig`) 다시 그리지 않고, 검색창 입력 중엔 `#main`을 갈아끼우지 않는다(한글 조합). `test_optimistic.js`가 셋 다 고정 |
 | `applyLoad(res)` | 응답 6종 → 전역(MEMBERS·ROWS·LIMITS·MASTER·MTMAP·CTMAP·BILLING_STARTS…). **순수 변환**이라 DB에서 왔든 캐시에서 왔든 결과가 같다 — 캐시 복원이 이 함수를 그대로 타는 것이 스냅샷 설계의 핵심 |
 | `saveSnapshot/readSnapshot/clearSnapshot` | 원본 응답 6종을 `localStorage`에 저장·복원·삭제. 폴백이 섞였거나 2MB 초과면 저장 안 함. 버전(`SNAP_V`) 불일치·깨진 JSON은 `null`로 떨어진다(예외 아님) |
@@ -431,7 +434,8 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 | `warnBanner()` | 부분 로드 실패(`loadWarn`) 배너 — `render()`가 모든 탭 본문 앞에 붙임 |
 | `transferPairs(rows) / transferMate(r) / mergeTransfers(rows)` | **이동의 짝을 찾는 유일한 길**(2026-12-23). 같은 멤버·날짜·금액의 반대 type끼리, `PAIR_BY` 순서로(만든 시각+메모 → 만든 시각 → 메모 → 아무거나) 잇는다 / 한 행의 짝 / 출금 행 **복사본**에 `to`(입금계좌)를 달아 한 줄로. ⚠️삭제·수정·경고가 각자 `find`로 짝을 찾게 되돌리지 말 것 — 같은 날 같은 금액의 이동이 두 쌍이면 서로 다른 쌍을 고친다 |
 | `orphanTransfers() / orphanBanner()` | `transferPairs`에 안 잡힌 이동 / 계좌 탭 경고. 줄을 누르면 수정 시트가 열리고, 빠진 계좌를 골라 저장하면 짝이 생긴다 |
-| `refreshData()` | 헤더 ↻ 버튼 — 수동 재로드 (다른 기기 입력 동기화) |
+| `onVisible() / syncInBackground(auto?) / syncFailed()` | **앱으로 돌아오면 자동 갱신**(2026-12-23, 헤더 ↻ 버튼을 대신한다). `visibilitychange`에서 마지막 수신이 30초(`SYNC_GAP`)를 넘었을 때만 받는다. 입력 시트가 열려 있으면 `closeSheet`까지 미룬다(`_syncDue`). 켜 둔 채 날이 바뀌었으면 받기 전에 먼저 다시 그린다. 첫 실패는 조용히 한 번 더, 또 실패하면 `[다시 시도]` 안내. ⚠️ `#main` 안 입력칸에 적는 중(`typing()`)이면 갈아끼우지 않는다(한글 조합·적던 한도). ⚠️ 되돌리기 안내가 떠 있으면 실패 안내로 덮지 않는다 |
+| `refreshData()` | 설정 탭 '최신 내역 받기' — 손으로 하는 재로드 |
 | `setSearch(v)` / `listResultsHtml(all?)` | 내역 검색 — 200ms 디바운스 후 **`#listResults`만** 부분 갱신(`listResultsHtml`가 결과 목록 HTML만 반환). 이동을 **묶은 뒤** 거르므로 입금계좌 이름(`to`)으로도 찾힌다. ⚠️`render()`로 전체 재렌더하면 조합 중인 input 노드까지 교체돼 한글 IME가 자모로 flush된다('ㅇㅣㅂㄹㅕㄱ'). 모바일 IME는 compositionstart/end를 신뢰성 있게 쏘지 않아 조합 가드로는 못 막음 — **포커스·커서 복원 방식으로 되돌리지 말 것**. 목록을 주입한 뒤엔 **반드시 `armListMore()`** (아래) |
 | `dayGroupHtml(date,rows)` / `listChunkHtml()` / `listMoreHtml()` | 내역 목록 점진 렌더링 — 날짜 그룹 1개 HTML / 다음 `LIST_CHUNK`(150)행어치를 **그룹 단위로** / 하단 감시자(`#listMore`). ⚠️자르는 단위는 '행'이 아니라 **'날짜 그룹'**이다 — 행으로 자르면 경계에서 같은 날짜 헤더가 두 번 나온다 |
 | `growList()` / `armListMore()` | 감시자 위치에 다음 청크를 이어 붙임 / `IntersectionObserver` 장착. ⚠️**목록을 새로 주입한 곳마다 `armListMore()`를 불러야 한다**(`render()`의 `after` 훅 + `setSearch` 부분갱신). ⚠️청크를 넣어도 감시자가 화면 안이면 IntersectionObserver엔 '교차 변화'가 없어 다시 안 쏜다 → `growList`가 화면 찰 때까지 직접 이어 그린다(빼면 스크롤할 것도 없이 멈춰 보임). 재렌더마다 옛 observer를 `disconnect` — 안 하면 detached 노드를 잡고 샌다 |
@@ -479,21 +483,29 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 | `setCatSlots(ranked) / catColor(c) / ETC_CAT` | 카테고리 색 배정 — 지출 상위 **6개에만** 슬롯 `--s1`…`--s6`을 주고 나머지는 `기타`(무채색 `--ink-3`)로 접는다. ⚠️**`CAT_PALETTE[i % n]` 순환으로 되돌리지 말 것**: 라이트·다크 양쪽에서 색각이상 분리도를 통과하는 색은 6개뿐이라 순환시키면 같은 차트에 같은 색이 두 번 나온다. ⚠️이름해시·'처음 등장 순서'도 금지(옛 회귀 2건) |
 | `tyColor(kind)` | 연말정산 3색(신용 `--s2` / 체크 `--s1` / 현금 `--s3`). ⚠️**`--s4`(노랑)를 쓰지 말 것** — `--s2`(주황)와 한 막대에 있으면 정상 시력으로도 구분이 안 된다(실측 ΔE 13.7 라이트 / 10.6 다크로 FAIL) |
 | `isTransfer(r) / isAdjust(r) / isNeutral(r)` | 계좌간 이동 / 잔액 맞추기 / **둘 중 하나 = 번 돈도 쓴 돈도 아님**. ⚠️집계에서 빼는 필터는 `isNeutral` — `isTransfer`만 쓰면 잔액을 맞춘 날 지출·수입이 부푼다. `isTransfer`는 짝을 다룰 때만. `test_ledger.js`가 집계마다 조정을 넣어 보고 그대로인지 본다 |
-| `limPct(used,limit) / limState(used,limit)` | 한도 표시 %(내림) / 판정(`over`=금액이 한도 이상, `warn`=반올림 전 비율≥WARN_TH). 한도 탭·분석 탭 진단 공용. ⚠️반올림한 %로 판정하지 말 것 — 99.6%가 '초과'·'-400원 초과'로 떴다(2026-11-01) |
-| `catFlows(rows) / limitUsage(rows) / netSplit(rows)` | 카테고리별 돈 흐름. **같은 카테고리 입금 중 정산·환불 크기만 지출에서 뺀다**(2026-11-25): 멤버별로, 입금을 작은 것부터 남은 지출까지 상쇄하고 남은 지출보다 20%(`SETTLE_SLACK`) 넘게 큰 입금은 **수입**으로 센다. 한도 탭·분석 탭 '한도 초과/임박'은 `limitUsage`(= 지출 − 상쇄, 음수 없음), 분석 탭 차트·요약·진단은 `netSplit`(한 카테고리가 지출·수입 양쪽에 있을 수 있다). ⚠️옛 규칙(카테고리 순액 지출−입금)으로 되돌리지 말 것 — 진짜 수입이 지출 카테고리에 섞이면 **지출을 통째로 지웠다**(실측: 지현 생활비 '예금 해지' 1,057만이 생활비 57만을 0으로 · 정우 이자 '월세'가 이자 지출 87.6만을 0으로 · '전체' 필터에서 멤버를 넘어 상쇄). ⚠️분석 탭에 `type!=="입금"` 필터로 카테고리 합을 다시 쓰지 말 것 — 차트끼리 숫자가 갈린다. 순수익(`incTot−expTot`)은 총액 방식과 같다(`test_net.js`가 고정). 분류 탭(`aggCat`)은 수입·지출을 따로 보여주는 화면이라 총액 유지, 연말정산은 매핑에 맡긴다 |
+| `limPct(used,limit) / limState(used,limit)` | 한도 표시 %(내림) / 판정(`over`=금액이 한도 이상, `warn`=반올림 전 비율≥WARN_TH). 홈·예산·분석 탭 진단 공용. ⚠️반올림한 %로 판정하지 말 것 — 99.6%가 '초과'·'-400원 초과'로 떴다(2026-11-01) |
+| `catFlows(rows) / limitUsage(rows) / netSplit(rows)` | 카테고리별 돈 흐름. **같은 카테고리 입금 중 정산·환불 크기만 지출에서 뺀다**(2026-11-25): 멤버별로, 입금을 작은 것부터 남은 지출까지 상쇄하고 남은 지출보다 20%(`SETTLE_SLACK`) 넘게 큰 입금은 **수입**으로 센다. 홈·예산·분석 탭의 한도 판정은 `limitUsage`(= 지출 − 상쇄, 음수 없음), 분석 탭 차트·요약·진단은 `netSplit`(한 카테고리가 지출·수입 양쪽에 있을 수 있다). ⚠️옛 규칙(카테고리 순액 지출−입금)으로 되돌리지 말 것 — 진짜 수입이 지출 카테고리에 섞이면 **지출을 통째로 지웠다**(실측: 지현 생활비 '예금 해지' 1,057만이 생활비 57만을 0으로 · 정우 이자 '월세'가 이자 지출 87.6만을 0으로 · '전체' 필터에서 멤버를 넘어 상쇄). ⚠️분석 탭에 `type!=="입금"` 필터로 카테고리 합을 다시 쓰지 말 것 — 차트끼리 숫자가 갈린다. 순수익(`incTot−expTot`)은 총액 방식과 같다(`test_net.js`가 고정). 결제수단별(`aggCat(rs,"method")`)은 환불 입금에 결제수단이 없어 빼기 전 총액이고 화면에 그렇게 적는다, 연말정산은 매핑에 맡긴다 |
 | `$(id) / parseDate(s) / todayStr() / amtVal(id)` | getElementById 축약 / 날짜 파싱(YYYY-MM-DD는 정오로 — 타임존 경계 안전) / 오늘 날짜 문자열 / 콤마 금액 input→숫자 |
 | `comma(n) / dbErr(res,pre?)` | 콤마 숫자 포맷 / Supabase 응답 에러 공통 처리(에러면 토스트 후 true — `if(dbErr(res))return;` 패턴) |
 | `pills(items,cur,fn) / segBtns(items,cur,fn)` | 필 바(.filter)·세그먼트(.seg) 버튼 공통 빌더 — items는 문자열 또는 [값,라벨] 쌍 배열, jsq/esc 내장 |
-| `catsOf(m)` | 멤버 카테고리 목록 = master_data 설정 + 저장된 한도 카테고리 합집합 (한도 탭·입력 시트 공용) |
+| `catsOf(m)` | 멤버 카테고리 목록 = master_data 설정 + 저장된 한도 카테고리 합집합 (예산 탭·한도 제안·입력 시트 공용) |
+| `periodAt(m,off) / periodRows(off,rows?)` | 그 멤버의 off번째 주기(0=이번, -1=지난) / **행마다 그 멤버의 주기**로 거른 행. `viewedPeriod`·`scoped`도 이걸 쓴다 |
+| `spendCurve(off)` | 홈의 누적 지출 선 `{from,end,v}`. **오늘을 0으로** 맞추고 `v[i]`는 `from+i`일까지의 `netSplit` 지출 합계. ⚠️ '전체'에서 가로축을 '각자 주기의 몇째 날'로 바꾸지 말 것 — 한 사람은 29일째, 다른 사람은 3일째인 자리가 겹친다. 오늘에 맞춰야 0의 값이 `samePointBuckets` 비교와 같다. 앞날 날짜로 미리 적은 지출은 오늘 값에 넣는다(안 넣으면 선의 끝과 합계가 어긋난다) |
+| `budgetOf(m,off) / limitsOf(m)` | 한도를 정한 카테고리만의 합계 `{n,lim,used,rest,days,daily}` — `daily`는 오늘 포함 남은 날로 나눠 100원 단위 내림 / 0보다 큰 한도만 |
+| `limJudge(used,limit,m) / paceOf(m) / limBar(pct,st,pace)` | 한도 문구 한 벌(넘음·임박·속도·남음) — 홈의 챙길 것과 예산 행이 같은 말을 쓴다 / 주기 경과율 / 막대 + 오늘 눈금 |
+| `homeTodos()` | 챙길 것 — 넘은 한도 → 임박 → 이대로면 넘을 것 → `GAP_DAYS`(4일) 넘게 안 적은 사람(이어 적을 날짜로 입력 시트를 연다). 잔액 맞추기·앞날 기록은 '적은 날'로 안 친다 |
+| `homeChart() / pointChart(e) / chartTip(k)` | 홈의 선 — **인라인 SVG**(chart.js 안 씀: 첫 화면에 72KB를 얹지 않는다). 이번 주기 실선·지난 주기 점선, 이름표는 늘 비어 있는 왼쪽 위·오른쪽 아래에만 |
+| `suggestLimits(m) / openSug / saveSug` | 한도 제안 — 지난 두 주기 평균(기록 없는 주기는 빼고)을 만원 단위로 올린 값. ⚠️ `ignoreDuplicates:true`를 지우지 말 것 — 다른 기기에서 방금 정한 한도를 덮는다. 되돌리기는 **새로 만든 행만** 지운다 |
+| `budRow / budMore / openBudget(m,cat) / budDrill(k)` | 예산 행 / 펼친 내용(최근 3주기·한도 입력·내역 보기) / 홈에서 그 카테고리를 펼친 채 예산으로 / 주기·사람을 지킨 채 내역으로 |
 | `reloadAndRender()` | `loadAll()+render()` — 드문 CRUD(멤버·마스터 추가·삭제) 후 마무리. 거래·한도·연말정산 매핑·총급여 저장은 이걸 쓰지 않는다(위 `patchRows`, 아래 `patchTaxMap`). ⚠️더 새 로드가 출발했으면(`loadAll`이 `false`) 그리지 않는다 — 연달아 누르면 먼저 끝난 쪽이 옛 상태로 화면을 되돌렸다. 실패는 `refreshData`와 같은 갈래(인증→`authLost`, 그 외→오류 카드) |
 | `patchTaxMap(m,type,pairs)` | 연말정산 매핑 저장 직후 `MTMAP`/`CTMAP`에 바로 반영(applyLoad와 같은 규칙: 빈 문자열 키 허용, kind 빈값=해제) → `setTaxMap`·`applyTaxSuggest`가 왕복 1회로 끝난다. 총급여(`saveTySalary`·`resetTySalary`)는 `TY_SALARY`를 직접 고친다. 예전엔 셀렉트 하나마다 전체 재로드를 기다렸고, 연달아 바꾸면 방금 고른 셀렉트가 '미분류'로 잠깐 되돌아갔다. `test_optimistic.js` 7번 |
 | `ymd(d) / DOW` | Date → 로컬 `YYYY-MM-DD`(`todayStr`·`recentCutoff` 공용 — `toISOString`은 UTC라 오전 9시 전엔 하루 어긋난다) / 요일 이름 배열(날짜 필드·내역 날짜 헤더 공용) |
-| `movePeriod(d) / resetPeriod() / viewedPeriod(m)` | 내역·분류 탭 ◀▶ 주기 탐색 (periodOffset 0 클램프, 누르면 scope='current') |
+| `movePeriod(d) / resetPeriod() / viewedPeriod(m)` | 내역·예산 탭 ◀▶ 주기 탐색 (periodOffset 0 클램프, 누르면 scope='current') |
 | `bucketByPeriod(rows,n,ref)` / `mixedPeriods()` | 최근 n주기 버킷팅(**행마다 그 멤버 주기**, 인덱스 n-1=이번 주기) / 멤버 간 시작일이 갈리는 상태인지 — 위 '결제 주기' 절 참조 |
 | `rowTime(r) / inPeriodRow(r,p) / stampRows(rows)` | 행 날짜의 숫자판(없으면 그 자리에서 채움) / 행 단위 주기 판정 — **집계의 안쪽 루프** / 로드 직후 일괄 심기. ⚠️`inPeriod(문자열,p)`로 되돌리면 행마다 `parseDate`가 주기 수만큼 돌아 40,000행에서 11ms→247ms가 된다. 문자열판은 `test_period.js`의 참조 구현 전용 |
 | `myRows() / retryLoad() / recentPeriods(n,m)` | 멤버 필터 적용 행 / 로드 실패 후 재시도(배너·에러카드 버튼) / 최근 n주기 목록 |
 | `taxSelect(member,kind,value,cur)` / `tyAmtLabel(a,isCat,cur)` | 연말정산 매핑 셀렉트·금액 캡션 공용 빌더 — 연말정산 화면·설정 탭 **4곳**이 같은 마크업을 쓴다. 인라인으로 복붙하지 말 것(옵션 하나 고칠 때 한 곳을 빠뜨린다) |
-| `drillTo(q)` | 분류 카드 클릭 → 내역 탭 이동 + 검색어 세팅 (주기·멤버 필터 유지, '미지정' 카드는 비활성) |
+| `drillTo(q)` | 내역 탭 이동 + 검색어 세팅 (주기·멤버 필터 유지). 예산의 '내역 보기'·계좌 행이 쓴다 |
 | `exportCSV()` | 설정 탭 — 전체 거래 CSV 다운로드 (UTF-8 BOM, 콤마·따옴표·개행 인용 처리) |
 | `ensureOpt(selId,val)` | 수정 시트에서 마스터에 없는 기존 값을 select에 임시 옵션으로 추가 — 삭제된 카테고리·계좌가 첫 옵션으로 바뀌는 것 방지 |
 | `goTab(k, fromHistory?) / onNavBack(e) / closeTopLayer()` | **뒤로가기 = 이전 탭**(2026-11-26). 탭을 바꿀 때마다 `history.pushState({ob,tab})`, 뒤로가기(`popstate`)가 오면 열린 레이어(피커→비번→기기사용자→입력 시트 순)를 먼저 닫고 방금 소비된 기록을 다시 쌓는다. 맨 앞엔 바닥 기록(`base`)을 깔아 거기 닿으면 "한 번 더 누르면 나가요" 토스트만 — 안 깔면 시트를 연 채 첫 화면에서 뒤로가기를 누를 때 popstate 없이 앱이 닫힌다. 로그인 게이트가 떠 있으면 아무것도 안 한다. ⚠️탭 전환은 **반드시 `goTab`** 경유(`drillTo`도) — `tab=`을 직접 대입하면 뒤로가기 기록이 빠진다. ⚠️레이어를 닫을 때 `history.back()`을 부르는 방식으로 바꾸지 말 것(비동기라 직후 pushState와 순서가 뒤집힌다). `test_back_nav.js` |
@@ -502,14 +514,14 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 ### 탭 구성
 | 탭 | 설명 |
 |----|------|
+| 홈 (home) | 첫 화면(2026-12-23). 한도가 있으면 '더 쓸 수 있는 돈'과 하루 금액, 없으면 '이번 주기에 쓴 돈'과 한도 제안. 아래로 누적 선(지난 주기와 비교) → 챙길 것 → 최근 내역 4건. 늘 이번 주기만 본다(`periodOffset`과 무관) |
 | 내역 (list) | 날짜별 거래 목록, 주기(◀▶ 과거 주기 탐색)/멤버 필터 + 검색바(searchQ)·건수 표시. 이동은 `출금계좌 → 입금계좌` 한 줄. **'전체' 필은 점진 렌더링**(150행씩, 스크롤하면 이어짐) — 건수 라벨은 '그린 것'이 아니라 **걸린 것 전체**를 보여준다 |
-| 분류 (cat) | 카테고리별/결제수단별 집계(catBy 토글 필), 주기(◀▶)/멤버 필터, 카드 클릭 시 내역 드릴다운 |
-| 한도 (limit) | 멤버별 한도 설정 및 진행률 (warn 임계값=WARN_TH) + 상단 '전체 한도 요약' 카드. 사용액은 **지출 − 정산·환불 입금**(`limitUsage` — 위 `catFlows` 규칙). 막대마다 **'오늘' 눈금**(`.l-pace` = 주기 경과율)과, 주기 1/4(`PACE_MIN`)이 지난 뒤 지금 속도면 한도를 넘을 때 **속도 경고**. ⚠️1/4 전엔 어림하지 않는다(첫날 사용액×30이 늘 경고를 띄운다). 입력칸은 **행을 탭해야 펴진다**(`limEdit`, 한 번에 하나) — 예전엔 모든 행에 입력칸이 떠 화면 절반이었다. 한도 없는 카테고리는 '한도 미설정'에 한 줄씩. `test_limit_view.js` |
+| 예산 (budget) | 옛 분류 탭과 한도 탭을 합친 화면(2026-12-23). 카테고리별/결제수단별(`catBy`), 주기(◀▶)/멤버 필터. 한도 있는 행은 막대 + **'오늘' 눈금**(`.l-pace` = 주기 경과율), 주기 1/4(`PACE_MIN`)이 지난 뒤 지금 속도면 넘을 때만 **속도 경고**. ⚠️1/4 전엔 어림하지 않는다(첫날 사용액×30이 늘 경고를 띄운다). 사용액은 **지출 − 정산·환불 입금**(`limitUsage`). 행을 누르면 최근 3주기·한도 입력·내역 보기가 펴진다(`budOpen`, 한 번에 하나). 한도 입력은 한 사람을 골랐을 때 이번 주기에서만. 지난 주기는 '지금 한도 기준'이라고 적는다. `test_limit_view.js`·`test_home.js` |
 | 분석 (analysis) | 상단 세그먼트 3개(`anView`, 세 번째 `report` = 월간 리포트) — **지출분석**: 최근 AN_PERIODS주기 차트·반복지출·요약, 금액은 정산·환불만 지출에서 뺀 값(`netSplit`) / **연말정산**: 아래 참조 / **월간 리포트**: 아래 '월간 리포트' 절(거래 전량이 필요 없어 `needsFullRows` 예외) |
 | 계좌 (acct) | 계좌별 잔액(이동·잔액 맞추기 포함), 총수입·지출(둘 다 제외), 멤버 필터. 계좌를 누르면 그 계좌 내역, '맞추기'를 누르면 실제 잔액 입력 |
-| 설정 (master) | 멤버·기기사용자(+비밀번호 변경·로그아웃)·앱설정(임계값·주기수)·CSV 내보내기·결제주기·카테고리(아이콘 포함)·결제수단·계좌 관리 |
+| 설정 (master) | 하단 탭이 아니라 **헤더 오른쪽 버튼**으로 연다. 멤버·기기사용자(+비밀번호 변경·로그아웃)·앱설정(임계값·주기수)·CSV 내보내기·결제주기·카테고리(아이콘 포함)·결제수단·계좌 관리 |
 
-> 헤더 우측: 기기사용자 칩(누르면 openDeviceUser) + 새로고침(refreshData). 칩의 이름 텍스트는 `#hdUserName` span을 render()에서 갱신 (칩 innerHTML을 통째로 덮으면 SVG 아이콘이 사라지므로 금지).
+> 헤더 우측: 기기사용자 칩(누르면 openDeviceUser) + 설정 버튼(`#hdSet` → `goTab('master')`, 열려 있으면 `.on`). 칩의 이름 텍스트는 `#hdUserName` span을 render()에서 갱신 (칩 innerHTML을 통째로 덮으면 SVG 아이콘이 사라지므로 금지).
 
 ### 디자인 (2026-08-24 전면 개편 — 라이트 기본 + 무채색 은행형)
 
@@ -558,9 +570,9 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 - FAB·토스트·`.app` padding-bottom은 하단 탭바 높이만큼 올려둠 — 탭바 높이 바꾸면 셋 다 조정할 것
 - 진입 모션(`riseIn`)은 **`#main.anim` 아래에서만** 돈다. `render()`가 탭(·분석 세그먼트)이 바뀐 렌더에만 `anim`을 붙인다(`_animView`).
   ⚠️ 셀렉터에서 `.anim`을 빼지 말 것 — 앱을 열 때 캐시→최근→전량으로 3번 그리므로 요약 카드가 3번 깜빡이고,
-  한도 행을 펼칠 때마다 화면 전체가 다시 떠오른다(2026-10-05 수정)
+  예산 행을 펼칠 때마다 화면 전체가 다시 떠오른다(2026-10-05 수정)
 - **구조 아이콘은 인라인 SVG** (Lucide 스타일, stroke=currentColor): 탭 아이콘은 `TABS` 상수의 `NI()`,
-  헤더 칩·새로고침·FAB·셀렉트 화살표·주기 네비(.pnav)·**로고**는 HTML에 직접.
+  헤더 칩·설정 버튼·FAB·셀렉트 화살표·주기 네비(.pnav)·**로고**는 HTML에 직접.
   이모지를 구조 아이콘으로 되돌리지 말 것 — 단 **카테고리 이모지(`icon()`·`cat_icon_*`)는 사용자 설정 콘텐츠라 유지**
   - ⚠️ **로고를 `₩` 글자로 되돌리지 말 것.** Pretendard dynamic-subset이 그 글리프 하나 때문에
     서브셋 조각을 더 받는다 — 실측 **+25KB·요청 +1**. 인라인 SVG면 0바이트다.
@@ -569,11 +581,11 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 
 **UX 계약 (2026-10-25) — 검사 `node scripts/audit_ux.js`** (전 화면 실렌더, 가짜 DB. 고치기 전 69건 → 0건)
 - **터치 영역**: 누르는 영역은 `elementFromPoint`로 실측해 **24px 이상**(WCAG 2.5.8 AA, 미달이면 FAIL), 44px 권고.
-  작은 컨트롤은 **보이는 크기를 바꾸지 말고 `::after`로 누르는 영역만** 넓힌다(헤더 칩·새로고침·주기 ◀▶·주기 라벨·
+  작은 컨트롤은 **보이는 크기를 바꾸지 말고 `::after`로 누르는 영역만** 넓힌다(헤더 칩·설정 버튼·주기 ◀▶·주기 라벨·
   설정 삭제·아이콘·시트 취소).
   ⚠️ 가로 확장은 이웃과의 간격 절반 이하로 — 넘으면 옆 버튼을 누른 게 이쪽으로 간다
 - **누를 수 있는 것은 `<button>`**: 필은 `pill()`이 `<button aria-pressed>`로 만든다(옛 `<span onclick>`은 키보드로 못 가고
-  스크린리더가 버튼으로 안 읽었다). 버튼일 수 없는 div(분류 카드·한도 행·피커 옵션·주기 라벨)는 `asBtn()`으로
+  스크린리더가 버튼으로 안 읽었다). 버튼일 수 없는 div(피커 옵션·주기 라벨)는 `asBtn()`으로
   `role=button tabindex=0`을 달고, 전역 keydown 리스너가 Enter/Space를 클릭으로 바꾼다.
   ⚠️ `.pill`의 `line-height:inherit`을 지우지 말 것 — button UA 기본값 때문에 높이가 34→30px로 준다
 - **내역 행 = `<button class="item">` 하나**(`rowHtml`). 누르면 수정 시트가 열리고 삭제·복사는 그 안에 있다.
@@ -583,7 +595,7 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 - ⚠️ **음수 margin으로 밑줄 있는 앞 요소에 파고들지 말 것.** `.m-title`·`.p-t`·`.astat`은 border-bottom이 있어서
   `margin:-6px`이면 그 선이 다음 줄 글자 윗부분을 긋는다(설정·분석·연말정산 3곳이 실제로 그랬다). 감사가 '앞 요소와 겹침'으로 잡는다
 
-> ⚠️ 한도 탭(`viewLimit`) 카테고리 목록은 `MASTER[멤버].categories`(master_data DB) 기준 + 기존 저장 한도. 지출 발생 카테고리(`spent`)로 만들면 '계좌간 이동'처럼 설정에 없는 항목까지 한도 UI가 떠서 안 됨.
+> ⚠️ 한도를 정할 수 있는 카테고리 목록(`catsOf`)은 `MASTER[멤버].categories`(master_data DB) 기준 + 기존 저장 한도. 지출 발생 카테고리(`spent`)로 만들면 '계좌간 이동'처럼 설정에 없는 항목까지 한도 UI가 떠서 안 됨.
 
 ---
 
@@ -710,12 +722,13 @@ node scripts/test_lazy_chart.js                         # 차트 지연 로드 �
 node scripts/test_boot_cache.js                         # 스냅샷 캐시·부분 로드 가드 (첫 화면을 건드렸다면)
 node scripts/test_period.js                             # 주기 판정 (집계·필터를 건드렸다면)
 node scripts/test_net.js                                # 순액 집계 (한도·분석 금액을 건드렸다면)
-node scripts/test_tax.js                                # 연말정산 계산·한도 판정 (연말정산·한도 탭을 건드렸다면)
+node scripts/test_tax.js                                # 연말정산 계산·한도 판정 (연말정산·한도 판정을 건드렸다면)
 node scripts/test_optimistic.js                         # 저장 직후 즉시 반영 (저장·삭제·로드를 건드렸다면)
 node scripts/test_ledger.js                             # 이동·되돌리기·잔액 맞추기·집계 제외 (내역·계좌·집계를 건드렸다면)
 node scripts/test_input_habit.js                        # 입력 시트 기본값·입력칸 16px (입력 시트·입력칸 CSS를 건드렸다면)
 node scripts/test_samepoint.js                          # 분석 탭 같은 시점 비교 (분석 요약·진단을 건드렸다면)
-node scripts/test_limit_view.js                         # 한도 탭·진입 모션 (한도 탭·render()를 건드렸다면)
+node scripts/test_home.js                               # 홈·예산·한도 제안·자동 갱신 (홈·예산·동기화를 건드렸다면)
+node scripts/test_limit_view.js                         # 한도 막대·진입 모션 (예산 탭·render()를 건드렸다면)
 node scripts/check_authgate.js                          # 로그인 게이트 + 캐시 삭제 4지점
 node scripts/shot_theme.js                              # 라이트/다크 실렌더 + 대비 실측 (눈으로 볼 PNG를 남긴다)
 node scripts/audit_ux.js                                # 터치 영역·라벨·키보드·겹침 (마크업·CSS를 건드렸다면, ~1분)

@@ -1,11 +1,11 @@
-// 한도 탭 — 오늘 눈금·속도 경고·접힌 입력칸 + 진입 모션 1회 단위테스트 (브라우저·실 DB 없이 ~1초).
+// 예산 화면의 한도 — 오늘 눈금·속도 경고·접힌 입력칸 + 진입 모션 1회 단위테스트 (브라우저·실 DB 없이 ~1초).
 //
 //   node C:\Users\1226c\Projects\Our_Budget\scripts\test_limit_view.js [다른파일.html]
 //
 // 무엇을 지키나:
 //   ① 막대의 '오늘' 눈금이 주기 경과율 자리에 있는가 — 같은 97%라도 3일째와 29일째는 뜻이 정반대다
 //   ② 속도 경고(주기 말 어림)가 주기 1/4 전엔 안 뜨는가 — 첫날 3만원이 '주기 말 90만원'이 되면 늘 경고가 뜬다
-//   ③ 입력칸이 기본으로 접혀 있고, 탭한 카테고리 하나만 펴지는가 — 예전엔 화면 절반이 입력칸이었다
+//   ③ 한도 입력칸이 기본으로 접혀 있고, 누른 카테고리 하나만 펴지는가 — 예전엔 화면 절반이 입력칸이었다
 //   ④ 진입 모션은 화면이 바뀔 때만 — 같은 화면 재렌더(캐시→최근→전량, 행 펼치기)엔 깜빡이지 않는다
 // 날짜는 전부 '오늘' 기준 상대값이다.
 const fs = require("fs");
@@ -44,7 +44,7 @@ const ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.
 
 // 시작일을 바꿔 가며 '오늘이 주기 몇째 날인가'를 원하는 대로 만든다
 function setup(ev, startDay, rows) {
-  ev(`MEMBERS=["정우"]; BILLING_STARTS={정우:${startDay}}; WARN_TH=80; limitMember="정우"; limEdit=null;
+  ev(`MEMBERS=["정우"]; BILLING_STARTS={정우:${startDay}}; WARN_TH=80; memberFilter="정우"; periodOffset=0; catBy="category"; budOpen=null;
       LIMITS={정우:{식비:300000,카페:100000}};
       MASTER={정우:{categories:["식비","카페","교통","의료"],methods:[],accounts:[]}};`);
   ev(`ROWS=stampRows(${JSON.stringify(rows)})`);
@@ -62,12 +62,12 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
   const { ev } = boot();
   setup(ev, startLate, [row(today, 50000, "카페")]);
   const p = ev(`periodProgress("정우")`);
-  const h = ev("viewLimit()");
+  const h = ev("viewBudget()");
   const want = (Math.min(1, p.day / p.len) * 100).toFixed(1);
   const marks = [...h.matchAll(/class="l-pace" style="left:([\d.]+)%"/g)].map(m => m[1]);
   ok(`한도 있는 막대마다 오늘 눈금 (${p.day}/${p.len}일 → ${want}%)`, marks.length === 3 && marks.every(x => x === want),
      JSON.stringify(marks));
-  ok("머리에 진행 일수", h.includes(`${p.day}/${p.len}일째`));
+  ok("맨 위에 진행 일수", h.includes(`${p.day}/${p.len}일째`));
 }
 
 // ── ② 속도 경고 ──────────────────────────────────────────
@@ -75,24 +75,24 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
   const { ev } = boot();
   setup(ev, startLate, [row(today, 90000, "식비")]);           // 30% 사용 — warn 아래
   const p = ev(`periodProgress("정우")`), pace = p.day / p.len;
-  const h = ev("viewLimit()");
+  const h = ev("viewBudget()");
   const expectWarn = pace >= 0.25 && 90000 / pace > 300000;
   ok(`주기 ${Math.round(pace*100)}% 경과 · 30% 사용 → 경고 ${expectWarn ? "있음" : "없음"}`,
-     /지금 속도면 주기 말/.test(h) === expectWarn);
+     /이대로면 주기 끝에/.test(h) === expectWarn);
 
   // 경고 '임박'(80%) 아래인데 속도가 빠른 경우 — 이게 이 기능이 새로 잡는 상태다
   if (pace >= 0.25 && pace < 0.79) {
     const C = boot();
     setup(C.ev, startLate, [row(today, 237000, "식비")]);       // 79% 사용
-    const hc = C.ev("viewLimit()");
+    const hc = C.ev("viewBudget()");
     ok(`주기 ${Math.round(pace*100)}% 경과 · 79% 사용 → 주기 말 초과 예상 경고`,
-       /식비[\s\S]*?지금 속도면 주기 말 약 [\d,]+원 — 한도를 넘을 수 있어요/.test(hc));
+       /식비[\s\S]*?b-sub pace">이대로면 주기 끝에 약 [\d,]+원이에요/.test(hc));
   } else console.log("     (경과율이 범위 밖이라 '빠른 속도' 경우를 건너뜀)");
 
   if (startFirstDay) {
     const B = boot();
     setup(B.ev, startFirstDay, [row(today, 90000, "식비")]);
-    ok("주기 첫날엔 어림 경고를 안 띄운다(1/4 전)", !/지금 속도면 주기 말/.test(B.ev("viewLimit()")),
+    ok("주기 첫날엔 어림 경고를 안 띄운다(1/4 전)", !/이대로면 주기 끝에/.test(B.ev("viewBudget()")),
        "첫날 사용액을 30배 하면 늘 '한도 초과 예상'이 뜬다");
   } else console.log("     (오늘이 29~31일이라 '첫날' 경우를 만들 수 없다 — 건너뜀)");
 }
@@ -101,21 +101,22 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
 {
   const { ev } = boot();
   setup(ev, startLate, [row(today, 20000, "교통")]);
-  const h0 = ev("viewLimit()");
-  ok("기본 상태엔 한도 입력칸이 하나도 없다", !/id="lim_/.test(h0), (h0.match(/id="lim_[^"]*"/g) || []).join(","));
-  ok("한도 없는 카테고리는 '한도 미설정'으로 접힌다", /한도 미설정<span>2개/.test(h0));
-  ev("limEdit='교통'");
-  const h1 = ev("viewLimit()");
-  const ids = h1.match(/id="lim_[^"]*"/g) || [];
-  ok("탭한 카테고리 하나만 입력칸이 펴진다", ids.length === 1 && ids[0] === 'id="lim_정우_교통"', ids.join(","));
-  ok("미설정 행에 사용액이 보인다", /교통<\/div>\s*<span class="lrow-s">20,000원 사용/.test(h1));
+  const h0 = ev("viewBudget()");
+  ok("기본 상태엔 한도 입력칸이 하나도 없다", !/id="budLim"/.test(h0));
+  ok("한도 없는 카테고리는 따로 모인다", h0.indexOf("한도 없는 카테고리") > h0.indexOf(">카페<") && h0.indexOf(">교통<") > h0.indexOf("한도 없는 카테고리"));
+  ok("아직 안 쓴 카테고리에도 한도를 정할 수 있다", /아직 안 쓴 카테고리[\s\S]*toggleBud\('의료'\)/.test(h0));
+  for (const [k, what] of [["교통", "쓴 카테고리"], ["의료", "안 쓴 카테고리"]]) {
+    ev(`budOpen='${k}'`);
+    const h1 = ev("viewBudget()");
+    ok(`누른 ${what} 하나만 펴진다`, (h1.match(/id="budLim"/g) || []).length === 1 && h1.includes(`aria-label="${k} 한도"`));
+  }
 }
 
 // ── ④ 진입 모션은 화면이 바뀔 때만 ────────────────────────
 {
   const { ev, main } = boot();
   setup(ev, startLate, []);
-  ev("tab='limit'; render()");
+  ev("tab='budget'; budOpen=null; render()");
   ok("탭 첫 렌더엔 모션", main.classList.contains("anim"));
   ev("render()");
   ok("같은 화면 재렌더엔 모션 없음(캐시→최근→전량·행 펼치기)", !main.classList.contains("anim"));

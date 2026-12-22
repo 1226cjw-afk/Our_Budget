@@ -98,13 +98,41 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok("거기서 삭제하면 닫히고 기록이 사라진다", !(await ev("ROWS.some(isAdjust)")) && !(await ev("document.getElementById('balOv').classList.contains('open')")));
   await ev("setSearch(''); toast(''); 1");
 
-  // ③ 키보드: 분류 카드에 포커스 → Enter
-  await ev("goTab('cat'); 1"); await sleep(400);
-  await ev("document.querySelector('.ccard.link').focus(); 1");
-  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  // ③ 키보드: 예산 행에 포커스 → Enter → 펼쳐진다
+  await ev("goTab('budget'); 1"); await sleep(400);
+  await ev("document.querySelector('.b-row').focus(); 1");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await sleep(400);
-  ok("분류 카드에 Enter → 내역으로 드릴다운", (await ev("tab")) === "list" && (await ev("searchQ")).length > 0);
+  ok("예산 행에 Enter → 펼쳐진다", !!(await ev("budOpen")) && (await ev("document.querySelector('.b-row').getAttribute('aria-expanded')")) === "true");
+
+  // ③-2 한도를 고쳐 저장 — 입력칸을 눌러도 행이 접히지 않는다
+  await ev("setMemberFilter('정우'); toggleBud('식비'); 1"); await sleep(200);
+  await tapEl("$('budLim')");
+  ok("한도 칸을 눌러도 접히지 않고 커서가 간다", (await ev("document.activeElement.id")) === "budLim" && (await ev("budOpen")) === "식비");
+  await ev("$('budLim').value=''; 1"); await send("Input.insertText", { text: "345000" });
+  await tapEl("document.querySelector('.l-edit button')");
+  ok("저장하면 접히고 새 한도로 보인다", (await ev("budOpen")) === null && (await ev("LIMITS['정우']['식비']")) === 345000 && (await ev("$('main').innerText")).includes("345,000원"));
+
+  // ③-3 홈: 선을 짚으면 그날 값, 챙길 것을 누르면 그 카테고리로
+  await ev("goTab('home'); 1"); await sleep(300);
+  const tip0 = await ev("$('hmTip').innerText"), ch = await J("(function(){var r=$('hmChart').getBoundingClientRect();return [r.left+r.width*.4,r.top+r.height/2]})()");
+  await tap(...ch); await sleep(150);
+  const tip1 = await ev("$('hmTip').innerText");
+  ok("선을 짚으면 그날까지 쓴 돈이 나온다", tip1 !== tip0 && /까지 [\d,]+원/.test(tip1), tip1);
+  await tapEl("[...document.querySelectorAll('.item')].find(function(e){return (e.getAttribute('onclick')||'').indexOf('openBudget')===0})");
+  const bo = await J("(function(){var r=$('budOpen').getBoundingClientRect();return {tab:tab,open:budOpen,seen:r.top<innerHeight-60&&r.bottom>60}})()");
+  ok("챙길 것을 누르면 예산에서 그 카테고리가 펼쳐져 보인다", bo.tab === "budget" && !!bo.open && bo.seen, JSON.stringify(bo));
+
+  // ③-4 한도 제안 — 끄고 저장하고 되돌리기
+  await ev("budOpen=null; window.__lims=JSON.stringify(LIMITS['정우']); openSug('정우'); 1"); await sleep(450);
+  const ns = await ev("sug.items.length"), off = await ev("sug.items[0][0]");
+  await tapEl("document.querySelector('.sug-r')");
+  ok("누르면 꺼지고 개수가 준다", (await ev("$('sugBtn').textContent")).startsWith((ns - 1) + "개") && (await ev("document.querySelector('.sug-r').getAttribute('aria-pressed')")) === "false");
+  await tap(...await mid("#sugBtn")); await sleep(400);
+  ok("저장하면 닫히고 끈 것만 빠진다", !(await ev("navOpen('sugOv')")) && (await ev("Object.keys(LIMITS['정우']).length")) === Object.keys(JSON.parse(await ev("__lims"))).length + ns - 1 && (await ev("LIMITS['정우'][" + JSON.stringify(off) + "]")) === undefined);
+  await tap(...await mid("#toast .t-act")); await sleep(400);
+  ok("되돌리면 원래 한도로", (await J("Object.entries(LIMITS['정우']).sort()")).join() === Object.entries(JSON.parse(await ev("__lims"))).sort().join());
 
   // ④ 스크롤 없이 금액·카테고리·메모가 제목줄과 바닥 버튼 사이에 다 보이고, 저장 버튼이 눌린다
   const box = "(function(){var q=function(s){var r=document.querySelector(s).getBoundingClientRect();return {t:Math.round(r.top),b:Math.round(r.bottom)}};" +

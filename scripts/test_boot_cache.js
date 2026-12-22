@@ -9,7 +9,7 @@
 //      그래서 캐시는 '파생된 전역'이 아니라 '쿼리 원본 응답'을 담고 복원도 applyLoad를 그대로 탄다.
 //      이 테스트는 저장→복원→applyLoad 가 직접 로드와 **바이트 동일한 전역**을 만드는지 본다.
 //
-//   ② 최근 45일만 먼저 받아 렌더(ROWS_PARTIAL) — 이때 계좌 잔액·연말정산 공제액을 그리면
+//   ② 최근 70일만 먼저 받아 렌더(ROWS_PARTIAL) — 이때 계좌 잔액·연말정산 공제액을 그리면
 //      반쪽 데이터로 계산된 숫자가 나간다. 전액이 아니라 '그럴듯하게 적은' 값이라
 //      사용자가 틀린 줄 모른다. needsFullRows() 가드가 그 화면들을 막는지 본다.
 //
@@ -251,18 +251,20 @@ function fnBody(s, anchor){
 }
 
 // ── 4. 부분 데이터 가드 매트릭스 ─────────────────────────────
-// 45일 창 안에서 답이 맞는 화면만 통과시킨다. 나머지는 숫자 대신 로딩.
+// 최근분 창 안에서 답이 맞는 화면만 통과시킨다. 나머지는 숫자 대신 로딩.
 {
   const A = load();
   const cases = [
     // [tab, scope, periodOffset, 전체내역이 필요한가]
-    ["list",     "current",  0, false],   // 이번 주기 = 45일 안
-    ["cat",      "current",  0, false],
-    ["limit",    "current",  0, false],
+    ["home",     "current",  0, false],   // 이번 주기 + 지난 주기 = 최대 62일 < 70일
+    ["home",     "all",     -1, false],   // 다른 탭에서 고른 범위·주기는 홈과 무관하다
+    ["list",     "current",  0, false],
+    ["budget",   "current",  0, false],
+    ["budget",   "all",      0, false],   // '전체 기간'은 내역에만 있다
     ["master",   "current",  0, false],
     ["list",     "all",      0, true ],   // 전체 범위
     ["list",     "current", -1, true ],   // 지난 주기 탐색
-    ["cat",      "current", -2, true ],
+    ["budget",   "current", -2, true ],
     ["analysis", "current",  0, true ],   // 최근 N주기 · 연말정산 역년
     ["acct",     "current",  0, true ],   // 전기간 잔액
   ];
@@ -272,7 +274,7 @@ function fnBody(s, anchor){
     const got = A.ev("needsFullRows()");
     if (got !== want) { allOk = false; detail.push(`${t}/${s}/${off}: ${got} (기대 ${want})`); }
   });
-  ok("needsFullRows 매트릭스 9종", allOk, detail.join(", "));
+  ok(`needsFullRows 매트릭스 ${cases.length}종`, allOk, detail.join(", "));
 }
 
 // ── 5. render 가 부분 상태에서 숫자를 안 그린다 ───────────────

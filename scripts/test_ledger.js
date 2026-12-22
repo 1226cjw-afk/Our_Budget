@@ -266,7 +266,9 @@ function base() {
         "연말정산 계산": "taxCalc('정우')", "연말정산 금액": "[tyAmounts('정우','category'),tyAmounts('정우','method')]",
         "연말정산 항목": "[tyItems('정우','category'),tyItems('정우','method')]", "입력 습관": "habitRows('정우').map(r=>r.id).length",
         "자주 쓰는 내역": "oftenRows('정우')", "단골 계좌": "topAccountFor('정우','없는것')",
-        "분류 화면": "viewCategory()", "한도 화면": "viewLimit()", "분석 화면": "viewAnalysis()", "연말정산 화면": "viewTaxYear()",
+        "홈 화면": "viewHome().split('최근 내역')[0]", "예산 화면": "viewBudget()",
+        "예산 화면(한 사람)": "(memberFilter='정우',viewBudget())", "예산 화면(결제수단별)": "(memberFilter='전체',catBy='method',viewBudget())",
+        "한도 제안": "(catBy='category',suggestLimits('정우'))", "분석 화면": "viewAnalysis()", "연말정산 화면": "viewTaxYear()",
         "계좌 화면의 총수입·총지출": "viewAccount().match(/am-v[^>]*>[^<]*/g)",
       })) out[k] = A.ev(`JSON.stringify(${x})`);
       out.rows = A.ev("ROWS.length"); out.bal = A.ev("balOf('정우','국민')");

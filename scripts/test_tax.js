@@ -117,15 +117,15 @@ const at = s => `new Date(${s.split("-").map((x, i) => i === 1 ? Number(x) - 1 :
   ok("80%는 임박", ev("limState(80000,100000)") === "warn");
   ok("순입금(음수)은 0%·정상", ev("limPct(-5000,100000)") === 0 && ev("limState(-5000,100000)") === "ok");
 
-  // 한도 탭 실렌더 — '−N원 초과'가 나오지 않아야 한다
+  // 예산 화면 실렌더 — '−N원 넘었어요'가 나오지 않아야 한다
   const d = new Date();
   const today = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-  ev(`MEMBERS=["정우"]; BILLING_STARTS={정우:${Math.min(28, d.getDate())}}; limitMember="정우"; limEdit=null;
+  ev(`MEMBERS=["정우"]; BILLING_STARTS={정우:${Math.min(28, d.getDate())}}; memberFilter="정우"; periodOffset=0; budOpen=null;
       LIMITS={정우:{식비:100000}}; MASTER={정우:{categories:["식비"],methods:[],accounts:[]}};
       ROWS=stampRows([{id:1,date:"${today}",member:"정우",type:"지출",category:"식비",account:"국민",method:"",amount:99600,memo:""}]);`);
-  const h = ev("viewLimit()");
-  ok("한도 탭 — 99,600/100,000에 초과 경고·음수 초과 문구 없음", !/한도 초과!/.test(h) && !/-[\d,]+원 초과/.test(h));
-  ok("한도 탭 — 대신 '한도까지 400원'", /한도까지 400원/.test(h));
+  const h = ev("viewBudget()");
+  ok("예산 화면 — 99,600/100,000에 '넘었어요'가 없다", h.includes("99,600원") && !/넘었어요|더 썼어요/.test(h));
+  ok("예산 화면 — 대신 '400원 남았어요'", /400원 남았어요/.test(h));
 }
 
 // ── ④ 실수령 기준 안내 ──────────────────────────────────

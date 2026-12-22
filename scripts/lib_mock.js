@@ -94,7 +94,7 @@ const MOCK = `
   };
   function builder(table){
     var payload = DATA[table] || [];
-    var op = null, body = null, keys = ["id"], one = false, conds = [];
+    var op = null, body = null, keys = ["id"], skip = false, one = false, conds = [];
     function hit(r){ return conds.every(function(f){ return f(r); }); }
     function write(){
       var t = DATA[table] || (DATA[table] = []), out = [];
@@ -102,6 +102,7 @@ const MOCK = `
       if(op === "update") out = t.filter(hit).map(function(r){ return Object.assign(r, body); });
       else [].concat(body).forEach(function(p){
         var cur = op === "upsert" ? t.filter(function(r){ return keys.every(function(k){ return r[k] === p[k]; }); })[0] : null;
+        if(cur && skip) return;                                                       // 이미 있으면 건드리지도 돌려주지도 않는다(ignoreDuplicates)
         if(cur) Object.assign(cur, p); else { cur = Object.assign({id:"new"+(++id), created_at:new Date().toISOString()}, p); t.push(cur); }
         out.push(cur);
       });
@@ -109,7 +110,7 @@ const MOCK = `
     }
     var b = {
       insert:function(p){ op="insert"; body=p; return b; }, update:function(p){ op="update"; body=p; return b; },
-      upsert:function(p,o){ op="upsert"; body=p; if(o && o.onConflict) keys=o.onConflict.split(","); return b; },
+      upsert:function(p,o){ op="upsert"; body=p; if(o && o.onConflict) keys=o.onConflict.split(","); skip=!!(o && o.ignoreDuplicates); return b; },
       delete:function(){ op="delete"; return b; }, single:function(){ one=true; return b; },
       select:function(){return b;}, order:function(){return b;}, range:function(){return b;}, limit:function(){return b;},
       eq:function(c,v){ conds.push(function(r){ return r[c]===v; }); return b; },          // 거르기는 쓰기에만 — 읽기는 예전처럼 전부 준다

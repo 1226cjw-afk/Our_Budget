@@ -31,7 +31,7 @@ function fakeSb(db, delay) {
       insert(p) { st.op = "insert"; st.payload = p; return b; },
       update(p) { st.op = "update"; st.payload = p; return b; },
       upsert(p, o) { st.op = "upsert"; st.payload = p;
-                     st.conflict = String((o && o.onConflict) || "").split(",").filter(Boolean); return b; },
+                     st.conflict = String((o && o.onConflict) || "").split(",").filter(Boolean); st.skip = !!(o && o.ignoreDuplicates); return b; },
       delete() { st.op = "delete"; return b; },
       then(res, rej) {
         const call = { table, op: st.op, gte: st.gte, payload: st.payload && clone(st.payload) };
@@ -72,7 +72,8 @@ function fakeSb(db, delay) {
       // ⚠️ 실제로 DB에 써야 한다. 예전엔 결과만 성공으로 돌려서, 동기화가 저장값을 되돌리는 회귀를 못 잡았다
       // onConflict 를 안 주면 PostgREST 처럼 기본키(id)로 본다. 보낸 열만 바뀐다
       const keys = st.conflict.length ? st.conflict : ["id"];
-      const done = [].concat(st.payload).map(p => {
+      // ignoreDuplicates 면 이미 있는 행은 건드리지 않고 돌려주지도 않는다(ON CONFLICT DO NOTHING RETURNING)
+      const done = [].concat(st.payload).filter(p => !(st.skip && rows.some(r => keys.every(k => r[k] === p[k])))).map(p => {
         let cur = rows.find(r => keys.every(k => r[k] === p[k]));
         if (cur) Object.assign(cur, p);
         else rows.push(cur = st.table === "transactions" ? norm({ created_at: "2026-10-05T00:00:00+00:00", ...p }) : { ...p });
