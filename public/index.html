@@ -479,11 +479,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   background:var(--ink);color:var(--on-ink);border:none;
   padding:10px 20px;border-radius:8px;
   font-size:.8125rem;font-weight:600;
-  z-index:40;opacity:0;transition:opacity .22s;
-  pointer-events:none;white-space:nowrap;
+  z-index:70;opacity:0;transition:opacity .22s;   /* 입력 시트(50)·피커(60) 위 — 옛 40 은 시트 뒤에 가려 '필수' 안내가 안 보였다 */
+  pointer-events:none;width:max-content;max-width:calc(100% - 32px);text-align:center;
   box-shadow:0 2px 8px rgba(0,0,0,.14);
 }
 .toast.show{opacity:1}
+/* 시트가 열려 있으면 위쪽에 — 아래는 키보드와 저장 버튼 자리다. --vt 는 syncKb() 가 넣는다 */
+body.sheet-open .toast{bottom:auto;top:calc(72px + var(--vt,0px))}
 
 .empty{text-align:center;padding:60px 20px;color:var(--ink-3)}
 .e-ic{font-size:2.2rem;margin-bottom:12px;opacity:.5}
@@ -497,32 +499,37 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 @keyframes sp{to{transform:rotate(360deg)}}
 
 /* ── 오버레이 / 시트 ── */
-.overlay{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
+/* --kb = 폰 키보드가 가린 높이(syncKb). 시트를 그만큼 줄여 바닥 버튼이 키보드 위에 남는다.
+   scroll-padding 은 위 제목줄·바닥 버튼 자리 — 포커스된 칸이 그 뒤로 들어가지 않게 */
+.overlay{display:none;position:fixed;inset:0 0 var(--kb,0px);z-index:50;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;scroll-padding:76px 0 90px}
 .overlay.open{display:block}
 body.sheet-open{overflow:hidden}
-.sheet{max-width:480px;margin:0 auto;min-height:100dvh}
+.sheet{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 .s-top{
-  display:flex;justify-content:space-between;align-items:center;
-  padding:15px 20px;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:10px 20px;min-height:64px;   /* 둘째 줄(저장 건수)이 생겨도 높이가 그대로 — 아래 버튼이 밀리면 잘못 누른다 */
   background:var(--bg);
-  border-bottom:1px solid var(--line);position:sticky;top:0;
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;
 }
 .s-t{font-size:.9375rem;font-weight:650;letter-spacing:-.02em}
+.s-hd{min-width:0;flex:1}
+.s-done{font-size:.75rem;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s-x{
   background:var(--bg);border:1px solid var(--line-2);border-radius:8px;
-  color:var(--ink-2);font-size:.79rem;font-weight:600;padding:7px 14px;
+  color:var(--ink-2);font-size:.79rem;font-weight:600;padding:7px 14px;flex-shrink:0;
   transition:color .15s,border-color .15s;
 }
 .s-x:hover{border-color:var(--ink);color:var(--ink)}
-.s-bd{padding:20px 20px 56px}
+.s-bd{padding:14px 20px 20px;flex:1}
 
-.frow{margin-bottom:16px}
+.frow{margin-bottom:14px}
+.frow.miss .flb{color:var(--exp);font-weight:650}      /* 저장을 막은 칸 */
 .flb{
   font-size:.6875rem;font-weight:600;color:var(--ink-3);
   letter-spacing:.01em;
   margin-bottom:7px;display:block;
 }
-.flb-hint{color:var(--ink-2);font-weight:500}
+.flb-hint{font-size:.75rem;color:var(--ink-2);font-weight:500;margin-left:6px}
 .inp{
   width:100%;padding:12px 14px;
   border:1px solid var(--line-2);border-radius:8px;
@@ -537,6 +544,42 @@ body.sheet-open{overflow:hidden}
 #fAmount{font-size:1.375rem;font-weight:650;letter-spacing:-.02em;padding:10px 40px 10px 14px}
 .amt-u{position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:1rem;font-weight:550;color:var(--ink-3);pointer-events:none}
 .inp option{background:var(--bg)}
+
+/* 고르는 버튼 묶음 — 값은 숨은 <select> 에 있고 updateSelBtn() 이 그걸 비춰 그린다 */
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{
+  min-height:44px;min-width:52px;padding:6px 12px;
+  border:1px solid var(--line-2);border-radius:8px;
+  background:var(--bg);color:var(--ink);font-size:.875rem;font-weight:500;line-height:1.25;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  word-break:keep-all;overflow-wrap:anywhere;
+}
+.opt.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:650}
+.opt:active{border-color:var(--ink)}
+.opt.etc{color:var(--ink-2)}
+.opt.etc.on{color:var(--on-ink)}
+.opt svg{width:14px;height:14px;flex-shrink:0}
+.opts-cat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts-cat .opt{padding:6px 4px}
+.opts-cat .opt.etc{grid-column:1/-1}
+.opts-none{font-size:.8125rem;color:var(--ink-2);padding:10px 0}
+/* 자주 쓰는 내역 — 한 줄로 두고 옆으로 민다(세로 자리를 아낀다) */
+.opts-row{flex-wrap:nowrap;overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none}
+.opts-row::-webkit-scrollbar{display:none}
+.opts-row .opt{flex:0 0 auto;max-width:220px;min-height:44px}
+.opt-tag{font-size:.75rem;font-weight:450;color:var(--ink-2)}
+
+/* 날짜 하루씩 — 양옆 화살표, 가운데는 아래 투명 네이티브 입력 */
+.dnav{display:flex;gap:6px}
+.dnav .datew{flex:1;min-width:0}
+.dnav .date-disp{text-align:center;padding-left:6px;padding-right:6px;white-space:nowrap}
+.dnav-b{
+  width:48px;flex-shrink:0;border:1px solid var(--line-2);border-radius:8px;
+  background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;
+}
+.dnav-b svg{width:18px;height:18px}
+.dnav-b:active{border-color:var(--ink)}
+.dnav-b:disabled{color:var(--ink-3);opacity:.45;cursor:not-allowed}
 
 /* 날짜 — 네이티브 <input type=date> 를 투명하게 덮고 표시는 .date-disp 가 담당한다.
    브라우저가 그리는 'yyyy. mm. dd.' 는 OS 로케일 소관이라 CSS·lang 속성으로 못 바꾼다(실측).
@@ -563,6 +606,11 @@ body.sheet-open{overflow:hidden}
   border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 9%,transparent);
 }
 
+/* 구분과 누가를 한 줄에 — 좁은 폰(320px)에선 두 줄로 접힌다 */
+.s-who{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:14px}
+.s-who .toggle{flex:3 1 168px;gap:6px}
+.s-who .seg{flex:2 1 116px;gap:6px}
+.s-who .tg,.s-who .seg button{min-width:52px;min-height:44px;padding:8px 4px;font-size:.875rem}
 .toggle{display:flex;gap:8px}
 .tg{
   flex:1;padding:12px;border:1px solid var(--line-2);border-radius:8px;
@@ -573,16 +621,6 @@ body.sheet-open{overflow:hidden}
 .tg.tg-i{background:color-mix(in srgb,var(--inc) 8%,transparent);border-color:var(--inc);color:var(--inc);font-weight:650}
 .tg.tg-t{background:color-mix(in srgb,var(--s1) 8%,transparent);border-color:var(--s1);color:var(--s1);font-weight:650}
 
-/* 금액 빠른 입력 칩 */
-.qamt{display:flex;gap:6px;margin-top:8px}
-.qamt button{
-  flex:1;min-width:0;padding:8px 2px;
-  border:1px solid var(--line-2);border-radius:8px;
-  background:var(--bg);color:var(--ink-2);font-size:.74rem;font-weight:600;
-  white-space:nowrap;transition:all .15s;
-}
-.qamt button:active{border-color:var(--ink);color:var(--ink);background:var(--fill)}
-
 .seg{display:flex;gap:8px;flex-wrap:wrap}
 .seg button{
   flex:1;min-width:80px;padding:11px;
@@ -592,19 +630,22 @@ body.sheet-open{overflow:hidden}
 }
 .seg button.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:650}
 
-.submit{
-  width:100%;padding:14px;
-  background:var(--ink);color:var(--on-ink);
-  border-radius:8px;font-size:.9375rem;font-weight:650;margin-top:8px;
-  transition:opacity .15s,transform .15s;
-  /* 시트 바닥에 붙는다(sticky). 390×844 에서도 버튼이 화면 끝에 반쯤 걸려 있었고, 작은 폰(667px)에선
-     카테고리를 고른 뒤 스크롤해야 보였다. 둘레의 바탕색 링은 그림자가 아니라 **가림막**이다 —
-     버튼 뒤로 지나가는 입력칸이 틈새로 비치지 않게. (그림자 규칙: FAB·하단 시트 1단계뿐 — 이건 해당 없음) */
-  position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:1;
-  box-shadow:0 0 0 12px var(--bg);
+/* 시트 바닥 버튼 — 늘 화면 바닥(키보드가 떠 있으면 그 위)에 붙는다.
+   예전엔 작은 폰(667px)에서 카테고리를 고른 뒤 스크롤해야 저장 버튼이 보였다 */
+.s-foot{
+  position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line);
+  display:flex;gap:8px;
+  padding:10px 20px calc(10px + max(0px, env(safe-area-inset-bottom,0px) - var(--kb,0px)));
 }
-.submit:active{transform:translateY(1px);opacity:.85}
-.submit:disabled{opacity:.5;cursor:not-allowed}
+.s-btn{
+  flex:1 1 auto;min-height:48px;padding:10px 12px;
+  border:1px solid var(--line-2);border-radius:8px;background:var(--bg);color:var(--ink);
+  font-size:.9375rem;font-weight:600;white-space:nowrap;transition:opacity .15s;
+}
+.s-btn.main{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:650}
+.s-btn.del{flex:0 0 auto;color:var(--exp)}
+.s-btn:active{opacity:.8}
+.s-btn:disabled{opacity:.5;cursor:not-allowed}
 
 /* ── 마스터 데이터 관리 ── */
 .m-section{
@@ -700,18 +741,7 @@ body.sheet-open{overflow:hidden}
   border:1px solid var(--ink);border-radius:8px;font-weight:600;font-size:.8rem;
 }
 
-/* ── 커스텀 셀렉트 ── */
-.sel-btn{
-  width:100%;padding:12px 14px;
-  border:1px solid var(--line-2);border-radius:8px;
-  font-size:.9375rem;font-family:inherit;color:var(--ink);
-  background:var(--bg);text-align:left;
-  display:flex;justify-content:space-between;align-items:center;
-  transition:border-color .15s,box-shadow .15s;
-}
-.sel-btn:active{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 9%,transparent)}
-.sel-arr{color:var(--ink-3);flex-shrink:0;margin-left:8px;display:flex;align-items:center}
-.sel-arr svg{width:16px;height:16px}
+/* ── 하단 시트 피커 ── */
 .picker-ov{
   position:fixed;inset:0;z-index:60;
   background:rgba(0,0,0,0);
@@ -991,71 +1021,69 @@ body.sheet-open{overflow:hidden}
 <div class="overlay" id="overlay">
   <div class="sheet">
     <div class="s-top">
-      <div class="s-t" id="sheetTitle">내역 추가</div>
-      <button class="s-x" onclick="closeSheet()">취소</button>
+      <div class="s-hd">
+        <div class="s-t" id="sheetTitle">내역 추가</div>
+        <div class="s-done" id="sheetDone" role="status"></div>
+      </div>
+      <button class="s-x" onclick="closeSheet()">닫기</button>
     </div>
+    <!-- 순서는 적는 순서다: 금액 → 카테고리 → 메모까지 스크롤 없이 보이고(작은 폰 포함),
+         이어 적을 때 그대로 남는 날짜·결제수단·계좌는 아래에 둔다 -->
     <div class="s-bd">
-      <div class="frow">
-        <label class="flb">구분</label>
-        <div class="toggle">
-          <button class="tg tg-e" id="tgExp" onclick="setType('지출')">지출</button>
-          <button class="tg" id="tgInc" onclick="setType('입금')">입금</button>
-          <button class="tg" id="tgTrf" onclick="setType('이동')">이동</button>
+      <div class="s-who">
+        <div class="toggle" role="group" aria-label="구분">
+          <button type="button" class="tg tg-e" id="tgExp" onclick="setType('지출')">지출</button>
+          <button type="button" class="tg" id="tgInc" onclick="setType('입금')">입금</button>
+          <button type="button" class="tg" id="tgTrf" onclick="setType('이동')">이동</button>
         </div>
+        <div class="seg" id="memberSeg" role="group" aria-label="누가"></div>
       </div>
-      <div class="frow"><label class="flb">누가</label><div class="seg" id="memberSeg"></div></div>
-      <!-- 날짜: 네이티브 <input type=date> 를 투명하게 덮고 표시만 우리가 그린다.
-           브라우저가 그리는 'yyyy. mm. dd.' 는 OS 로케일 소관이라 CSS·속성으로 못 바꾼다.
-           탭은 여전히 네이티브가 받으므로 폰의 날짜 휠/캘린더는 그대로 뜬다. -->
-      <div class="frow"><label class="flb" for="fDate">날짜</label>
-        <div class="datew">
-          <span class="inp date-disp" id="fDateDisp"></span>
-          <input class="date-native" type="date" id="fDate" aria-label="날짜" onchange="syncDateDisp()" oninput="syncDateDisp()">
-        </div>
-      </div>
-      <div class="frow"><label class="flb" for="fAmount">금액</label>
+      <div class="frow" id="rowAmount"><label class="flb" for="fAmount">금액</label>
         <div class="amtw"><input class="inp" id="fAmount" inputmode="numeric" placeholder="0" autocomplete="off"><span class="amt-u" aria-hidden="true">원</span></div>
-        <div class="qamt">
-          <button type="button" onclick="bumpAmt(1000)">+1천</button>
-          <button type="button" onclick="bumpAmt(5000)">+5천</button>
-          <button type="button" onclick="bumpAmt(10000)">+1만</button>
-          <button type="button" onclick="bumpAmt(50000)">+5만</button>
-          <button type="button" onclick="bumpAmt(100000)">+10만</button>
-          <button type="button" onclick="bumpAmt(0)">지움</button>
-        </div>
       </div>
-      <div class="frow" id="rowCategory"><label class="flb">카테고리</label>
-        <button type="button" class="sel-btn" onclick="openPicker('fCategory','카테고리')">
-          <span id="fCategoryDisp">선택</span><span class="sel-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
-        </button>
+      <div class="frow" id="rowOften" style="display:none"><div class="flb" id="oftenLb">자주 쓰는 내역</div>
+        <div class="opts opts-row" id="oftenChips" role="group" aria-labelledby="oftenLb"></div>
+      </div>
+      <div class="frow" id="rowCategory"><div class="flb" id="fCategoryLb">카테고리</div>
+        <div class="opts opts-cat" id="fCategoryChips" role="group" aria-labelledby="fCategoryLb"></div>
         <select id="fCategory" style="display:none"></select>
       </div>
-      <div class="frow" id="rowMethod"><label class="flb">결제수단</label>
-        <button type="button" class="sel-btn" onclick="openPicker('fMethod','결제수단')">
-          <span id="fMethodDisp">선택 안함</span><span class="sel-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
-        </button>
-        <select id="fMethod" style="display:none"></select>
-      </div>
-      <div class="frow" id="rowAccount"><label class="flb">계좌<span class="flb-hint" id="fAccountHint" style="display:none"> · 이 카테고리에 자주 쓴 계좌</span></label>
-        <button type="button" class="sel-btn" onclick="openPicker('fAccount','계좌')">
-          <span id="fAccountDisp">계좌 선택</span><span class="sel-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
-        </button>
-        <select id="fAccount" style="display:none"></select>
-      </div>
-      <div class="frow" id="rowFrom" style="display:none"><label class="flb">출금계좌</label>
-        <button type="button" class="sel-btn" onclick="openPicker('fFromAccount','출금계좌')">
-          <span id="fFromAccountDisp">계좌 선택</span><span class="sel-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
-        </button>
+      <div class="frow" id="rowFromAccount" style="display:none"><div class="flb" id="fFromAccountLb">출금계좌</div>
+        <div class="opts" id="fFromAccountChips" role="group" aria-labelledby="fFromAccountLb"></div>
         <select id="fFromAccount" style="display:none"></select>
       </div>
-      <div class="frow" id="rowTo" style="display:none"><label class="flb">입금계좌</label>
-        <button type="button" class="sel-btn" onclick="openPicker('fToAccount','입금계좌')">
-          <span id="fToAccountDisp">계좌 선택</span><span class="sel-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
-        </button>
+      <div class="frow" id="rowToAccount" style="display:none"><div class="flb" id="fToAccountLb">입금계좌</div>
+        <div class="opts" id="fToAccountChips" role="group" aria-labelledby="fToAccountLb"></div>
         <select id="fToAccount" style="display:none"></select>
       </div>
-      <div class="frow"><label class="flb" for="fMemo">세부내역</label><input class="inp" id="fMemo" placeholder="메모 (선택)" enterkeyhint="done"></div>
-      <button class="submit" id="saveBtn" onclick="saveEntry()">저장하기</button>
+      <div class="frow"><label class="flb" for="fMemo">메모</label><input class="inp" id="fMemo" placeholder="어디에 썼나요? (선택)" enterkeyhint="done" autocomplete="off"></div>
+      <!-- 날짜: 네이티브 <input type=date> 를 투명하게 덮고 표시만 우리가 그린다.
+           브라우저가 그리는 'yyyy. mm. dd.' 는 OS 로케일 소관이라 CSS·속성으로 못 바꾼다.
+           탭은 여전히 네이티브가 받으므로 폰의 날짜 휠/캘린더는 그대로 뜬다. 양옆은 하루씩. -->
+      <div class="frow"><label class="flb" for="fDate">날짜</label>
+        <div class="dnav">
+          <button type="button" class="dnav-b" aria-label="하루 전" onclick="stepDate(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <div class="datew">
+            <span class="inp date-disp" id="fDateDisp"></span>
+            <input class="date-native" type="date" id="fDate" aria-label="날짜" onchange="syncDateDisp()" oninput="syncDateDisp()">
+          </div>
+          <button type="button" class="dnav-b" id="dateNext" aria-label="하루 뒤" onclick="stepDate(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+      </div>
+      <div class="frow" id="rowMethod"><div class="flb" id="fMethodLb">결제수단</div>
+        <div class="opts" id="fMethodChips" role="group" aria-labelledby="fMethodLb"></div>
+        <select id="fMethod" style="display:none"></select>
+      </div>
+      <div class="frow" id="rowAccount"><div class="flb" id="fAccountLb">계좌<span class="flb-hint" id="fAccountHint" style="display:none">자주 쓴 계좌로 골라뒀어요</span></div>
+        <div class="opts" id="fAccountChips" role="group" aria-labelledby="fAccountLb"></div>
+        <select id="fAccount" style="display:none"></select>
+      </div>
+    </div>
+    <div class="s-foot">
+      <button type="button" class="s-btn del" id="delBtn" onclick="delFromSheet()">삭제</button>
+      <button type="button" class="s-btn" id="copyBtn" onclick="copyEntry()">복사해서 추가</button>
+      <button type="button" class="s-btn" id="moreBtn" onclick="saveEntry(true)">저장하고 계속</button>
+      <button type="button" class="s-btn main" id="saveBtn" onclick="saveEntry()">저장</button>
     </div>
   </div>
 </div>
@@ -1770,10 +1798,88 @@ function backupToSheet(action, payload){
 }
 
 /* ── 거래 저장/삭제 ── */
-async function saveEntry(){
-  const amount = amtVal("fAmount");
-  if(typeVal==="이동"){ return saveTransfer(amount); }
-  const row = {
+/* 저장 중 잠금 — 두 번 눌러 두 건이 되는 것을 막는다. 시트를 닫고 새로 열어도 응답이 올 때까지 유지된다 */
+let saving = false, savingMore = false;
+let sheetSaved = [];      // 이 시트에서 '저장하고 계속'으로 저장한 행 — 여닫을 때 비운다
+function setSaving(on, more){ saving=on; savingMore=!!(on&&more); syncFoot(); }
+/* 바닥 버튼과 제목 아래 한 줄을 지금 상태(새 입력/수정/저장 중)에 맞춘다 */
+function syncFoot(){
+  const e=!!editId;
+  $("delBtn").style.display = $("copyBtn").style.display = e?"":"none";
+  $("moreBtn").style.display = e?"none":"";
+  $("saveBtn").textContent = saving&&!savingMore ? "저장 중..." : e?"수정":"저장";
+  ["delBtn","copyBtn","moreBtn","saveBtn"].forEach(id=>{ $(id).disabled=saving; });
+  $("sheetDone").textContent = savingMore ? "저장 중..." : sheetDoneText();
+}
+function sheetDoneText(){
+  if(!sheetSaved.length) return "";
+  const kind = r => isTransfer(r)?"이동":r.type, last=sheetSaved[sheetSaved.length-1];
+  const sums = ["지출","입금","이동"].map(k=>[k, sheetSaved.filter(r=>kind(r)===k).reduce((s,r)=>s+Number(r.amount),0)]).filter(x=>x[1]);
+  // 지출과 입금을 한 숫자로 더하면 뜻이 없다 — 섞였을 때만 나눠 적는다
+  const total = sums.length===1 ? `합계 ${comma(sums[0][1])}원` : sums.map(([k,v])=>`${k} ${comma(v)}원`).join(", ");
+  return `${sheetSaved.length}건 저장, ${total} (마지막 ${last.memo||last.category} ${comma(Number(last.amount))}원)`;
+}
+/* 빠진 칸 하나를 알려주고 그 자리로 데려간다 */
+function askFor(selId, msg){
+  const row=$("row"+selId.slice(1));
+  toast(msg); row.classList.add("miss"); row.scrollIntoView?.({block:"center"});
+  if(selId==="fAmount") $("fAmount").focus();
+}
+/* 입력 시트의 값 전체 — 저장하고 계속이 실패했을 때 되돌리는 데 쓴다 */
+const formPicks = () => Object.fromEntries(SEL_IDS.map(id=>[id, $(id).selectedIndex<0 ? null : $(id).value]));   // null = 아직 안 고름
+const formSnap  = () => ({ type:typeVal, member:memberVal, date:$("fDate").value, amount:$("fAmount").value, memo:$("fMemo").value,
+                           auto:acctAuto, picks:formPicks() });
+function restoreForm(s){
+  memberVal=s.member; renderMemberSeg(); setType(s.type); refreshCatList();
+  $("fDate").value=s.date; syncDateDisp();
+  $("fAmount").value=s.amount; $("fMemo").value=s.memo;
+  SEL_IDS.forEach(id=>{ if(s.picks[id]!==null) ensureOpt(id, s.picks[id]); else { $(id).selectedIndex=-1; updateSelBtn(id); } });
+  acctAuto=s.auto; showAcctHint();
+}
+/* 다음 건을 위해 비운다 — 금액·메모·카테고리만. 구분·누가·날짜·결제수단·직접 고른 계좌는 남는다.
+   ⚠️ 응답을 기다린 뒤에 부르지 말 것: iOS는 누른 순간이 아니면 키보드를 띄우지 않는다.
+   ⚠️ 버튼 순서를 다시 매기지 않는다(refreshCatList) — 방금 저장한 것 때문에 자리가 바뀌면 다음 건을 잘못 누른다 */
+function clearForNext(){
+  $("fAmount").value=""; $("fMemo").value="";
+  $("fCategory").selectedIndex=-1; updateSelBtn("fCategory");
+  if(acctAuto) autoAccount();
+  $("overlay").scrollTop=0;
+  $("fAmount").focus();
+}
+/* 저장 공통 절차. query()는 저장된 행(들)을 돌려준다 — 그걸 그대로 ROWS에 넣어 재로드 없이 즉시 그린다(patchRows).
+   more(저장하고 계속)면 시트를 닫지 않고 바로 비운 뒤, 실패하면 적던 내용을 되돌린다. */
+async function submitSheet(more, query, msg){
+  const sheet=_sheetSeq, snap=more?formSnap():null;
+  let stored=false;
+  // 그새 닫고 새 시트를 열었으면(_sheetSeq가 다르면) 그 시트는 건드리지 않는다
+  const undo=()=>{ if(more && !stored && sheet===_sheetSeq) restoreForm(snap); };
+  setSaving(true, more);
+  if(more) clearForNext();
+  try {
+    const res=await query();
+    if(dbErr(res,"저장 오류")){ undo(); return; }
+    stored=true;
+    const rows=[].concat(res.data||[]);
+    rows.forEach(r=>backupToSheet("upsert",r));   // 구글 시트 백업(이동이면 출금·입금 2건)
+    patchRows(rows);
+    renderKeepScroll();                           // 시트가 열려 있으니 '그릴 것'으로만 표시된다 — 아래 closeSheet가 그린다
+    if(sheet===_sheetSeq){ if(more) sheetSaved.push(rows[0]); else closeSheet(); }
+    if(!more) toast(msg);
+    syncInBackground();
+  } catch(e){ undo(); toast("오류: "+e.message); }
+  finally{ setSaving(false); }
+}
+async function saveEntry(more){
+  if(saving) return;
+  if(!$("fDate").value){ toast("날짜를 선택해주세요"); return; }
+  const amount=amtVal("fAmount");
+  if(!amount){ askFor("fAmount","금액을 적어주세요"); return; }
+  if(typeVal==="이동") return saveTransfer(amount, more);
+  if(!$("fCategory").value){ askFor("fCategory","카테고리를 골라주세요"); return; }
+  // 미리 골라두지 않는 대신 여기서 막는다 — 틀린 결제수단이 조용히 저장되면 연말정산의 신용·체크 구분이 틀어진다
+  if(typeVal==="지출" && $("fMethod").selectedIndex<0){ askFor("fMethod","결제수단을 골라주세요"); return; }
+  if(!$("fAccount").value){ askFor("fAccount","계좌를 골라주세요"); return; }
+  const id=editId, row = {
     date:     $("fDate").value,
     amount,
     type:     typeVal,
@@ -1783,58 +1889,47 @@ async function saveEntry(){
     account:  $("fAccount").value,
     memo:     $("fMemo").value.trim()
   };
-  if(!row.date){ toast("날짜를 선택해주세요"); return; }
-  if(!row.amount||!row.category||!row.account){ toast("금액·카테고리·계좌는 필수예요"); return; }
-  const btn=$("saveBtn");
-  btn.textContent="저장 중..."; btn.disabled=true;
-  const wasEdit=!!editId, sheet=_sheetSeq;
-  try {
-    // 저장된 행 전체를 돌려받는다 — 그걸 그대로 ROWS에 넣어 재로드 없이 즉시 그린다(patchRows)
-    const res = wasEdit
-      ? await sb.from("transactions").update(row).eq("id",editId).select("*").single()
-      : await sb.from("transactions").insert(row).select("*").single();
-    if(dbErr(res,"저장 오류")) return;
-    const saved=res.data;
-    backupToSheet("upsert",{id:saved.id,...row});  // 구글 시트 백업
-    patchRows([saved]);
-    if(sheet===_sheetSeq) closeSheet();   // 그새 닫고 새 시트를 열었으면 그 시트는 건드리지 않는다
-    renderKeepScroll();
-    toast(wasEdit?"수정 완료":"저장 완료");
-    syncInBackground();
-  } catch(e){ toast("오류: "+e.message); }
-  finally{ if(sheet===_sheetSeq) btn.textContent=wasEdit?"수정하기":"저장하기"; btn.disabled=false; }
+  await submitSheet(more && !id, () => id
+    ? sb.from("transactions").update(row).eq("id",id).select("*").single()
+    : sb.from("transactions").insert(row).select("*").single(), id?"수정 완료":"저장 완료");
 }
 
 // 계좌간 이동: 출금계좌 지출 + 입금계좌 입금 2건을 한 번에 생성 (category='계좌간 이동')
-async function saveTransfer(amount){
+async function saveTransfer(amount, more){
   const from = $("fFromAccount").value;
   const to   = $("fToAccount").value;
-  const date = $("fDate").value;
-  const memo = $("fMemo").value.trim();
-  if(!date){ toast("날짜를 선택해주세요"); return; }
-  if(!amount||!from||!to){ toast("금액·출금계좌·입금계좌는 필수예요"); return; }
-  if(from===to){ toast("출금·입금 계좌가 같아요"); return; }
-  const memoTxt = memo || `${from} → ${to}`;
-  const base = { date, amount, member:memberVal, category:TRANSFER_CAT, method:"", memo:memoTxt };
+  if(!from){ askFor("fFromAccount","출금계좌를 골라주세요"); return; }
+  if(!to){ askFor("fToAccount","입금계좌를 골라주세요"); return; }
+  if(from===to){ askFor("fToAccount","출금·입금 계좌가 같아요"); return; }
+  const memoTxt = $("fMemo").value.trim() || `${from} → ${to}`;
+  const base = { date:$("fDate").value, amount, member:memberVal, category:TRANSFER_CAT, method:"", memo:memoTxt };
   const out  = { ...base, type:"지출", account:from };  // 출금계좌에서 빠짐
   const inn  = { ...base, type:"입금", account:to };    // 입금계좌로 들어옴
-  const btn=$("saveBtn");
-  btn.textContent="저장 중..."; btn.disabled=true;
-  const sheet=_sheetSeq;
-  try {
-    // 삽입된 행 전체를 받아 각 행 데이터 그대로 백업(반환 순서에 의존하지 않아 id-행 매칭 안전)
-    const res=await sb.from("transactions").insert([out,inn]).select();
-    if(dbErr(res,"저장 오류")) return;
-    (res.data||[]).forEach(row=>backupToSheet("upsert",row));  // 구글 시트 백업(출금·입금 2건)
-    patchRows(res.data||[]);
-    if(sheet===_sheetSeq) closeSheet();
-    renderKeepScroll();
-    toast("이동 완료");
-    syncInBackground();
-  } catch(e){ toast("오류: "+e.message); }
-  finally{ if(sheet===_sheetSeq) btn.textContent="저장하기"; btn.disabled=false; }
+  await submitSheet(more, () => sb.from("transactions").insert([out,inn]).select(), "이동 완료");
 }
 
+/* 수정 시트의 '삭제' — 확인·짝 삭제는 delEntry 그대로, 지워졌을 때만 시트를 닫는다 */
+async function delFromSheet(){
+  if(saving || !editId) return;
+  const sheet=_sheetSeq;
+  setSaving(true, false); $("saveBtn").textContent="수정";
+  try{ if(await delEntry(editId) && sheet===_sheetSeq) closeSheet(); }
+  finally{ setSaving(false); }
+}
+/* 복사해서 추가 — 지금 칸에 있는 값 그대로, 날짜만 오늘인 새 입력으로 바꾼다. 저장을 눌러야 생긴다 */
+function copyEntry(){
+  if(saving) return;
+  editId=null;
+  $("sheetTitle").textContent="내역 추가";
+  $("tgTrf").style.display="";
+  $("fDate").value=todayStr(); syncDateDisp();
+  acctAuto=false; showAcctHint();
+  renderOften(); syncFoot();
+  $("overlay").scrollTop=0;
+  toast("오늘 날짜로 복사했어요. 저장을 눌러주세요");
+}
+
+/* 삭제했으면 true — 취소·실패면 아무것도 돌려주지 않는다(수정 시트가 닫을지 정하는 데 쓴다) */
 async function delEntry(id){
   const r = ROWS.find(x=>x.id===id);
   const trf = r && isTransfer(r);
@@ -1849,6 +1944,7 @@ async function delEntry(id){
   patchRows([], ids);
   renderKeepScroll(); toast(mate?"이동(2건) 삭제 완료":"삭제 완료");
   syncInBackground();
+  return true;
 }
 
 /* ── 한도 저장 (멤버별) — 빈값/0이면 한도 삭제 ── */
@@ -1985,10 +2081,6 @@ function setSearch(v){
   },200);
 }
 
-/* ── 금액 빠른 입력 (+n원 누적, 0이면 지움) ── */
-function bumpAmt(n){
-  $("fAmount").value = n ? comma(amtVal("fAmount")+n) : "";
-}
 /* 숫자 입력 콤마 포맷 (한도 입력 등 동적 input용) */
 function fmtNum(el){ const r=el.value.replace(/[^0-9]/g,""); el.value=r?comma(r):""; }
 
@@ -1999,10 +2091,22 @@ function fmtNum(el){ const r=el.value.replace(/[^0-9]/g,""); el.value=r?comma(r)
 function syncDateDisp(){
   const el=$("fDate"), d=$("fDateDisp");
   if(!el || !d) return;
+  const today=todayStr();
+  $("dateNext").disabled = !!el.value && el.value>=today;      // ›는 오늘에서 멈춘다(미래는 달력으로)
   if(!el.value){ d.textContent="날짜 선택"; d.classList.add("ph"); return; }
   const t=parseDate(el.value);   // YYYY-MM-DD를 정오로 파싱 — 타임존 경계 안전
-  d.textContent=`${t.getFullYear()}년 ${t.getMonth()+1}월 ${t.getDate()}일 (${DOW[t.getDay()]})`;
+  const y=t.getFullYear(), yst=new Date(); yst.setDate(yst.getDate()-1);
+  d.textContent=`${y===new Date().getFullYear()?"":y+"년 "}${t.getMonth()+1}월 ${t.getDate()}일 (${DOW[t.getDay()]})`
+    +(el.value===today?" 오늘":el.value===ymd(yst)?" 어제":"");
   d.classList.remove("ph");
+}
+
+/* 날짜를 하루씩 — 밀린 내역을 날짜 순서로 적을 때 달력을 안 열어도 된다 */
+function stepDate(n){
+  const t=parseDate($("fDate").value||todayStr()); t.setDate(t.getDate()+n);
+  const v=ymd(t);
+  if(n>0 && v>todayStr()) return;
+  $("fDate").value=v; syncDateDisp();
 }
 
 /* ── 마스터 데이터 추가/삭제 ── */
@@ -2118,7 +2222,12 @@ function needsFullRows(){
 
 // 재렌더가 스크롤을 위로 튕기지 않게 한다. 캐시 화면·1차 화면을 보며 스크롤한 뒤에
 // 최신 데이터가 도착해 다시 그리는 것이 이제 정상 경로라 필요하다
+/* 입력 시트가 화면을 다 덮고 있으면 뒤를 그리지 않고 닫을 때로 미룬다 — 저장하고 계속으로 이어 적는 동안
+   매번 뒤 화면을 그리고 스크롤을 되돌리면, 키보드가 떠 있는 폰에서 화면이 흔들린다 */
+let _renderDue = false;
 function renderKeepScroll(){
+  if($("overlay").classList.contains("open")){ _renderDue=true; return; }
+  _renderDue=false;
   const y = window.scrollY;
   render();
   if(y) window.scrollTo(0, y);
@@ -3683,7 +3792,13 @@ function viewMaster(){
 }
 
 /* ── 입력 시트 ── */
-/* 입력 습관 — 피커를 '자주 쓰는 순'으로, 계좌는 카테고리별 단골로 미리 고른다.
+/* 값의 원본은 숨은 <select> 5개다. 화면의 버튼 묶음은 그걸 비춘 것(updateSelBtn).
+   '아직 안 고름'은 selectedIndex -1 — 결제수단의 '없음'(value="")과 구별된다. */
+const CHIP_MAX = 6, CAT_ROOM = 9;   // 넘치면 앞 6개만. 카테고리는 '다른 카테고리'가 차지할 셋째 줄까지 9개가 들어가므로 9개 이하면 다 보인다
+const PICK_NAME = { fCategory:"카테고리", fMethod:"결제수단", fAccount:"계좌", fFromAccount:"출금계좌", fToAccount:"입금계좌" };
+const SEL_IDS = Object.keys(PICK_NAME);
+/* 입력 습관 — 버튼을 '자주 쓰는 순'으로, 계좌는 카테고리별 단골로 미리 고른다.
+   카테고리와 결제수단은 미리 고르지 않는다 — 어떤 규칙도 절반 안팎만 맞았고, 틀린 값은 티 없이 저장된다.
    실데이터(2026-10, 639건): 카테고리별 최빈 계좌가 실제 계좌와 일치 84.5%,
    멤버별 상위 5개 카테고리가 전체의 91.2%. 매 입력마다 피커 2개를 여는 게 기본이었다.
    최근 RECENT_HABIT건만 본다 — 전 기간이면 바꾼 카드·계좌가 오래 상위에 남는다. */
@@ -3719,52 +3834,100 @@ let acctAuto = false;
 function autoAccount(){
   const sel=$("fAccount"), a=topAccountFor(memberVal, $("fCategory").value);
   const has = !!a && [...sel.options].some(o=>o.value===a);
-  sel.value = has ? a : "";
+  sel.value = has ? a : "";     // 없는 값이면 '아직 안 고름'이 된다
   acctAuto = has;
   updateSelBtn("fAccount");
   showAcctHint();
 }
 function showAcctHint(){ const h=$("fAccountHint"); if(h) h.style.display = acctAuto ? "" : "none"; }
-function refreshCatList(){
+/* 버튼 목록을 다시 채운다. keep이면 고른 값을 유지하되 새 목록에 있는 것만 — 사람을 바꿨는데
+   그 사람에게 없는 카드가 남으면 안 된다. keep이 없으면 전부 '아직 안 고름'.
+   카테고리·결제수단은 같은 구분(지출/입금)의 기록만 센다 — 월급이 지출 버튼 자리를 차지하지 않게 */
+function refreshCatList(keep){
   const mdata=MASTER[memberVal]||{categories:[...DEFAULT_CATS],methods:[],accounts:[]};
   const opt=v=>`<option value="${esc(v)}">${esc(v)}</option>`;
-  const hr=habitRows(memberVal);
-  $("fCategory").innerHTML=byUse(catsOf(memberVal),hr,"category").map(opt).join("");
-  $("fMethod").innerHTML=`<option value="">선택 안함</option>`+byUse(mdata.methods,hr,"method").map(opt).join("");
-  const acctOpts=`<option value="">계좌 선택</option>`+byUse(mdata.accounts,hr,"account").map(opt).join("");
-  $("fAccount").innerHTML=acctOpts;
-  $("fFromAccount").innerHTML=acctOpts;
-  $("fToAccount").innerHTML=acctOpts;
-  ["fCategory","fMethod","fAccount","fFromAccount","fToAccount"].forEach(updateSelBtn);
+  const hr=habitRows(memberVal), same=hr.filter(r=>r.type===typeVal);
+  const had=keep?formPicks():{};
+  $("fCategory").innerHTML=byUse(catsOf(memberVal),same,"category").map(opt).join("");
+  $("fMethod").innerHTML=byUse(mdata.methods,same,"method").map(opt).join("")+`<option value="">없음</option>`;
+  $("fAccount").innerHTML=$("fFromAccount").innerHTML=$("fToAccount").innerHTML=byUse(mdata.accounts,hr,"account").map(opt).join("");
+  // 등록한 결제수단이 없으면 고를 게 '없음'뿐이다
+  if(had.fMethod==null && !mdata.methods.length) had.fMethod="";
+  SEL_IDS.forEach(id=>{
+    const v=had[id], sel=$(id);
+    sel.selectedIndex = v==null ? -1 : [...sel.options].findIndex(o=>o.value===v);
+    updateSelBtn(id);
+  });
+  _often=oftenRows(memberVal); renderOften();
+}
+/* 자주 쓰는 내역 — 최근 기록에서 (메모·카테고리·결제수단)이 똑같은 지출이 2번 이상이면 한 번에 채울 수 있게.
+   금액은 그동안 늘 같았을 때만(구독료 등). 설정에서 지운 값이 든 것과 잔액 조정은 뺀다. */
+let _often = [];
+function oftenRows(m){
+  const cats=new Set(catsOf(m)), mets=new Set((MASTER[m]&&MASTER[m].methods)||[]), g=new Map();
+  for(const r of habitRows(m)){
+    if(r.type!=="지출" || !r.memo || /조정/.test(r.memo+r.category)) continue;
+    if(!cats.has(r.category) || (r.method && !mets.has(r.method))) continue;
+    const k=JSON.stringify([r.memo,r.category,r.method||""]), x=g.get(k), a=Number(r.amount);
+    if(!x) g.set(k,{memo:r.memo,category:r.category,method:r.method||"",amount:a,n:1});
+    else { x.n++; if(x.amount!==a) x.amount=null; }
+  }
+  return [...g.values()].filter(x=>x.n>1).sort((a,b)=>b.n-a.n).slice(0,CHIP_MAX);
+}
+function renderOften(){
+  const show=!editId && typeVal==="지출" && _often.length;
+  $("rowOften").style.display = show?"":"none";
+  // 메모가 같은 것이 둘 이상이면 무엇이 다른지(카테고리, 그것도 같으면 결제수단) 옆에 적는다
+  const tag=o=>{
+    const same=_often.filter(x=>x.memo===o.memo); if(same.length<2) return "";
+    const t=same.filter(x=>x.category===o.category).length>1 ? `${o.category}, ${o.method||"결제수단 없음"}` : o.category;
+    return ` <span class="opt-tag">${esc(t)}</span>`;
+  };
+  $("oftenChips").innerHTML = show ? _often.map((o,i)=>
+    `<button type="button" class="opt" onclick="fillOften(${i})"><span>${esc(o.memo)}</span>${tag(o)}</button>`).join("") : "";
+}
+function fillOften(i){
+  const o=_often[i]; if(!o) return;
+  $("fMemo").value=o.memo;
+  ensureOpt("fMethod",o.method); afterPick("fMethod");
+  ensureOpt("fCategory",o.category); afterPick("fCategory");
+  if(!$("fAmount").value && o.amount) $("fAmount").value=comma(o.amount);   // 이미 적은 금액은 덮지 않는다
+  if(!$("fAmount").value) $("fAmount").focus();
 }
 function renderMemberSeg(){
   $("memberSeg").innerHTML=segBtns(MEMBERS, memberVal, "setMember");
 }
-function setMember(m){ memberVal=m; if(editId==null) memberNew=m; renderMemberSeg(); refreshCatList(); autoAccount(); }
+function setMember(m){
+  memberVal=m; if(editId==null) memberNew=m;
+  renderMemberSeg(); refreshCatList(true);
+  if(acctAuto || !$("fAccount").value) autoAccount();
+}
 function setType(t){
   typeVal=t;
   $("tgExp").className="tg"+(t==="지출"?" tg-e":"");
   $("tgInc").className="tg"+(t==="입금"?" tg-i":"");
   $("tgTrf").className="tg"+(t==="이동"?" tg-t":"");
+  [["tgExp","지출"],["tgInc","입금"],["tgTrf","이동"]].forEach(([id,v])=>$(id).setAttribute("aria-pressed",t===v));
   const trf = t==="이동";  // 계좌간 이동: 카테고리·결제수단·계좌 숨기고 출금/입금계좌 노출
   $("rowCategory").style.display = trf?"none":"";
   $("rowMethod").style.display   = trf?"none":"";
   $("rowAccount").style.display  = trf?"none":"";
-  $("rowFrom").style.display     = trf?"":"none";
-  $("rowTo").style.display       = trf?"":"none";
+  $("rowFromAccount").style.display = trf?"":"none";
+  $("rowToAccount").style.display   = trf?"":"none";
+  // 수정 중엔 순서를 다시 매기지 않는다 — 설정에서 지운 값(ensureOpt로 넣은 것)이 목록에서 빠져 사라진다
+  if(editId) renderOften(); else refreshCatList(true);
 }
 function openSheet(){
   if(!MEMBERS.length){ toast("설정에서 멤버를 먼저 추가해주세요"); return; }
   editId=null;
   $("sheetTitle").textContent="내역 추가";
-  $("saveBtn").textContent="저장하기";
   $("fMemo").value="";
   $("fDate").value=todayStr(); syncDateDisp();
   $("fAmount").value="";
   $("tgTrf").style.display="";  // 신규 입력에서만 이동 허용
-  setType("지출");
   memberVal=(memberNew&&MEMBERS.includes(memberNew))?memberNew:defMember();
   renderMemberSeg();
+  setType("지출");
   refreshCatList();
   autoAccount();
   showSheet();
@@ -3779,11 +3942,10 @@ function editEntry(id){
   if(isTransfer(r)){ toast("계좌간 이동은 수정할 수 없어요. 삭제 후 다시 추가해주세요"); return; }
   editId=r.id;
   $("sheetTitle").textContent="내역 수정";
-  $("saveBtn").textContent="수정하기";
   $("tgTrf").style.display="none";  // 수정 시엔 이동 불가(단건 수정)
-  setType(r.type);
   memberVal=r.member||MEMBERS[0];
   renderMemberSeg();
+  setType(r.type);
   refreshCatList();
   $("fDate").value=r.date; syncDateDisp();
   $("fAmount").value=comma(r.amount);
@@ -3791,7 +3953,6 @@ function editEntry(id){
   ensureOpt("fMethod",r.method);
   ensureOpt("fAccount",r.account);
   acctAuto=false; showAcctHint();   // 수정은 저장된 계좌 그대로 — 자동 선택 아님
-  updateSelBtn("fCategory"); updateSelBtn("fMethod"); updateSelBtn("fAccount");
   $("fMemo").value=r.memo||"";
   showSheet();
 }
@@ -3800,11 +3961,39 @@ function ensureOpt(selId,val){
   const sel=$(selId);
   if(val && ![...sel.options].some(o=>o.value===val)) sel.add(new Option(val,val));
   sel.value=val||"";
+  updateSelBtn(selId);
 }
-function showSheet(){ $("overlay").classList.add("open"); document.body.classList.add("sheet-open"); }
+function showSheet(){
+  sheetSaved=[]; syncFoot();
+  ["fAmount",...SEL_IDS].forEach(id=>$("row"+id.slice(1)).classList.remove("miss"));
+  $("overlay").classList.add("open"); document.body.classList.add("sheet-open");
+  $("overlay").scrollTop=0;
+  syncKb();
+}
 let _sheetSeq = 0;   // 시트를 닫을 때마다 오른다 — 저장 응답이 돌아왔을 때 그 시트가 아직 열려 있는지 판정
-function closeSheet(){ _sheetSeq++; $("overlay").classList.remove("open"); document.body.classList.remove("sheet-open"); editId=null; }
-$("fAmount").addEventListener("input",e=>fmtNum(e.target));
+function closeSheet(){
+  _sheetSeq++; $("overlay").classList.remove("open"); document.body.classList.remove("sheet-open"); editId=null;
+  sheetSaved=[]; syncFoot(); syncKb();
+  if(_renderDue) renderKeepScroll();
+}
+$("fAmount").addEventListener("input",e=>{ fmtNum(e.target); $("rowAmount").classList.remove("miss"); });
+
+/* 폰 키보드가 가린 높이를 --kb 에 넣는다 — 시트가 그만큼 줄어 바닥 버튼이 키보드 위에 남는다.
+   iOS·안드로이드 모두 키보드가 떠도 position:fixed 의 기준(레이아웃 뷰포트)은 안 줄어서 CSS만으로는 못 한다.
+   확대 중(scale>1)엔 줄어든 게 키보드 탓이 아니므로 0으로 둔다. 80px 미만은 주소창 변화로 본다. */
+function syncKb(){
+  const v=window.visualViewport; if(!v) return;
+  const o=$("overlay"), st=document.documentElement.style, cur=parseFloat(st.getPropertyValue("--kb"))||0;
+  let kb=0;
+  if(o.classList.contains("open") && v.scale<1.05) kb=Math.round(o.getBoundingClientRect().bottom+cur-v.offsetTop-v.height);
+  if(kb<80) kb=0;
+  st.setProperty("--vt", Math.round(v.offsetTop)+"px");
+  if(kb===cur) return;
+  st.setProperty("--kb", kb+"px");
+  const a=document.activeElement;      // 줄어든 시트에서 적던 칸이 버튼 뒤로 들어가지 않게
+  if(kb && a && a.tagName==="INPUT" && o.contains(a)) a.scrollIntoView({block:"nearest"});
+}
+if(window.visualViewport) ["resize","scroll"].forEach(e=>window.visualViewport.addEventListener(e,syncKb));
 
 /* ESC 키로 열린 레이어 닫기 (피커 → 기기사용자 모달 → 입력 시트 순) */
 document.addEventListener("keydown",e=>{
@@ -3834,7 +4023,7 @@ function openPicker(selId, title){
     $("pickerOpts").innerHTML = '<div style="padding:24px 20px;text-align:center;color:var(--ink-3);font-size:.85rem">항목이 없어요. 설정에서 추가해주세요.</div>';
   } else {
     $("pickerOpts").innerHTML = opts.map((o,i)=>
-      `<div class="picker-opt${sel.value===o.value?' on':''}"${asBtn()} onclick="pickOptIdx(${i})">${esc(o.text)}</div>`
+      `<div class="picker-opt${sel.selectedIndex===i?' on':''}"${asBtn()} onclick="pickOptIdx(${i})">${esc(o.text)}</div>`
     ).join("");
   }
   $("overlay").style.overflow = "hidden";  // 배경(입력 시트) 스크롤 잠금
@@ -3842,12 +4031,15 @@ function openPicker(selId, title){
 }
 function pickOptIdx(idx){
   if(!pickerSel) return;
-  const sel = $(pickerSel);
-  sel.selectedIndex = idx;
-  updateSelBtn(pickerSel);
-  if(pickerSel==="fAccount"){ acctAuto=false; showAcctHint(); }          // 사용자가 직접 골랐다 — 이후 덮지 않는다
-  else if(pickerSel==="fCategory" && !editId && (acctAuto || !$("fAccount").value)) autoAccount();
+  pickChip(pickerSel, idx);
   closePicker();
+}
+/* 버튼·피커 공용 — 몇 번째 옵션인지로 고른다(이름을 onclick 에 넣지 않아 따옴표에 안 깨진다) */
+function pickChip(selId, idx){ $(selId).selectedIndex=idx; updateSelBtn(selId); afterPick(selId); }
+function afterPick(selId){
+  $("row"+selId.slice(1)).classList.remove("miss");
+  if(selId==="fAccount"){ acctAuto=false; showAcctHint(); }          // 사용자가 직접 골랐다 — 이후 덮지 않는다
+  else if(selId==="fCategory" && !editId && (acctAuto || !$("fAccount").value)) autoAccount();
 }
 function closePicker(){
   $("pickerOv").classList.remove("open");
@@ -3856,12 +4048,23 @@ function closePicker(){
   if(!$("overlay").classList.contains("open")) document.body.classList.remove("sheet-open");
   pickerSel = null; iconCat = null;
 }
+/* 숨은 select 하나를 버튼 묶음으로 그린다: 앞 6개(카테고리는 9개까지 전부) + (결제수단이면) '없음' + 넘치면 '다른 …'(피커).
+   버튼에 없는 값이 골라져 있으면 '다른 …' 자리에 그 이름이 눌린 채로 보인다 — 고른 값은 늘 화면에 있어야 한다 */
 function updateSelBtn(selId){
-  const sel = $(selId);
-  const disp = $(selId+"Disp");
-  if(!sel||!disp) return;
-  const opt = sel.options[sel.selectedIndex];
-  disp.textContent = opt ? opt.text : "선택";
+  const sel=$(selId), box=$(selId+"Chips");
+  if(!sel||!box) return;
+  const all=[...sel.options].map((o,i)=>({i,v:o.value,t:o.text})), named=all.filter(o=>o.v), cur=sel.selectedIndex;
+  const top=named.length<=(selId==="fCategory"?CAT_ROOM:CHIP_MAX) ? named.length : CHIP_MAX;
+  const label=o=>(selId==="fCategory"?`<span aria-hidden="true">${icon(o.v)}</span>`:"")+`<span>${esc(o.t)}</span>`;
+  const btn=o=>`<button type="button" class="opt${o.i===cur?' on':''}" aria-pressed="${o.i===cur}" onclick="pickChip('${selId}',${o.i})">${label(o)}</button>`;
+  let h=named.slice(0,top).map(btn).join("")+(selId==="fMethod"?all.filter(o=>!o.v).map(btn).join(""):"");
+  if(named.length>top){
+    const off=named.slice(top).find(o=>o.i===cur), nm=PICK_NAME[selId];
+    h+=`<button type="button" class="opt etc${off?' on':''}" onclick="openPicker('${selId}','${nm}')">${off?label(off):`다른 ${nm}`}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
+  }
+  const had=document.activeElement && document.activeElement.parentElement===box;   // 키보드로 고르는 중이면 포커스를 잃지 않게
+  box.innerHTML = h || `<div class="opts-none">설정에서 ${PICK_NAME[selId]}를 먼저 추가해주세요</div>`;
+  if(had){ const b=box.querySelector(".on")||box.querySelector("button"); if(b) b.focus({preventScroll:true}); }
 }
 </script>
 </body>

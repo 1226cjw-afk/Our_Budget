@@ -4,7 +4,7 @@
 //
 // 왜 필요한가: 입력 시트의 날짜는 네이티브 <input type=date> 를 **투명하게 덮고**
 // 표시만 우리가 그린다(브라우저가 그리는 'yyyy. mm. dd.' 는 OS 로케일 소관이라 못 바꾼다).
-// 그래서 두 가지가 조용히 깨질 수 있다:
+// 양옆 ‹ › 는 하루씩 옮긴다(›는 오늘에서 멈춘다). 그래서 조용히 깨질 수 있는 것:
 //   ① 표시 동기화를 빠뜨리면 값은 들어 있는데 칸이 비어 보인다
 //   ② 표시 span 이 탭을 가로채면 폰에서 날짜를 아예 못 고른다
 // 둘 다 화면만 봐서는 모르고, 폰에서만 드러난다. 그래서 여기서 잡는다.
@@ -19,10 +19,10 @@ const fs = require("fs");
 const { spawn } = require("child_process");
 
 const ROOT = path.join(__dirname, "..");
-const SRC = path.join(ROOT, "public", "index.html");
+const SRC = process.argv[2] || path.join(ROOT, "public", "index.html");
 const { MOCK } = require(path.join(__dirname, "lib_mock.js"));
 
-const PORT = 9416;
+const PORT = 9418;   // test_ui_flow(9416) 와 동시에 돌 수 있게 나눈다
 const EDGE = process.env.BROWSER || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const XARGS = process.platform === "linux" ? ["--no-sandbox"] : [];   // root 로 도는 클라우드 컨테이너용
 const PROFILE = path.join(os.tmpdir(), "ourbudget-datetest");
@@ -70,8 +70,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     returnByValue: true, expression: `(function(){
       var out=[], DOW=["일","월","화","수","목","금","토"];
       function T(name, got, want){ out.push({name:name, got:String(got), want:String(want), ok:String(got)===String(want)}); }
-      function label(v){ var t=parseDate(v);
-        return t.getFullYear()+"년 "+(t.getMonth()+1)+"월 "+t.getDate()+"일 ("+DOW[t.getDay()]+")"; }
+      // 올해면 연도를 뺀다. 오늘·어제는 글자로 붙인다
+      function day(n){ var t=new Date(); t.setHours(12,0,0,0); t.setDate(t.getDate()+n); return ymd(t); }
+      function label(v){ var t=parseDate(v), y=t.getFullYear();
+        return (y===new Date().getFullYear()?"":y+"년 ")+(t.getMonth()+1)+"월 "+t.getDate()+"일 ("+DOW[t.getDay()]+")"
+          +(v===day(0)?" 오늘":v===day(-1)?" 어제":""); }
       var disp=function(){ return document.getElementById("fDateDisp"); };
       var el=function(){ return document.getElementById("fDate"); };
 
@@ -87,9 +90,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       T("수정: saveEntry 가 읽는 값", el().value, row.date);
 
       // ③ 사용자가 피커로 고른 경우
-      el().value="2026-01-01"; el().dispatchEvent(new Event("change"));
-      T("피커 선택 후 표시", disp().textContent, "2026년 1월 1일 (목)");
-      T("피커 선택 후 값", el().value, "2026-01-01");
+      el().value="2025-01-01"; el().dispatchEvent(new Event("change"));
+      T("피커 선택 후 표시(지난해는 연도까지)", disp().textContent, "2025년 1월 1일 (수)");
+      T("피커 선택 후 값", el().value, "2025-01-01");
+
+      // ③-2 하루씩 — 오늘에서 ›는 멈추고, 달이 바뀌어도 맞는다
+      openSheet();
+      var next=document.getElementById("dateNext");
+      T("오늘이면 › 가 잠긴다", next.disabled, "true");
+      stepDate(1);  T("오늘에서 › 는 그대로", el().value, day(0));
+      stepDate(-1); T("‹ 는 하루 전", el().value, day(-1));
+      T("‹ 뒤 표시에 '어제'", disp().textContent, label(day(-1)));
+      T("어제면 › 가 풀린다", next.disabled, "false");
+      stepDate(1);  T("› 로 오늘로 돌아온다", el().value, day(0));
+      el().value="2026-03-01"; stepDate(-1); T("달 경계", el().value, "2026-02-28");
+      el().value=day(3); syncDateDisp(); T("미래 날짜(달력으로 고른 경우)에선 › 가 잠긴다", next.disabled, "true");
+      stepDate(-1); T("미래에서 ‹ 는 하루 전", el().value, day(2));
+      closeSheet(); openSheet();
 
       // ④ 탭이 네이티브 입력에 닿는가 — 막히면 폰에서 날짜를 못 고른다
       var b=disp().getBoundingClientRect();

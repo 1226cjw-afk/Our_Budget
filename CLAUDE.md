@@ -76,19 +76,19 @@ Our_Budget/
 │   ├── test_lazy_chart.js  # chart.js 지연 로드 단위테스트 + <head> 태그 순서 검사
 │   ├── check_theme.js   #   디자인 계약 검사 (토큰·금지패턴·고아클래스·차트규칙) ← 아래 '디자인' 절
 │   ├── shot_theme.js    #   라이트/다크 × 9화면 렌더 캡처 + 대비 실측 (가짜 DB, 실서비스 안 건드림)
-│   ├── lib_mock.js      #   위 두 스크립트가 공유하는 가짜 supabase 클라이언트 + 합성 데이터
+│   ├── lib_mock.js      #   가짜 supabase 클라이언트 + 합성 데이터(브라우저 검사용), 가짜 <select>(단위테스트용)
 │   ├── test_date_field.js # 날짜 필드(투명 네이티브 입력 + 직접 그린 표시) 기능 검증
 │   ├── test_boot_cache.js # 스냅샷 캐시 + 부분 로드 가드 (브라우저 불필요, ~1초)
 │   ├── test_period.js   #   주기 판정 불변식 (멤버별 시작일·타임스탬프 판정 동치)
 │   ├── test_net.js      #   순액 집계(한도 limitUsage · 분석 netSplit) 계약 — 순수익 불변식
 │   ├── test_tax.js      #   연말정산 연환산(경과 일수)·총급여 추정·현금영수증 + 한도 초과 판정(limState)
-│   ├── test_optimistic.js # 저장 직후 즉시 반영 — 왕복 1회·DB 정렬 일치·응답 역전·불필요 재렌더
-│   ├── test_input_habit.js # 입력 시트 — 자주 쓰는 순 정렬·단골 계좌 자동 선택·입력칸 16px
+│   ├── test_optimistic.js # 저장 직후 즉시 반영 — 왕복 1회·DB 정렬 일치·응답 역전·불필요 재렌더 + 저장하고 계속·복사·삭제
+│   ├── test_input_habit.js # 입력 시트 — 자주 쓰는 순·미리 안 고름·단골 계좌·자주 쓰는 내역·입력칸 16px
 │   ├── test_samepoint.js # 분석 탭 '같은 시점' 비교 — 진행 중 주기를 다 찬 주기와 비교하지 않는가
 │   ├── test_limit_view.js # 한도 탭 오늘 눈금·속도 경고·접힌 입력칸 + 진입 모션 1회
 │   ├── perf_logic.js    #   계산 성능 — 행 수를 늘려가며 집계·렌더 비용과 '차수'를 잰다
-│   ├── audit_ux.js      #   UX 실측 — 실제 터치 영역·라벨·키보드 접근·글자 크기·요소 겹침 (9화면, 가짜 DB)
-│   ├── test_ui_flow.js  #   실제 좌표로 눌러보기 — 행 탭=수정·삭제 전파 차단·Enter·작은 폰 저장 버튼
+│   ├── audit_ux.js      #   UX 실측 — 실제 터치 영역·라벨·키보드 접근·글자 크기·요소 겹침 (가짜 DB)
+│   ├── test_ui_flow.js  #   실제 좌표로 눌러보기 — 행 탭=수정·삭제 전파 차단·이어 적기 3번·안내가 시트 위에·키보드
 │   ├── test_back_nav.js #   뒤로가기 = 이전 탭 · 레이어 먼저 닫기 · 바닥 안내 · 로그인 게이트 (실브라우저, 가짜 DB)
 │   ├── monthly_report.js #  월간 리포트 — due·facts·save·list (예약 작업용, docs/monthly-report.md)
 │   └── poll_deploy.js   #   배포 반영 폴링
@@ -438,16 +438,23 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 | `saveAppSetting(key,elId,min,max,def,unit)` | 전역 앱 설정 upsert (warn_threshold·analysis_periods) |
 | `openIconPicker(cat) / saveIcon(emo)` | 카테고리 이모지 설정 — pickerOv 재사용(이모지 그리드+직접입력), app_settings `cat_icon_*` upsert/삭제. 빈값=기본 복귀 |
 | `esc(s) / jsq(s)` | HTML 이스케이프 / onclick 속성 내 JS 문자열 이스케이프 — **innerHTML에 넣는 사용자 문자열은 esc, onclick 인자는 jsq 필수** |
-| `bumpAmt(n) / fmtNum(el)` | 금액 빠른 입력 칩(+n 누적, 0=지움) / 동적 input 콤마 포맷 |
-| `saveEntry()` | 거래 추가/수정 (구분이 '이동'이면 `saveTransfer()`로 위임) |
-| `saveTransfer(amount)` | 계좌간 이동 — 출금계좌 지출 + 입금계좌 입금 2건을 한 번에 insert (category='계좌간 이동') |
+| `fmtNum(el)` | 숫자 입력 콤마 포맷 (금액·한도 등) |
+| `saveEntry(more?) / submitSheet(more,query,msg)` | 거래 추가/수정 (구분이 '이동'이면 `saveTransfer()`로 위임). `more`=**저장하고 계속**: 시트를 닫지 않고 금액·메모·카테고리만 비운다(`clearForNext`). ⚠️비우기와 금액 칸 포커스는 **응답을 기다리지 않고 누른 즉시** 한다 — iOS는 누른 순간이 아니면 키보드를 안 띄운다. 실패하면 `restoreForm(snap)`으로 적던 내용을 되돌린다. ⚠️`saving` 잠금은 버튼 `disabled`와 별개로 필요하다(두 번 눌러 두 건). ⚠️비울 때 `refreshCatList()`를 부르지 말 것 — 방금 저장한 건 때문에 버튼 자리가 바뀐다 |
+| `saveTransfer(amount, more?)` | 계좌간 이동 — 출금계좌 지출 + 입금계좌 입금 2건을 한 번에 insert (category='계좌간 이동') |
+| `syncFoot() / sheetDoneText()` | 시트 바닥 버튼(새 입력: 저장하고 계속·저장 / 수정: 삭제·복사해서 추가·수정)과 제목 아래 `N건 저장, 합계 …`를 상태에 맞춘다. 건수 줄이 생겨도 제목줄 높이가 그대로여야 한다(아래 버튼이 밀리면 잘못 누른다) |
+| `askFor(selId,msg)` | 빠진 필수 칸 하나를 알리고 그 자리로 데려간다(`.frow.miss`). 지출은 결제수단도 필수(`없음`은 고른 것) |
+| `delFromSheet() / copyEntry()` | 수정 시트의 삭제(`delEntry`가 `true`일 때만 닫음) / 값은 그대로, 날짜만 오늘인 새 입력으로 |
+| `stepDate(n)` | 날짜 하루씩(‹ ›). 앞으로는 오늘에서 멈춘다 — 미래는 달력으로 |
+| `syncKb()` | 폰 키보드가 가린 높이를 `--kb`에 넣어 입력 시트를 줄인다 → 바닥 버튼이 키보드 위에 남는다(`visualViewport`. fixed 기준은 키보드가 떠도 안 줄어 CSS만으로는 못 한다) |
+| `renderKeepScroll()` | 스크롤 유지 재렌더. **입력 시트가 열려 있으면 미뤘다가 `closeSheet`에서 한 번** 그린다 — 이어 적는 동안 뒤 화면을 그리면 폰에서 흔들린다 |
 | `saveLimit(member, cat)` | 멤버별 한도 upsert — **빈값/0이면 해당 행 delete**(한도 해제) |
 | `editEntry(id)` | 수정 시트 열기 — id로 ROWS 조회. ⚠️행 JSON을 onclick에 인라인 금지(메모 따옴표에 깨짐) |
 | `addMember() / delMember()` | 멤버 DB CRUD. **거래가 1건이라도 있으면 delMember는 차단** — `transactions.member` FK가 cascade라 거래가 통째로 사라지는데 구글 시트 백업엔 그 삭제가 전파되지 않아 복구 근거가 없다 |
 | `addMaster(key) / delMaster(key, val)` | 카테고리·결제수단·계좌 CRUD. 삭제는 **확인을 거친다**(2026-10-25까지 확인 없이 지우던 유일한 삭제였다 — 바로 옆이 연말정산 셀렉트라 잘못 누르기 쉽다). 이미 저장된 거래 값은 그대로 남는다 |
-| `refreshCatList()` | 입력 시트 select 옵션 갱신 — 카테고리·결제수단·계좌를 **그 멤버의 최근 200건 기준 사용 횟수순**(`byUse`, 동률은 설정 순서)으로 |
-| `habitRows(m) / topAccountFor(m,cat) / autoAccount()` | 입력 습관(2026-10-05). 새 입력 시트는 고른 카테고리의 **단골 계좌를 미리 고른다**(실데이터 일치율 84.5%) — 라벨 옆 `#fAccountHint`로 자동 선택임을 밝힌다(틀린 계좌가 조용히 저장되면 잔액이 틀어진다). ⚠️사용자가 계좌를 직접 고르면(`acctAuto=false`) 이후 덮지 않는다. ⚠️설정에서 지운 계좌는 옵션에 없으면 고르지 않는다(되살리지 않음). ⚠️수정 시트는 저장된 계좌 그대로. `test_input_habit.js`가 고정 |
-| `openPicker(sel,title) / pickOptIdx(i) / updateSelBtn(sel)` | 커스텀 하단 시트 피커 열기·선택·버튼 표시 갱신 |
+| `refreshCatList(keep?) / updateSelBtn(selId) / pickChip(selId,i)` | 입력 시트의 고르는 버튼. **값의 원본은 숨은 `<select>` 5개**(`SEL_IDS`)고 버튼 묶음(`#<id>Chips`)은 그걸 비춘 것. '아직 안 고름' = `selectedIndex -1`(결제수단 `없음`은 `value=""` 옵션이라 구별된다). 순서는 그 멤버의 최근 200건 사용 횟수순(카테고리·결제수단은 같은 구분끼리). 카테고리는 9개까지 전부, 넘으면 앞 6개 + `다른 …`(피커). `keep`이면 새 목록에 있는 값만 유지 |
+| `oftenRows(m) / fillOften(i)` | 자주 쓰는 내역 — (메모·카테고리·결제수단)이 같은 지출 2회 이상, 6개. 금액은 **늘 같았을 때만** 채우고 이미 적은 금액은 안 덮는다. 메모가 같은 버튼끼리는 다른 점을 옆에 적는다 |
+| `habitRows(m) / topAccountFor(m,cat) / autoAccount()` | 입력 습관(2026-10-05). 새 입력 시트는 **카테고리·결제수단을 미리 고르지 않는다**(어떤 규칙도 절반 안팎만 맞았고 틀린 값은 티 없이 저장된다 — 되살리지 말 것). 계좌만 고른 카테고리의 **단골 계좌를 미리 고른다**(실데이터 일치율 84.5%) — 라벨 옆 `#fAccountHint`로 자동 선택임을 밝힌다(틀린 계좌가 조용히 저장되면 잔액이 틀어진다). ⚠️사용자가 계좌를 직접 고르면(`acctAuto=false`) 이후 덮지 않는다. ⚠️설정에서 지운 계좌는 옵션에 없으면 고르지 않는다(되살리지 않음). ⚠️수정 시트는 저장된 계좌 그대로. `test_input_habit.js`가 고정 |
+| `openPicker(sel,title) / pickOptIdx(i) / afterPick(selId)` | 커스텀 하단 시트 피커 열기·선택(`다른 …` 버튼에서 열린다) / 고른 뒤 처리(계좌 자동 선택 등) — 버튼과 피커가 같은 길을 탄다 |
 | `viewAnalysis() / buildInsights() / bigSpends(rows)` | 분석 탭 렌더 + 스마트 진단·절약팁 + 일회성 이상치(카테고리 중앙값 대비 ≥2.5배·표본≥3). **주기 1/4(`PACE_MIN`) 전엔 비율 진단(쏠림·급증·절약팁·고정비)을 보류**하고 증감 색(빨강·초록)을 뺀다 — 한도 탭 속도 경고와 같은 원칙. 주기 첫날 구독료 한 건이면 '100% 쏠림·264% 급증·고정 100%'가 한꺼번에 떠서 매달 첫 주마다 구독을 줄이라고 했다. 한도 초과·임박은 사실이라 그대로. 반복 지출은 같은 메모가 여러 카테고리에 있을 때만 카테고리를 붙이고 8개까지(`외 N건`). `test_samepoint.js` ④ |
 | `taxCalc(member, now?) / tyDeduct(credit,thirty,salary)` | 연말정산 집계(역년·연환산) / 소득공제액. ⚠️연환산은 **경과 일수**(`x/elapsed*yearDays`) — 옛 `x/m*12`는 현재 월을 다 지난 달로 쳐서 월초마다 ~9% 낮았고 12월엔 연환산을 안 했다. 총급여 추정은 **소득 입금이 있던 달의 평균×12**(급여일 전 과소추정 방지), 누락 경고는 끝난 달 기준(`missingMonths`). `now`를 받아 테스트가 날짜를 고정한다(`test_tax.js`) — **최저사용금액(총급여 25%)은 공제율 낮은 신용부터 소진**되므로 신용<문턱이면 초과분 전체가 30% |
 | `tyAdvice(t) / viewTaxYear() / drawTaxChart()` | 상태별 핵심 조언 분기 / 연말정산 화면 / 월별 스택막대+월 적정페이스 점선 |
@@ -709,6 +716,7 @@ node scripts/audit_ux.js                                # 터치 영역·라벨�
 node scripts/test_ui_flow.js                            # 내역 행·입력 시트를 실제로 눌러본다 (목록·시트를 건드렸다면)
 node scripts/test_date_field.js                         # 날짜 필드 (입력 시트를 건드렸다면)
 node scripts/test_back_nav.js                           # 뒤로가기 = 이전 탭 (탭 전환·레이어·render()를 건드렸다면)
+# 검사들은 포트·프로필이 서로 달라 한꺼번에 돌려도 된다. 단 test_optimistic.js 는 시간을 재므로 브라우저 검사와 겹치면 거짓 FAIL 이 날 수 있다 → 단독으로 다시 돌려 볼 것
 # 브라우저 검사들은 BROWSER=<크로뮴 경로>로 다른 브라우저를 줄 수 있다(클라우드 리눅스: /opt/pw-browsers/chromium-1243/chrome-linux64/chrome)
 node scripts/measure_timeline.js --4g                   # 어디서 시간이 가는지 구간 분해 (성능 얘기는 이걸로)
 ```
@@ -757,8 +765,9 @@ Windows 작업 사본은 CRLF, 리포 blob은 LF라 작업 사본과 비교하�
 ⚠️ 차트 재렌더 시 이전 인스턴스 `destroyCharts()` 필수 (누수 방지) — `render()` 첫 줄에서 항상 호출됨(분석 탭 이탈 시 해제 포함). `viewX()`는 HTML만 반환, 캔버스는 `drawX()`에서.
 
 ### 입력 시트 구분(type) — 지출 / 입금 / 이동
+- 배치(적는 순서): 구분·누가 → 금액 → 자주 쓰는 내역 → 카테고리 → 메모 → 날짜 → 결제수단 → 계좌 → 바닥 버튼. 금액·카테고리·메모는 375×667에서도 스크롤 없이 보여야 한다(`test_ui_flow.js`)
 - 토글 버튼 3개: `tgExp`(지출)·`tgInc`(입금)·`tgTrf`(이동). `setType(t)`가 버튼 색(`tg-e/tg-i/tg-t`)과 행 표시를 토글
-- **'이동'(계좌간 이동)** 선택 시: 카테고리·결제수단·계좌 행(`#rowCategory/#rowMethod/#rowAccount`) 숨김 → 출금/입금계좌 행(`#rowFrom/#rowTo`) 노출. `fFromAccount`·`fToAccount` 셀렉트는 계좌 마스터로 채움
+- **'이동'(계좌간 이동)** 선택 시: 카테고리·결제수단·계좌 행(`#rowCategory/#rowMethod/#rowAccount`) 숨김 → 출금/입금계좌 행(`#rowFromAccount/#rowToAccount`) 노출. `fFromAccount`·`fToAccount` 셀렉트는 계좌 마스터로 채움
 - 저장 시 `saveTransfer()`가 거래 2건 insert: 출금계좌 `지출` + 입금계좌 `입금`, 둘 다 `category=TRANSFER_CAT('계좌간 이동')`. 계좌 탭 잔액은 정확히 반영(출금 −, 입금 +)
 - **소비/수입 통계에서 제외**: `isTransfer(r)`(=`r.category===TRANSFER_CAT`) 헬퍼로 `expOf/incOf`·`aggCat`·분석 집계·한도 spent에서 이동을 빼서 총지출·총수입·분류·분석이 부풀지 않음. **계좌 탭(`viewAccount`)은 이원화**: 잔액(`bal`·계좌별)은 이동 포함(계좌간 돈 흐름에 필요), 상단 총수입·총지출 카드는 이동 제외 표시('계좌간 이동 제외' 캡션). 새 집계 추가 시 `!isTransfer(r)` 적용 여부 판단
 - 내역(list) 리스트엔 이동 2건이 그대로 보임 + `🔄` 아이콘과 `.chip.trf`(파란 '출금·이동'/'입금·이동' 배지)로 한 쌍임을 표시. 날짜별 소계 `de=expOf()`도 이동 제외라, 이동이 낀 날은 보이는 지출행이 소계에 안 잡힐 수 있음(의도된 동작)
@@ -768,9 +777,8 @@ Windows 작업 사본은 CRLF, 리포 blob은 LF라 작업 사본과 비교하�
 
 ### 모바일 대응 주의사항
 - `<input list="datalist">` 사용 금지 → iOS Safari 미지원
-- **입력 시트의 저장 버튼은 시트 바닥에 붙는다**(`.submit` sticky, 2026-10-25). 옛 배치는 375×667 폰에서 버튼이 808~854px(화면 밖)에
-  있어 카테고리를 고른 뒤 스크롤해야 눌렀다(실측). 둘레의 `box-shadow:0 0 0 12px var(--bg)`는 그림자가 아니라 **가림막**이다
-  — 지우면 버튼 뒤로 지나가는 입력칸이 틈새로 비친다. ⚠️ iOS에서 키보드가 떠 있을 땐 레이아웃 뷰포트가 안 줄어 여전히 키보드 뒤다(그때는 이전과 같다)
+- **입력 시트의 버튼은 화면 바닥에 붙는다**(`.s-foot` sticky). 키보드가 뜨면 `syncKb()`가 시트를 그만큼 줄여 그 위에 남는다
+- **토스트는 시트보다 위**(z-index 70), 시트가 열려 있으면 화면 위쪽에 뜬다. ⚠️ 2026-12-23까지 z-index 40이라 시트(50) 뒤에 가려 '필수' 안내가 아예 안 보였다
 - 금액 칸은 22px·굵게 + 칸 안 '원' 단위(`.amt-u`, `pointer-events:none`) — 시트에서 가장 중요한 값이라 크기로 위계를 준다(색은 안 늘린다)
 - ⚠️ **입력칸 글자는 16px 이상**(2026-10-05). iOS 사파리는 그보다 작은 칸에 포커스하면 화면을 확대하고 되돌리지 않는다 —
   금액·메모·검색·한도 칸이 전부 14~15px였다. 새 입력칸을 만들면 `1rem` 이상으로. 좁은 행의 매핑 셀렉트(`.tym-sel`)만
@@ -778,14 +786,14 @@ Windows 작업 사본은 CRLF, 리포 blob은 LF라 작업 사본과 비교하�
 - 새 입력 시트는 금액 칸에 **자동 포커스**(`openSheet` 끝). 탭 핸들러 안에서 동기로 불러야 iOS가 키보드를 띄운다 — `setTimeout`으로 미루지 말 것
 - **날짜 필드는 네이티브 `<input type=date>`를 투명하게 덮고 표시만 직접 그린다**(2026-08-24).
   브라우저가 그리는 `yyyy. mm. dd.`(한국 로케일)는 **CSS·`lang` 속성으로 못 바꾼다** — 3종을 실측해 확인했다.
-  탭은 여전히 네이티브가 받으므로 폰의 날짜 휠/캘린더는 그대로 뜬다. 표시는 `2026년 8월 24일 (월)`.
+  탭은 여전히 네이티브가 받으므로 폰의 날짜 휠/캘린더는 그대로 뜬다. 표시는 `8월 24일 (월) 오늘`(올해가 아니면 연도까지), 양옆 ‹ ›로 하루씩.
   - ⚠️ `.date-native`에 `pointer-events:none`을 붙이지 말 것 — 폰에서 날짜를 아예 못 고르게 된다
   - ⚠️ `.date-disp`의 `pointer-events:none`도 지우지 말 것 — 지금은 DOM 순서 덕에 없어도 동작하지만,
     이게 있어야 순서가 바뀌어도 안전하다(둘 다 실측으로 갈랐다)
   - ⚠️ `$("fDate").value`를 코드로 바꾸는 곳(`openSheet`·`editEntry`)에서 **`syncDateDisp()`를 함께 부를 것**.
     빠뜨리면 값은 들어 있는데 칸이 비어 보인다 — `test_date_field.js`가 이 경우로 FAIL 한다
   - `input.value`는 여전히 `YYYY-MM-DD`라 저장·수정·시트 백업 로직은 영향 없다
-- 카테고리·결제수단·계좌는 **커스텀 하단 시트 피커**: 값은 숨김 `<select>`에 저장, 표시는 `*Disp` span, 열기는 `openPicker(selId,title)`
+- 카테고리·결제수단·계좌는 **버튼 묶음**(넘치면 하단 시트 피커): 값은 숨김 `<select>`에 저장, 표시는 `updateSelBtn(selId)`
 - 피커 클래스 `.picker-ov`/`.picker-sht`는 입력 피커(`#pickerOv`)와 기기 사용자 모달(`#duOv`) **공용** — CSS 수정 시 둘 다 영향
 - 피커 시트(`.picker-sht`)는 높이를 `dvh`로(vh 금지 — 모바일 툴바에 하단 잘림) + `padding-bottom:env(safe-area-inset-bottom)` 필수. 열릴 때 배경 `#overlay` 스크롤 잠금(`overflow:hidden`)
 - `position: fixed` 오버레이는 `overflow-y: auto` 필수

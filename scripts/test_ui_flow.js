@@ -6,8 +6,11 @@
 //   ① 내역 행을 누르면 수정 시트가 열리는가(행 전체 = 수정)
 //   ② 삭제 글자 위·아래(넓힌 터치 영역)를 눌러도 삭제가 받고, 수정 시트는 안 열리는가(전파 차단)
 //   ③ role=button 카드에 Enter → 동작하는가
-//   ④ 375×667 폰에서 저장 버튼이 스크롤 없이 화면 안에 있고 눌리는가(sticky) — 옛 배치는 808~854px(화면 밖)
+//   ④ 375×667·390×844 에서 금액·카테고리·메모·저장 버튼이 스크롤 없이 다 보이는가
 //   ⑤ 금액 칸 22px · '원'이 입력 영역과 안 겹치는가
+//   ⑥ 이어 적기: 카테고리 → 메모 → 저장하고 계속, 세 번 누르면 한 건이 끝나는가(결제수단·날짜 유지)
+//   ⑦ 필수 안내가 시트 '위에' 보이는가 — 2026-12-23까지 토스트가 시트 뒤에 가려 아무 일도 없는 것처럼 보였다
+//   ⑧ 폰 키보드가 떠 있어도 저장 버튼과 적던 칸이 키보드 위에 있는가(visualViewport 흉내)
 // ⚠️ 실서비스 DB 를 건드리지 않는다(lib_mock.js). 삭제는 스텁으로 덮고 confirm 은 '취소'를 돌려준다.
 const http = require("http"), os = require("os"), path = require("path"), fs = require("fs");
 const { spawn } = require("child_process");
@@ -64,16 +67,79 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(400);
   ok("분류 카드에 Enter → 내역으로 드릴다운", (await ev("tab")) === "list" && (await ev("searchQ")).length > 0);
 
-  // ④ 작은 폰(375×667)에서 저장 버튼이 스크롤 없이 보인다
-  await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 667, deviceScaleFactor: 2, mobile: true });
-  await ev("openSheet(); document.activeElement.blur(); 1"); await sleep(400);
-  const t4 = JSON.parse(await ev("(function(){var b=document.getElementById('saveBtn').getBoundingClientRect(); var e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2); return JSON.stringify({top:Math.round(b.top),bottom:Math.round(b.bottom),vh:innerHeight,hit:e&&e.id})})()"));
-  ok("667px 폰에서 저장 버튼이 화면 안에 있고 눌린다", t4.bottom <= t4.vh && t4.hit === "saveBtn", JSON.stringify(t4));
-  const t5 = JSON.parse(await ev("(function(){var o=document.getElementById('overlay'); o.scrollTop=o.scrollHeight; var b=document.getElementById('saveBtn').getBoundingClientRect(), m=document.getElementById('fMemo').getBoundingClientRect(); return JSON.stringify({gap:Math.round(b.top-m.bottom)})})()"));
-  ok("끝까지 내리면 원래 자리(메모 아래)로 돌아온다", t5.gap > 0, JSON.stringify(t5));
+  // ④ 스크롤 없이 금액·카테고리·메모가 제목줄과 바닥 버튼 사이에 다 보이고, 저장 버튼이 눌린다
+  const box = "(function(){var q=function(s){var r=document.querySelector(s).getBoundingClientRect();return {t:Math.round(r.top),b:Math.round(r.bottom)}};" +
+    "var b=document.getElementById('saveBtn').getBoundingClientRect(), e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);" +
+    "return JSON.stringify({head:q('.s-top'),foot:q('.s-foot'),amount:q('#fAmount'),cat:q('#fCategoryChips'),memo:q('#fMemo'),acct:q('#fAccountChips'),vh:innerHeight,hit:e&&e.id})})()";
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: true });
+    await ev("closeSheet(); openSheet(); document.activeElement.blur(); 1"); await sleep(400);
+    const t = JSON.parse(await ev(box));
+    ok(`${w}×${h}: 금액·카테고리·메모가 스크롤 없이 보인다`, t.amount.t >= t.head.b && t.memo.b <= t.foot.t && t.cat.b < t.memo.t, JSON.stringify(t));
+    ok(`${w}×${h}: 저장 버튼이 화면 안에 있고 눌린다`, t.foot.b <= t.vh && t.hit === "saveBtn", JSON.stringify(t));
+    await ev("(function(){var o=document.getElementById('overlay'); o.scrollTop=o.scrollHeight})()");
+    const u = JSON.parse(await ev(box));
+    ok(`${w}×${h}: 끝까지 내리면 마지막 칸(계좌)이 버튼에 안 가린다`, u.acct.b <= u.foot.t, JSON.stringify(u));
+  }
   // 금액 칸 '원' 단위가 입력과 겹치지 않는다
   const t6 = JSON.parse(await ev("(function(){var i=document.getElementById('fAmount'); i.value='1,234,567,890'; var u=document.querySelector('.amt-u').getBoundingClientRect(), r=i.getBoundingClientRect(); var cs=getComputedStyle(i); return JSON.stringify({fs:cs.fontSize, padR:cs.paddingRight, uLeft:Math.round(u.left), contentRight:Math.round(r.right-parseFloat(cs.paddingRight))})})()"));
   ok("금액 글자 22px · '원'이 입력 영역 밖(오른쪽 여백)에 있다", t6.fs === "22px" && t6.uLeft >= t6.contentRight, JSON.stringify(t6));
+
+
+  // ⑥ 이어 적기 — 실제로 눌러서. 저장은 메모리에만 남는 가짜 insert 로 바꾼다
+  await ev(`(()=>{const f=sb.from.bind(sb);let n=0;window.__ins=[];
+    sb.from=t=>{const b=f(t);b.insert=p=>{const r={...p,id:"new"+(++n)};__ins.push(r);
+      return {select:()=>({single:()=>new Promise(s=>setTimeout(()=>s({data:r,error:null}),80))})}};return b};
+    window.backupToSheet=()=>{}; window.syncInBackground=async()=>{}; closeSheet(); openSheet(); return 1})()`);
+  await sleep(300);
+  const at = async sel => {
+    await ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}),r=e.getBoundingClientRect(),f=document.querySelector(".s-foot").getBoundingClientRect();
+      if(!e.closest(".s-foot")&&(r.bottom>f.top||r.top<70))e.scrollIntoView({block:"center"})})()`);
+    return JSON.parse(await ev(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2])})()`));
+  };
+  let taps = 0; const press = async sel => { taps++; await tap(...await at(sel)); await sleep(60); };
+  const type = text => send("Input.insertText", { text });
+  await press('.dnav-b[aria-label="하루 전"]');                 // 지난 날짜
+  await press("#fMethodChips .opt:nth-child(2)");              // 첫 건에서만 결제수단을 고른다
+  await ev("$('overlay').scrollTop=0; $('fAmount').focus(); 1");
+  await type("12000"); await press("#fCategoryChips .opt:nth-child(1)"); await press("#fMemo"); await type("첫 건");
+  const headH = await ev("document.querySelector('.s-top').offsetHeight");
+  await press("#moreBtn"); await sleep(250);
+  ok("저장 건수가 떠도 제목줄 높이가 그대로(아래 버튼이 안 밀린다)", (await ev("document.querySelector('.s-top').offsetHeight")) === headH);
+  ok("저장 뒤 금액 칸에 커서가 있다", (await ev("document.activeElement.id")) === "fAmount");
+  const seq0 = await ev("_renderSeq");
+  taps = 0;
+  await type("4500"); await press("#fCategoryChips .opt:nth-child(3)"); await press("#fMemo"); await type("둘째 건"); await press("#moreBtn"); await sleep(250);
+  const s6 = JSON.parse(await ev("JSON.stringify({ins:__ins, open:document.getElementById('overlay').classList.contains('open'), done:document.getElementById('sheetDone').textContent, y:(()=>{const d=new Date();d.setDate(d.getDate()-1);return ymd(d)})()})"));
+  // 적는 동안 뒤 화면을 다시 그리면(스크롤 복원 포함) 폰에서 키보드·화면이 흔들린다 → 닫을 때 한 번만
+  const seq1 = await ev("_renderSeq");
+  ok("시트가 열려 있는 동안 뒤 화면을 다시 그리지 않는다", seq1 === seq0, `${seq1 - seq0}번 그렸다`);
+  const [a1, b1] = s6.ins;
+  ok("이어 적을 때 세 번 누르면 한 건이 끝난다", taps === 3 && s6.ins.length === 2 && b1.amount === 4500 && b1.memo === "둘째 건" && s6.open, JSON.stringify(s6));
+  ok("날짜·결제수단이 이어지고 카테고리는 새로 고른 것", !!b1 && a1.date === s6.y && b1.date === s6.y && !!b1.method && b1.method === a1.method && b1.category !== a1.category);
+  ok("2건 저장, 합계가 보인다", /^2건 저장, 합계 16,500원/.test(s6.done), s6.done);
+
+  await ev("closeSheet(); 1");
+  ok("시트를 닫으면 그때 한 번 그린다", (await ev("_renderSeq")) === seq1 + 1 && (await ev("ROWS.filter(r=>/^new/.test(r.id)).length")) === 2);
+
+  // ⑦ 안내가 시트 위에 보인다
+  const seen = "(()=>{const t=document.getElementById('toast');t.style.pointerEvents='auto';const r=t.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);t.style.pointerEvents='';return JSON.stringify({text:t.textContent,on:t.classList.contains('show'),hit:e&&e.id})})()";
+  await ev("closeSheet(); openSheet(); document.activeElement.blur(); saveEntry(); 1"); await sleep(400);
+  const s7 = JSON.parse(await ev(seen));
+  ok("금액이 비면 안내가 시트 위에 보인다", s7.on && s7.hit === "toast" && /금액/.test(s7.text), JSON.stringify(s7));
+  await ev("$('fAmount').value='1,000'; pickChip('fCategory',0); saveEntry(); 1"); await sleep(400);
+  const s7b = JSON.parse(await ev("(()=>{const r=document.getElementById('fMethodChips').getBoundingClientRect(),f=document.querySelector('.s-foot').getBoundingClientRect(),h=document.querySelector('.s-top').getBoundingClientRect();return JSON.stringify({top:r.top,bottom:r.bottom,foot:f.top,head:h.bottom,miss:document.getElementById('rowMethod').classList.contains('miss')})})()"));
+  ok("결제수단이 비면 그 칸이 보이는 자리로 간다", s7b.miss && s7b.top >= s7b.head && s7b.bottom <= s7b.foot, JSON.stringify(s7b));
+
+  // ⑧ 키보드 — 헤드리스엔 키보드가 없어 visualViewport 를 줄여 흉내낸다
+  await ev("closeSheet(); openSheet(); 1"); await sleep(200);
+  await ev("Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>innerHeight-260}); $('fMemo').focus(); visualViewport.dispatchEvent(new Event('resize')); 1"); await sleep(250);
+  const s8 = JSON.parse(await ev(box));
+  ok("키보드가 떠도 저장 버튼이 그 위에 있다", s8.foot.b <= s8.vh - 260 && s8.hit === "saveBtn", JSON.stringify(s8));
+  ok("키보드가 떠도 적던 메모 칸이 보인다", s8.memo.b <= s8.foot.t && s8.memo.t >= s8.head.b, JSON.stringify(s8));
+  await ev("delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); 1"); await sleep(150);
+  const s8b = JSON.parse(await ev(box));
+  ok("키보드가 내려가면 제자리로", Math.abs(s8b.foot.b - s8b.vh) <= 1, JSON.stringify(s8b));
 
   ws.close(); edge.kill();
   console.log(bad ? `\n${bad} FAILED` : "\nALL PASS");

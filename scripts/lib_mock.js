@@ -113,4 +113,23 @@ const MOCK = `
 })();
 `;
 
-module.exports = { MOCK };
+// 브라우저 없는 단위테스트용 가짜 <select> — innerHTML 의 <option> 을 파싱하고 value/selectedIndex 를 맞춘다.
+// 진짜 select 처럼 없는 값을 넣으면 selectedIndex 가 -1 이 된다('아직 안 고름'이 이걸로 표현된다)
+function selectEl() {
+  const s = { style: {}, classList: { add(){}, remove(){}, toggle(){}, contains: () => false }, options: [], _i: -1,
+              addEventListener(){}, focus(){} };
+  Object.defineProperty(s, "innerHTML", { set(h) {
+    s.options = [...h.matchAll(/<option value="([^"]*)">([^<]*)<\/option>/g)].map(m => ({ value: m[1], text: m[2] }));
+    s._i = s.options.length ? 0 : -1;
+  }, get: () => "" });
+  Object.defineProperty(s, "value", {
+    get: () => (s.options[s._i] || { value: "" }).value,
+    set(v) { s._i = s.options.findIndex(o => o.value === v); },
+  });
+  Object.defineProperty(s, "selectedIndex", { get: () => s._i, set(i) { s._i = i; } });
+  s.add = o => s.options.push({ value: o.value, text: o.text });
+  return s;
+}
+const SELECT_IDS = ["fCategory", "fMethod", "fAccount", "fFromAccount", "fToAccount"];
+
+module.exports = { MOCK, selectEl, SELECT_IDS };

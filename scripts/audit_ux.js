@@ -35,7 +35,7 @@ const SHOTS = [
   ["list", "내역"], ["cat", "분류"], ["limit", "한도"],
   ["analysis", "지출분석"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
   ["acct", "계좌"], ["master", "설정"],
-  ["list:sheet", "입력 시트"], ["list:picker", "피커"],
+  ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:trf", "이동 입력"], ["list:picker", "피커"],
 ];
 
 const get = p => new Promise((res, rej) => {
@@ -136,8 +136,8 @@ const PROBE = function () {
   [].slice.call((root === document ? document.body : root).querySelectorAll("div, p, section")).forEach(function (el) {
     var p = el.previousElementSibling; if (!p || !el.textContent.trim()) return;
     var cs = getComputedStyle(el), ps = getComputedStyle(p);
-    // sticky 헤더(입력 시트 상단)는 스크롤된 본문 위에 떠 있는 게 정상이다
-    if (/absolute|fixed/.test(cs.position) || /absolute|fixed|sticky/.test(ps.position)) return;
+    // sticky 헤더·바닥 버튼(입력 시트)은 스크롤된 본문 위에 떠 있는 게 정상이다
+    if (/absolute|fixed|sticky/.test(cs.position) || /absolute|fixed|sticky/.test(ps.position)) return;
     if (cs.display.indexOf("inline") === 0 || ps.display === "none" || cs.display === "none") return;
     if (cs.float !== "none" || ps.float !== "none") return;
     var a = vis(el), b = vis(p); if (!a || !b) return;
@@ -180,7 +180,7 @@ const PROBE = function () {
     await sleep(2400);
     await send("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
     const [tab, seg] = tabKey.split(":");
-    const open = seg === "sheet" ? "openSheet();" : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
+    const open = seg === "sheet" ? "openSheet();" : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);" : seg === "trf" ? "openSheet(); setType('이동');" : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
                : seg ? `setAnView(${JSON.stringify(seg)});` : "";
     await send("Runtime.evaluate", { expression: `(function(){try{closeDeviceUser&&closeDeviceUser();}catch(e){} goTab(${JSON.stringify(tab)}); ${open}})()` });
     await sleep(tab === "analysis" ? 2600 : 700);

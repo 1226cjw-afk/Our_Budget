@@ -9,9 +9,12 @@
 //   ① 로컬에 넣은 순서가 DB 정렬과 다르면 동기화가 끝날 때 같은 날 행들이 자리를 바꿔 튄다
 //   ② 동기화가 연달아 돌 때 먼저 출발한 쪽 응답이 늦게 오면 방금 저장한 행이 사라진다
 //   ③ 결과가 같은데도 다시 그리면 진입 애니메이션이 한 번 더 돌아 깜빡인다
+// 그리고 '저장하고 계속'(2026-12-23): 두 번 눌러 두 건이 되거나, 실패했는데 적던 내용이 사라지거나,
+// 닫고 새로 연 시트를 옛 응답이 건드리는 것.
 // ⚠️ 실 DB를 건드리지 않는다 — 가짜 sb만 쓴다(테스트 DB 없음, 가족 실데이터다).
 const fs = require("fs");
 const path = require("path");
+const { selectEl, SELECT_IDS } = require("./lib_mock.js");
 
 const SRC = process.argv[2] || path.join(__dirname, "..", "public", "index.html");
 const html = fs.readFileSync(SRC, "utf8");
@@ -72,6 +75,7 @@ function fakeSb(db, delay) {
       if (st.range) out = out.slice(st.range[0], st.range[1] + 1);
       return { data: clone(out), error: null, count: st.count ? total : null };
     }
+    if (st.op === "insert" && db.__fail) return { data: null, error: { message: "연결 실패" } };
     if (st.op === "insert") {
       const made = [].concat(st.payload).map(p => norm({ ...p, id: uuid(), created_at: "2026-10-05T00:00:00+00:00" }));
       rows.push(...made);
@@ -108,6 +112,7 @@ function makeEnv() {
   let mainHtml = "";
   Object.defineProperty(main, "innerHTML", { get: () => mainHtml, set: v => { mainHtml = v; mainSets++; } });
   els.set("main", main);
+  SELECT_IDS.forEach(id => els.set(id, selectEl()));
   const doc = {
     createElement: () => el(), head: { appendChild(){} }, body: el(), documentElement: el(),
     getElementById: id => { if (!els.has(id)) els.set(id, el()); return els.get(id); },
@@ -129,7 +134,7 @@ function makeEnv() {
     IntersectionObserver: win.IntersectionObserver,
     getComputedStyle: () => ({ getPropertyValue: () => "" }),
     confirm: () => true, alert(){}, innerHeight: 800,
-    __T: {},
+    __T: {}, Option: function(t, v){ this.text = t; this.value = v; },
   };
 }
 function boot(db, delay) {
@@ -204,9 +209,9 @@ const dbRowsSorted = db => db.transactions.slice().sort(dbOrder).map(r => r.id);
     const db = seed();
     const A = boot(db, () => RTT);
     await A.ev("loadAll()");
-    A.ev("memberVal='정우'; typeVal='지출'; editId=null");
+    A.ev("openSheet()");
     A.$("fDate").value = db.today; A.$("fAmount").value = "12,345";
-    A.$("fCategory").value = "식비"; A.$("fMethod").value = ""; A.$("fAccount").value = "국민";
+    A.ev("ensureOpt('fCategory','식비'); ensureOpt('fMethod',''); ensureOpt('fAccount','국민')");
     A.$("fMemo").value = "새 행";
     const n0 = txRows(A).length, calls0 = A.calls.length;
     const t0 = Date.now();
@@ -262,16 +267,15 @@ const dbRowsSorted = db => db.transactions.slice().sort(dbOrder).map(r => r.id);
     const A = boot(db, () => 5);
     await A.ev("loadAll()");
     const target = db.transactions.find(r => r.type === "지출");
-    A.ev(`editId='${target.id}'; memberVal='${target.member}'; typeVal='지출'`);
-    A.$("fDate").value = target.date; A.$("fAmount").value = "99,000";
-    A.$("fCategory").value = target.category; A.$("fAccount").value = target.account; A.$("fMemo").value = "고침";
+    A.ev(`editEntry('${target.id}')`);
+    A.$("fAmount").value = "99,000"; A.$("fMemo").value = "고침";
     const n0 = txRows(A).length;
     await A.ev("saveEntry()");
     const e = txRows(A).find(r => r.id === target.id);
     ok("수정이 즉시 반영된다(건수 그대로)", txRows(A).length === n0 && e && e.amount === 99000 && e.memo === "고침");
 
-    A.ev("editId=null; typeVal='이동'; memberVal='정우'");
-    A.$("fAmount").value = "50,000"; A.$("fFromAccount").value = "국민"; A.$("fToAccount").value = "신한"; A.$("fMemo").value = "";
+    A.ev("openSheet(); setType('이동'); ensureOpt('fFromAccount','국민'); ensureOpt('fToAccount','신한')");
+    A.$("fAmount").value = "50,000";
     await A.ev("saveEntry()");
     const legs = txRows(A).filter(r => r.category === "계좌간 이동");
     ok("이동 2건이 즉시 반영된다", legs.length === 2 && legs.some(r => r.type === "입금") && legs.some(r => r.type === "지출"));
@@ -351,6 +355,135 @@ const dbRowsSorted = db => db.transactions.slice().sort(dbOrder).map(r => r.id);
     ok("결제 시작일 저장이 스냅샷까지 갱신한다", cfgOf().some(r => r.key === "billing_start_정우" && r.value === "10"),
        "다음 접속 캐시 화면이 옛 주기로 그려진다");
     ok("앱 설정 저장이 스냅샷까지 갱신한다", cfgOf().some(r => r.key === "warn_threshold" && r.value === "90"));
+  }
+
+  // ── 9. 저장하고 계속 — 시트를 닫지 않고 이어 적는다 ──
+  const picked = (A, id) => A.$(id).selectedIndex < 0 ? null : A.$(id).value;
+  const fill = (A, amount, memo, cat = "식비") => {
+    A.$("fAmount").value = amount; A.$("fMemo").value = memo; A.ev(`ensureOpt('fCategory','${cat}')`);
+  };
+  const inserts = A => A.calls.filter(c => c.table === "transactions" && c.op === "insert").length;
+  {
+    const db = seed();
+    const A = boot(db, () => RTT);
+    await A.ev("loadAll()");
+    const n0 = txRows(A).length;
+    A.ev("openSheet(); stepDate(-3)");
+    const day = A.$("fDate").value;
+    A.ev("ensureOpt('fMethod','신용'); ensureOpt('fAccount','신한'); acctAuto=false");
+    fill(A, "10,000", "첫째");
+    const p = A.ev("saveEntry(true)");
+    ok("누른 즉시 금액·메모·카테고리가 비워진다(응답을 안 기다린다)",
+       A.$("fAmount").value === "" && A.$("fMemo").value === "" && picked(A, "fCategory") === null,
+       "iOS는 누른 순간이 아니면 키보드를 안 띄운다");
+    fill(A, "99", "겹침");
+    await A.ev("saveEntry(true)");
+    ok("응답이 오기 전에 또 눌러도 저장은 한 번", inserts(A) === 1, inserts(A) + "번 저장됐다");
+    await p;
+    ok("시트가 열린 채로 저장된다", txRows(A).length === n0 + 1 && A.ev("sheetSaved.length") === 1);
+    ok("기다리는 동안 적은 다음 건이 지워지지 않는다", A.$("fAmount").value === "99" && A.$("fMemo").value === "겹침");
+    ok("날짜·결제수단·직접 고른 계좌가 유지된다",
+       A.$("fDate").value === day && picked(A, "fMethod") === "신용" && picked(A, "fAccount") === "신한");
+    fill(A, "20,000", "둘째", "교통");
+    await A.ev("saveEntry(true)");
+    const mine = txRows(A).filter(r => r.memo === "첫째" || r.memo === "둘째");
+    ok("두 건이 그 날짜로 이어 저장된다", mine.length === 2 && mine.every(r => r.date === day && r.method === "신용"));
+    ok("몇 건 저장했는지, 합계가 얼마인지 보인다", /2건 저장, 합계 30,000원/.test(A.$("sheetDone").textContent), A.$("sheetDone").textContent);
+    A.ev("closeSheet(); openSheet()");
+    ok("시트를 닫으면 건수가 지워진다", A.ev("sheetSaved.length") === 0 && A.$("sheetDone").textContent === "");
+    await sleep(RTT * 4);
+    ok("동기화 뒤 DB와 일치", JSON.stringify(txRows(A).map(r => r.id)) === JSON.stringify(dbRowsSorted(db)));
+  }
+  {
+    // 실패하면 적던 내용이 돌아온다
+    const db = seed();
+    const A = boot(db, () => 5);
+    await A.ev("loadAll()");
+    const n0 = txRows(A).length;
+    A.ev("openSheet(); ensureOpt('fMethod','신용'); ensureOpt('fAccount','신한'); acctAuto=false");
+    fill(A, "10,000", "실패할 것");
+    db.__fail = true;
+    await A.ev("saveEntry(true)");
+    ok("저장이 실패하면 적은 내용이 그대로 돌아온다",
+       A.$("fAmount").value === "10,000" && A.$("fMemo").value === "실패할 것" && picked(A, "fCategory") === "식비" &&
+       picked(A, "fMethod") === "신용" && picked(A, "fAccount") === "신한");
+    ok("실패한 건은 저장 건수에 안 들어간다", A.ev("sheetSaved.length") === 0 && txRows(A).length === n0);
+    ok("실패를 알린다", /연결 실패/.test(A.$("toast").textContent), A.$("toast").textContent);
+    db.__fail = false;
+    await A.ev("saveEntry(true)");
+    ok("다시 누르면 저장된다", txRows(A).length === n0 + 1);
+  }
+  {
+    // 응답 전에 닫고 새로 열었다 — 실패해도, 성공해도 새 시트를 건드리지 않는다
+    for (const fail of [false, true]) for (const more of [true, false]) {
+      const db = seed(); db.__fail = fail;
+      const A = boot(db, () => 30);
+      await A.ev("loadAll()");
+      A.ev("openSheet(); ensureOpt('fMethod',''); ensureOpt('fAccount','국민')");
+      fill(A, "10,000", "옛 시트");
+      const p = A.ev(`saveEntry(${more})`);
+      A.ev("closeSheet(); openSheet()");
+      fill(A, "777", "새 시트", "교통");
+      await p;
+      ok(`닫고 새로 연 시트는 그대로다 (${more ? "저장하고 계속" : "저장"}, ${fail ? "실패" : "성공"})`,
+         A.$("fAmount").value === "777" && A.$("fMemo").value === "새 시트" && A.ev("sheetSaved.length") === 0 && A.$("saveBtn").disabled === false);
+    }
+  }
+  {
+    // 이동도 이어서
+    const db = seed();
+    const A = boot(db, () => 5);
+    await A.ev("loadAll()");
+    A.ev("openSheet(); setType('이동'); ensureOpt('fFromAccount','국민'); ensureOpt('fToAccount','신한')");
+    A.$("fAmount").value = "50,000";
+    await A.ev("saveEntry(true)");
+    ok("이동도 이어 저장되고 1건으로 센다", A.ev("sheetSaved.length") === 1 && A.ev("typeVal") === "이동" &&
+       txRows(A).filter(r => r.category === "계좌간 이동").length === 2);
+    ok("이동을 이어 적을 때 계좌 둘이 유지된다", picked(A, "fFromAccount") === "국민" && picked(A, "fToAccount") === "신한" && A.$("fAmount").value === "");
+  }
+
+  // ── 10. 필수값 — 지출인데 결제수단을 안 골랐으면 막는다 ──
+  {
+    const db = seed();
+    db.master_data.push({ member: "정우", type: "method", value: "신용" });
+    const A = boot(db, () => 5);
+    await A.ev("loadAll()");
+    A.ev("openSheet(); ensureOpt('fAccount','국민')");
+    fill(A, "10,000", "결제수단 없음");
+    await A.ev("saveEntry()");
+    ok("지출인데 결제수단을 안 골랐으면 저장하지 않고 알린다", inserts(A) === 0 && /결제수단/.test(A.$("toast").textContent), A.$("toast").textContent);
+    A.ev("setType('입금')");
+    await A.ev("saveEntry()");
+    ok("입금은 결제수단 없이도 저장된다", inserts(A) === 1);
+    A.ev("openSheet(); ensureOpt('fMethod',''); ensureOpt('fAccount','국민')");
+    A.$("fAmount").value = "10,000";
+    await A.ev("saveEntry(true)");
+    ok("카테고리를 안 골랐으면 저장하지 않고 알린다", inserts(A) === 1 && /카테고리/.test(A.$("toast").textContent), A.$("toast").textContent);
+    ok("막혔을 땐 적은 금액이 지워지지 않는다", A.$("fAmount").value === "10,000");
+  }
+
+  // ── 11. 수정 시트의 삭제·복사 ──
+  {
+    const db = seed();
+    const A = boot(db, () => 5);
+    await A.ev("loadAll()");
+    const n0 = txRows(A).length;
+    const target = db.transactions.find(r => r.type === "지출" && r.date !== db.today), before = JSON.stringify(target);
+    A.ev(`editEntry('${target.id}'); copyEntry()`);
+    ok("복사하면 값은 그대로, 날짜만 오늘",
+       A.$("fDate").value === db.today && A.ev("editId") === null && picked(A, "fCategory") === target.category &&
+       picked(A, "fAccount") === target.account && A.$("fMemo").value === target.memo);
+    await A.ev("saveEntry()");
+    ok("복사해서 저장하면 한 건 늘고 원래 행은 그대로", txRows(A).length === n0 + 1 &&
+       JSON.stringify(db.transactions.find(r => r.id === target.id)) === before, "원래 내역을 덮어썼다");
+
+    A.ev(`confirm = () => false; editEntry('${target.id}')`);
+    let seq = A.ev("_sheetSeq");
+    await A.ev("delFromSheet()");
+    ok("삭제를 취소하면 시트가 열린 채 그대로", A.ev("_sheetSeq") === seq && A.ev("editId") === target.id && txRows(A).length === n0 + 1);
+    A.ev("confirm = () => true");
+    await A.ev("delFromSheet()");
+    ok("삭제하면 행이 빠지고 시트가 닫힌다", A.ev("_sheetSeq") === seq + 1 && !txRows(A).some(r => r.id === target.id));
   }
 
   console.log(fails ? `\n${fails}건 FAIL` : "\nALL PASS");

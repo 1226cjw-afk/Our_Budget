@@ -37,7 +37,7 @@ const SHOTS = [
   ["list", "내역"], ["cat", "분류"], ["limit", "한도"],
   ["analysis", "지출분석"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
   ["acct", "계좌"], ["master", "설정"],
-  ["list:sheet", "입력 시트"], ["list:picker", "피커"],
+  ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:picker", "피커"],
 ];
 
 const { MOCK } = require(require("path").join(__dirname, "lib_mock.js"));
@@ -114,6 +114,7 @@ const EXPECT = {
       const [tab, seg] = tabKey.split(":");
       // 오버레이(입력 시트·피커)는 탭이 아니라 상태다. ⚠️ 저장 함수는 절대 호출하지 않는다.
       const open = seg === "sheet" ? "openSheet();"
+                 : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);"
                  : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
                  : seg ? `setAnView(${JSON.stringify(seg)});` : "";
       await send("Runtime.evaluate", {
