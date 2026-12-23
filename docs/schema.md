@@ -3,7 +3,7 @@
 > `CLAUDE.md` 에서 분리해 온 **참조 문서**다 (2026-08-24 분리).
 > 어기면 조용히 깨지는 **규칙 요약은 `CLAUDE.md` 의 `## DB 스키마` 절**에 남아 있다. 여기엔 전체 정의와 그 근거가 있다.
 > 스키마 실물은 `mcp__supabase__list_tables` 로 언제든 실측할 수 있다 — 문서와 어긋나면 **DB가 정답**이다.
-> ⚠️ 이 Supabase 프로젝트는 휴양림 앱과 공유한다. 아래는 **가계부 6개 테이블**만 다룬다.
+> 휴양림 앱과 공유하던 표는 2026-12-23에 지웠다. 지금 `public` 스키마엔 가계부 표만 있다.
 
 ---
 
@@ -82,6 +82,36 @@ check ( (type='method'   and kind in ('credit','check','cash','none'))
 > ⚠️ 일괄 분류(`applyTaxSuggest`)는 **올해 활동(금액>0)이 있는 항목만** 저장한다. 활동 없는 카테고리까지 `none`으로 저장하면 그게 '매핑됨'이 되어 소득 목록에 도로 나타난다.
 > ⚠️ 테이블이 없어도 앱은 정상 동작한다(`loadAll`이 error를 무시하고 `MTMAP/CTMAP={}`). 다만 `TAX_READY=false`가 되어 연말정산 화면은 계산 대신 **설치 안내(DDL + 복사 버튼)** 를 띄운다 — 예전엔 조용히 전 항목 0원으로 보여 버그로 오인됐다.
 
+## fixed_expenses
+고정 지출(월세·보험·구독). 2026-12-24 생성(마이그레이션 `create_fixed_expenses`).
+```sql
+create table public.fixed_expenses (
+  id          uuid default gen_random_uuid() primary key,
+  member      text not null references public.members(name) on delete cascade,
+  name        text not null,
+  category    text not null,
+  amount      numeric not null check (amount >= 0),
+  due_day     int not null check (due_day between 1 and 31),
+  method      text,                       -- null = 기록할 때 고르기, '' = 없음
+  account     text not null,
+  done_period date,                       -- 이 주기(시작일)는 처리한 것으로 본다
+  created_at  timestamptz default now(),
+  unique (member, name)
+);
+alter table public.fixed_expenses enable row level security;
+create policy family_only on public.fixed_expenses
+  for all to authenticated using (true) with check (true);
+revoke all on public.fixed_expenses from anon;
+grant select, insert, update, delete on public.fixed_expenses to authenticated;
+```
+> ⚠️ **이 SQL은 앱 안에도 있다**(`FIXED_DDL`). `test_fixed.js`가 둘을 대조하므로 함께 고칠 것.
+> - 표가 없어도 앱은 돈다: `FIXED_READY=false`가 되고 고정 지출 화면만 설치 안내를 띄운다. 홈은 고정 지출을 빼지 않은 채 그대로 나온다.
+> - `due_day`는 **달력 날짜**다. 그 달에 없는 날이면 말일로 본다(`dueOf`).
+> - '기록했는가'는 저장하지 않는다. 이번 주기 지출의 메모에 이름이 들어 있는지로 그때그때 판정한다(`fixedOf`).
+>   짝을 못 찾은 것만 사용자가 '이미 적었어요'를 눌러 `done_period`에 그 주기 시작일을 남긴다. 다음 주기엔 저절로 풀린다.
+> - `unique (member, name)`: 두 기기가 같은 후보를 함께 등록하면 홈에서 두 번 빠진다. 중복이면 `23505`가 오고 앱이 한국어로 알린다.
+> - `app_settings`에 JSON으로 넣지 않는 이유: 두 기기가 동시에 고치면 서로 덮어쓴다.
+
 ## app_settings
 ```sql
 key   text primary key
@@ -105,13 +135,14 @@ value text
 | `addMaster` | `member,type,value` | `master_data_member_type_value_key` UNIQUE (member, type, value) |
 | `saveBillingStart`·`saveAppSetting`·`saveIcon`·`saveTySalary` | `key` | `app_settings_pkey` PRIMARY KEY (key) |
 | `setTaxMap`·`applyTaxSuggest` | `member,type,value` | `tax_map_pkey` PRIMARY KEY (member, type, value) |
+| `delFix`의 되돌리기 | (없음 = `id`) | `fixed_expenses_pkey` PRIMARY KEY (id) |
 
-> FK는 4개 테이블 모두 `member → members(name) ON DELETE CASCADE` — `delMember`가 거래 1건이라도 있으면
+> FK는 `member` 열이 있는 표 모두 `member → members(name) ON DELETE CASCADE` — `delMember`가 거래 1건이라도 있으면
 > 차단하는 이유가 이것이다(위 `delMember` 항목).
 > PostgREST 행 상한: `pgrst.db_max_rows` 역할 오버라이드 없음 → Supabase 기본값(1000). 507행은 그 아래라
 > 현재 잘림 없음. 1000에 근접하면 `fetchTransactions`의 페이지네이션이 실제로 발동하기 시작한다.
 
-## RLS 정책 (가계부 6개 테이블 공통) — 2026-08-07 축소
+## RLS 정책 (가계부 테이블 공통) — 2026-08-07 축소
 ```sql
 create policy family_only on public.<table>
   for all to authenticated using (true) with check (true);
@@ -148,7 +179,7 @@ revoke all on public.<table> from anon;
   (원래 RLS를 우회해 anon에게 잔액이 새던 경로라 이름 자체가 지뢰다).
 
 검증 짝 (둘 다 통과해야 끝난 것):
-- `node scripts/verify_rls.js` — anon이 막혔는가 (기대: 가계부 401, 삭제된 뷰 404, 휴양림 200)
+- `node scripts/verify_rls.js` — anon이 막혔는가 (기대: 가계부 401, 삭제된 뷰 404)
 - `node scripts/verify_login.js` (BUDGET_PW 필요) — 로그인 세션은 읽히는가 + 덤프 건수 대조
   - 2026-08-14 실행: `ALL PASS`. 건수가 MCP로 읽은 값과 완전 일치(507/2/3/30/18/2) — 서버 안쪽과 바깥쪽
     두 경로가 같은 답을 냈다는 뜻이라, 세션이 전량을 읽고 잘림도 없음을 함께 증명한다

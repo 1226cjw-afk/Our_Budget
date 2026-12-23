@@ -78,7 +78,7 @@ function load() {
   return { ev: fn(...names.map(n => env[n])), env };
 }
 
-// 실제 DB 응답과 같은 모양의 가짜 6종 (멤버 2명 · 시작일 다름 — 이 앱의 실제 상태)
+// 실제 DB 응답과 같은 모양의 가짜 7종 (멤버 2명 · 시작일 다름 — 이 앱의 실제 상태)
 const payload = () => ({
   mem: { data: [{ name:"정우" }, { name:"지현" }], error: null },
   tx:  { data: [
@@ -99,11 +99,13 @@ const payload = () => ({
                 { key:"cat_icon_식비",      value:"🍚" }], error: null },
   mtm: { data: [{ member:"정우", type:"method",   value:"신용", kind:"credit" },
                 { member:"정우", type:"category", value:"급여", kind:"income" }], error: null },
+  fix: { data: [{ id:"f1", member:"정우", name:"월세", category:"주거", amount:500000, due_day:25, method:"이체", account:"국민", done_period:null },
+                { id:"f2", member:"지현", name:"보험", category:"보험", amount:70000, due_day:5, method:null, account:"신한", done_period:"2026-08-21" }], error: null },
 });
 
 // applyLoad 가 만들어내는 전역 전부 — 하나라도 빠지면 캐시 화면이 조용히 달라진다
 const GLOBALS = "JSON.stringify({MEMBERS,ROWS,LIMITS,MASTER,BILLING_STARTS,USER_ICONS," +
-                "WARN_TH,AN_PERIODS,MTMAP,CTMAP,TAX_READY,TY_SALARY,loadWarn})";
+                "WARN_TH,AN_PERIODS,MTMAP,CTMAP,TAX_READY,TY_SALARY,FIXED,FIXED_READY,loadWarn})";
 
 // ── 1. 소스 구조 ───────────────────────────────────────────
 ok("applyLoad 가 분리돼 있다", /function applyLoad\s*\(/.test(code),
@@ -157,7 +159,7 @@ function fnBody(s, anchor){
   const B = load();
   B.env.localStorage.setItem("ourbudget.snapshot", raw);
   const restored = B.ev("readSnapshot()");
-  ok("readSnapshot 이 6종을 되돌린다", !!restored && !!restored.mem && !!restored.tx);
+  ok("readSnapshot 이 7종을 되돌린다", !!restored && ["mem","tx","lim","mst","cfg","mtm","fix"].every(k => Array.isArray(restored[k].data)));
   B.env.__T.r = restored;
   B.ev("applyLoad(__T.r)");
   const viaCache = B.ev(GLOBALS);

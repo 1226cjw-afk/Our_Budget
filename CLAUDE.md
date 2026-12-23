@@ -88,10 +88,11 @@ Our_Budget/
 │   ├── test_input_habit.js # 입력 시트 — 자주 쓰는 순·미리 안 고름·단골 계좌·자주 쓰는 내역·입력칸 16px
 │   ├── test_samepoint.js # 분석 탭 '같은 시점' 비교 — 진행 중 주기를 다 찬 주기와 비교하지 않는가
 │   ├── test_home.js     #   홈·예산 — 누적 선=예산=분석 합계, 하루 금액, 챙길 것, 한도 제안·되돌리기, 돌아오면 자동 갱신
+│   ├── test_fixed.js    #   고정 지출 — 나갈 날·기록 짝짓기·홈에서 미리 빼기·등록 후보·시트 저장과 되돌리기·표가 없을 때
 │   ├── test_limit_view.js # 예산 화면의 한도 — 오늘 눈금·속도 경고·접힌 입력칸 + 진입 모션 1회
 │   ├── perf_logic.js    #   계산 성능 — 행 수를 늘려가며 집계·렌더 비용과 '차수'를 잰다
 │   ├── audit_ux.js      #   UX 실측 — 실제 터치 영역·라벨·키보드 접근·글자 크기·요소 겹침 (가짜 DB)
-│   ├── test_ui_flow.js  #   실제 좌표로 눌러보기 — 한도 펼쳐 저장·홈 선 짚기·한도 제안 끄기·행 탭=수정·삭제→되돌리기·이동 수정·잔액 맞추기·이어 적기 3번·안내가 시트 위에·키보드
+│   ├── test_ui_flow.js  #   실제 좌표로 눌러보기 — 한도 펼쳐 저장·홈 선 짚기·한도 제안 끄기·고정 지출 기록과 추가·행 탭=수정·삭제→되돌리기·이동 수정·잔액 맞추기·이어 적기 3번·안내가 시트 위에·키보드
 │   ├── test_back_nav.js #   뒤로가기 = 이전 탭 · 레이어 먼저 닫기 · 바닥 안내 · 로그인 게이트 (실브라우저, 가짜 DB)
 │   ├── monthly_report.js #  월간 리포트 — due·facts·save·list (예약 작업용, docs/monthly-report.md)
 │   └── poll_deploy.js   #   배포 반영 폴링
@@ -271,6 +272,7 @@ CSS · JS 모두 `public/index.html` 안에 인라인. 외부 의존성:
 스키마 실물은 `mcp__supabase__list_tables` 로 실측 가능 — 문서와 어긋나면 DB가 정답이다.
 
 테이블 6개: `members` · `transactions` · `category_limits` · `master_data` · `tax_map` · `app_settings`
++ `fixed_expenses`(고정 지출, 2026-12-24 — 설치 SQL은 `FIXED_DDL`, `test_fixed.js`가 `docs/schema.md`와 대조한다)
 + `monthly_reports`(월간 리포트, 2026-11-25 — 설치 SQL은 `REPORTS_DDL`, 아래 '월간 리포트' 절)
 
 ### 어기면 조용히 깨지는 것들 (여기 남긴 이유)
@@ -314,6 +316,9 @@ MTMAP          // { 멤버: { 결제수단: kind } } — tax_map(type='method')
 CTMAP          // { 멤버: { 카테고리: kind } } — tax_map(type='category'), 소득 판정
 TAX_READY      // tax_map 테이블 존재 여부. false면 연말정산이 설치 안내를 띄움
 TY_SALARY      // { 멤버: 총급여 수동값 } — app_settings의 ty_salary_*
+FIXED          // 고정 지출 행 — setFixed()로만 바꾼다. ⚠️ 카테고리 묶음 상수 FIXED_CATS 와 다른 것이다
+FIXED_READY    // 고정 지출을 받았는가. false면 그 시트만 설치 안내·재시도를 띄우고 홈은 그대로 돈다
+fix            // 열려 있는 고정 지출 시트 {m, form, cands} (닫히면 null)
 loadWarn       // string[] 부분 로드 실패 테이블 이름 — warnBanner()가 모든 탭 상단에 노출
 
 tab          // 현재 화면: home | list | budget | analysis | acct (하단 탭) | master (헤더 오른쪽 버튼)
@@ -369,7 +374,7 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 - **스냅샷 캐시**: 마지막 성공 로드를 `localStorage["ourbudget.snapshot"]`에 저장.
   다음 접속 때 `hasStoredSession()`이면 `bootFromSnapshot()`으로 **`getSession()` 앞에서** 즉시 렌더.
   실측 2,045ms → **32ms**(느린 DB 흉내: 세션 1,200ms + 쿼리 800ms).
-  - ⚠️ **캐시에 담는 건 '파생된 전역'이 아니라 쿼리 6종의 원본 응답이다.** 복원도 `applyLoad`를 그대로 타므로
+  - ⚠️ **캐시에 담는 건 '파생된 전역'이 아니라 쿼리 7종의 원본 응답이다.** 복원도 `applyLoad`를 그대로 타므로
     파생이 한 벌이고 캐시 화면과 DB 화면이 어긋날 수 없다. 전역을 직렬화하면 파생이 두 벌이 된다 — 되돌리지 말 것.
     - ⚠️ 행의 `_t`(주기 판정용 숫자)도 파생값이다. `stampRows`가 **응답 객체에 직접** 심기 때문에 그대로 직렬화하면
       원칙이 조용히 깨진다(2026-10-25까지 실제로 그랬다) → `saveSnapshot`이 빼고 담는다. 남겨두면 기기 시간대가
@@ -382,10 +387,11 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
     (세션 만료 뒤 다음 접속에 금액이 잠깐 다시 떴다). `check_authgate.js`가 `showAuth()` 직접 호출 수(=1, authLost 안)를 센다.
   - 설정 저장(`saveBillingStart`·`saveAppSetting`·`saveIcon`)도 끝에 `syncInBackground()`를 부른다 — 안 부르면 스냅샷에
     옛 값이 남아 다음 접속의 캐시 화면이 옛 시작일로 주기를 잘랐다가 최신 데이터가 올 때 숫자가 튄다.
-  - 폴백이 섞인 응답(6종 중 하나라도 error)은 **저장하지 않는다** — 다음 접속에 폴백이 '사용자가 지운 설정'처럼 보인다.
+  - ⚠️ 예외 하나: 고정 지출 표가 **없다**는 오류(`noTable`)는 실패로 치지 않고 `fix:null`로 담는다. 이걸로 저장을 막으면 첫 화면이 조용히 느려진다
+  - 폴백이 섞인 응답(7종 중 하나라도 error)은 **저장하지 않는다** — 다음 접속에 폴백이 '사용자가 지운 설정'처럼 보인다.
   - 재방문 시 갱신 전까지 **지난 화면(최대 몇 초 전)**이 보인다. 신선한 데이터가 도착하면 제자리에서 바뀐다.
 
-- **2단 로드**: `loadAll(onPartial)`이 작은 표 5개 + **최근 70일** + **전량**을 한꺼번에 던지고,
+- **2단 로드**: `loadAll(onPartial)`이 작은 표 6개 + **최근 70일** + **전량**을 한꺼번에 던지고,
   최근분이 오면 1차 렌더(`ROWS_PARTIAL=true`), 전량이 오면 2차 렌더.
   `onPartial` 없이 부르면(CRUD 후 `reloadAndRender`·`retryLoad`·`refreshData`) 전량만 기다린다 — 기존 동작 그대로.
   - 70일인 이유: 결제 주기 최대 31일 × 2 + 여유 → **이번 주기와 지난 주기가 시작일과 무관하게 항상 덮인다**.
@@ -423,10 +429,10 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 | `doLogin(ev) / doLogout()` | 공용 계정 로그인 / 로그아웃(`signOut` 후 `location.reload()`로 전역 상태를 확실히 비움) |
 | `openPwChange() / doPwChange(ev)` | 설정 탭 비밀번호 변경. **현재 비밀번호를 재확인한 뒤** `updateUser` (위 '로그인 게이트' 절의 이유) |
 | `isAuthErr(e)` | 인증 실패를 일반 로드 오류와 구분 (`401`·`JWT`·`PGRST301`·`Invalid Refresh Token`) — 화면 분기의 기준 |
-| `loadAll(onPartial?)` | 작은 표 5개 + **최근 70일 거래** + **전량 거래**를 한꺼번에 발사. `onPartial`을 주면 최근분이 오는 즉시 1차 렌더(`ROWS_PARTIAL=true`)하고 전량이 오면 2차 렌더 + 스냅샷 저장. 안 주면 전량만 기다리고 **최근분 쿼리 자체를 안 낸다**(CRUD·↻·재시도 경로). ⚠️1차를 `await`한 뒤 2차를 시작하지 말 것 — 싱가포르 왕복이 직렬로 쌓인다. ⚠️**더 나중에 시작된 `loadAll`이 있으면 결과를 버리고 `false`**(`_loadSeq`) — 저장 직후 동기화가 연달아 돌 때 먼저 출발한 응답이 늦게 오면 방금 저장한 행이 사라진다 |
+| `loadAll(onPartial?)` | 작은 표 6개 + **최근 70일 거래** + **전량 거래**를 한꺼번에 발사. `onPartial`을 주면 최근분이 오는 즉시 1차 렌더(`ROWS_PARTIAL=true`)하고 전량이 오면 2차 렌더 + 스냅샷 저장. 안 주면 전량만 기다리고 **최근분 쿼리 자체를 안 낸다**(CRUD·↻·재시도 경로). ⚠️1차를 `await`한 뒤 2차를 시작하지 말 것 — 싱가포르 왕복이 직렬로 쌓인다. ⚠️**더 나중에 시작된 `loadAll`이 있으면 결과를 버리고 `false`**(`_loadSeq`) — 저장 직후 동기화가 연달아 돌 때 먼저 출발한 응답이 늦게 오면 방금 저장한 행이 사라진다 |
 | `patchRows(add, removeIds) / syncInBackground()` | **저장 직후 즉시 반영**(2026-10-05). `saveEntry`·`saveTransfer`·`delEntry`는 insert/update가 `.select("*")`로 돌려준 행을 `ROWS`에 바로 넣어 그리고, 전체 동기화는 뒤에서 돈다(`saveLimit`은 `LIMITS`를 직접 고친다). 예전엔 저장 → 전체 재로드가 끝나야 새 행이 보여 **왕복이 2회** 직렬이었다. ⚠️`patchRows`의 정렬(`rowOrder`: 날짜↓→id↑)은 `fetchTransactions`의 `order`와 같아야 한다 — 다르면 동기화가 끝날 때 같은 날 행들이 자리를 바꿔 튄다. ⚠️동기화 결과가 로컬과 같으면(`stateSig`) 다시 그리지 않고, 검색창 입력 중엔 `#main`을 갈아끼우지 않는다(한글 조합). `test_optimistic.js`가 셋 다 고정 |
-| `applyLoad(res)` | 응답 6종 → 전역(MEMBERS·ROWS·LIMITS·MASTER·MTMAP·CTMAP·BILLING_STARTS…). **순수 변환**이라 DB에서 왔든 캐시에서 왔든 결과가 같다 — 캐시 복원이 이 함수를 그대로 타는 것이 스냅샷 설계의 핵심 |
-| `saveSnapshot/readSnapshot/clearSnapshot` | 원본 응답 6종을 `localStorage`에 저장·복원·삭제. 폴백이 섞였거나 2MB 초과면 저장 안 함. 버전(`SNAP_V`) 불일치·깨진 JSON은 `null`로 떨어진다(예외 아님) |
+| `applyLoad(res)` | 응답 7종(고정 지출 `fix`는 없어도 된다 — 월간 리포트는 주지 않는다) → 전역(MEMBERS·ROWS·LIMITS·MASTER·MTMAP·CTMAP·BILLING_STARTS…). **순수 변환**이라 DB에서 왔든 캐시에서 왔든 결과가 같다 — 캐시 복원이 이 함수를 그대로 타는 것이 스냅샷 설계의 핵심 |
+| `saveSnapshot/readSnapshot/clearSnapshot` | 원본 응답 7종을 `localStorage`에 저장·복원·삭제. 폴백이 섞였거나 2MB 초과면 저장 안 함. 버전(`SNAP_V`) 불일치·깨진 JSON은 `null`로 떨어진다(예외 아님) |
 | `hasStoredSession() / bootFromSnapshot()` | 저장된 세션 '존재' 확인 / 캐시로 첫 화면 즉시 렌더. ⚠️`await getSession()` **앞에서** 불러야 의미가 있다 |
 | `needsFullRows()` | `ROWS_PARTIAL`일 때 그리면 안 되는 화면 판정 — 분석·계좌·내역'전체'·`periodOffset<0`. ⚠️새 화면 추가 시 같이 볼 것 |
 | `renderKeepScroll() / applyDeviceDefaults()` | 스크롤 유지 재렌더(캐시→최신 교체가 정상 경로라 필요) / 기기사용자 보정 + 필터 기본값(`memberFilter`는 **한 번만** 덮는다) |
@@ -491,9 +497,14 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 | `catsOf(m)` | 멤버 카테고리 목록 = master_data 설정 + 저장된 한도 카테고리 합집합 (예산 탭·한도 제안·입력 시트 공용) |
 | `periodAt(m,off) / periodRows(off,rows?)` | 그 멤버의 off번째 주기(0=이번, -1=지난) / **행마다 그 멤버의 주기**로 거른 행. `viewedPeriod`·`scoped`도 이걸 쓴다 |
 | `spendCurve(off)` | 홈의 누적 지출 선 `{from,end,v}`. **오늘을 0으로** 맞추고 `v[i]`는 `from+i`일까지의 `netSplit` 지출 합계. ⚠️ '전체'에서 가로축을 '각자 주기의 몇째 날'로 바꾸지 말 것 — 한 사람은 29일째, 다른 사람은 3일째인 자리가 겹친다. 오늘에 맞춰야 0의 값이 `samePointBuckets` 비교와 같다. 앞날 날짜로 미리 적은 지출은 오늘 값에 넣는다(안 넣으면 선의 끝과 합계가 어긋난다) |
-| `budgetOf(m,off) / limitsOf(m)` | 한도를 정한 카테고리만의 합계 `{n,lim,used,rest,days,daily}` — `daily`는 오늘 포함 남은 날로 나눠 100원 단위 내림 / 0보다 큰 한도만 |
+| `budgetOf(m,off) / limitsOf(m)` | 한도를 정한 카테고리만의 합계 `{n,lim,used,rest,wait,free,days,daily}` — `rest`=한도−쓴 돈(예산 화면), `wait`=그 카테고리의 아직 안 나간 고정 지출, `free`=rest−wait(홈의 '더 쓸 수 있는 돈'). `daily`는 `free`를 오늘 포함 남은 날로 나눠 100원 단위 내림 / 0보다 큰 한도만 |
+| `dueOf(f,p) / fixedOf(m,rows?)` | 주기 p 안에서 나가는 날(그 달에 없으면 말일) / 그 멤버의 고정 지출과 상태(`hit` 기록한 내역·`marked` 표시함·`wait` 안 나감·`left` 며칠). 기록 여부는 이번 주기 지출의 메모에 이름이 들어 있는지로 본다. ⚠️내역 한 건은 하나에만 붙인다 — `includes`만 쓰면 '자동차 보험'을 적은 순간 '보험' 알림이 사라진다 |
+| `fixedCands(m)` | 등록 후보 — 지난 두 주기 연속, 주기마다 한 번, 메모·카테고리 같고 금액 10%·날짜 4일 이내. ⚠️후보일 뿐 자동 등록하지 않는다. 전량이 와야 계산한다(`ROWS_PARTIAL`이면 빈 배열) |
+| `openFix(m) / drawFix() / openFixForm(id?) / fixBack() / fixList()` | 고정 지출 시트(`#fixOv`) — 목록과 입력 화면이 한 시트에서 바뀐다. 뒤로가기·ESC는 한 단계씩. ⚠️입력 화면일 때 다시 그리지 말 것(적던 칸이 사라진다) |
+| `fixWrite(run,done)` | 고정 지출의 저장·삭제·표시가 모두 지나는 길 — 두 번 누름 방지, 다른 기기가 먼저 바꾼 경우(`23505` 이름 중복·`PGRST116` 이미 지움)를 한국어로 알리고 최신을 받는다. `saveFix`·`delFix`·`regFix`·`markFix`가 쓴다 |
+| `recordFix(id)` | 저장하지 않고 입력 시트를 채워 연다(`openSheet(pre)`). 날짜는 나갈 날이 지났으면 그날, 아니면 오늘. 시트를 닫으면 고정 지출 목록으로 돌아온다(`_fixBack`). 결제수단이 null이면 '아직 안 고름'으로 둔다 |
 | `limJudge(used,limit,m) / paceOf(m) / limBar(pct,st,pace)` | 한도 문구 한 벌(넘음·임박·속도·남음) — 홈의 챙길 것과 예산 행이 같은 말을 쓴다 / 주기 경과율 / 막대 + 오늘 눈금 |
-| `homeTodos()` | 챙길 것 — 넘은 한도 → 임박 → 이대로면 넘을 것 → `GAP_DAYS`(4일) 넘게 안 적은 사람(이어 적을 날짜로 입력 시트를 연다). 잔액 맞추기·앞날 기록은 '적은 날'로 안 친다 |
+| `homeTodos()` | 챙길 것 — 넘은 한도 → 임박 → 이대로면 넘을 것 → 3일 안에 나가거나 지난 고정 지출(한 사람 3건을 넘으면 한 줄로 묶는다) → `GAP_DAYS`(4일) 넘게 안 적은 사람(이어 적을 날짜로 입력 시트를 연다). 잔액 맞추기·앞날 기록은 '적은 날'로 안 친다 |
 | `homeChart() / pointChart(e) / chartTip(k)` | 홈의 선 — **인라인 SVG**(chart.js 안 씀: 첫 화면에 72KB를 얹지 않는다). 이번 주기 실선·지난 주기 점선, 이름표는 늘 비어 있는 왼쪽 위·오른쪽 아래에만 |
 | `suggestLimits(m) / openSug / saveSug` | 한도 제안 — 지난 두 주기 평균(기록 없는 주기는 빼고)을 만원 단위로 올린 값. ⚠️ `ignoreDuplicates:true`를 지우지 말 것 — 다른 기기에서 방금 정한 한도를 덮는다. 되돌리기는 **새로 만든 행만** 지운다 |
 | `budRow / budMore / openBudget(m,cat) / budDrill(k)` | 예산 행 / 펼친 내용(최근 3주기·한도 입력·내역 보기) / 홈에서 그 카테고리를 펼친 채 예산으로 / 주기·사람을 지킨 채 내역으로 |
@@ -508,13 +519,13 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
 | `drillTo(q)` | 내역 탭 이동 + 검색어 세팅 (주기·멤버 필터 유지). 예산의 '내역 보기'·계좌 행이 쓴다 |
 | `exportCSV()` | 설정 탭 — 전체 거래 CSV 다운로드 (UTF-8 BOM, 콤마·따옴표·개행 인용 처리) |
 | `ensureOpt(selId,val)` | 수정 시트에서 마스터에 없는 기존 값을 select에 임시 옵션으로 추가 — 삭제된 카테고리·계좌가 첫 옵션으로 바뀌는 것 방지 |
-| `goTab(k, fromHistory?) / onNavBack(e) / closeTopLayer()` | **뒤로가기 = 이전 탭**(2026-11-26). 탭을 바꿀 때마다 `history.pushState({ob,tab})`, 뒤로가기(`popstate`)가 오면 열린 레이어(피커→비번→기기사용자→입력 시트 순)를 먼저 닫고 방금 소비된 기록을 다시 쌓는다. 맨 앞엔 바닥 기록(`base`)을 깔아 거기 닿으면 "한 번 더 누르면 나가요" 토스트만 — 안 깔면 시트를 연 채 첫 화면에서 뒤로가기를 누를 때 popstate 없이 앱이 닫힌다. 로그인 게이트가 떠 있으면 아무것도 안 한다. ⚠️탭 전환은 **반드시 `goTab`** 경유(`drillTo`도) — `tab=`을 직접 대입하면 뒤로가기 기록이 빠진다. ⚠️레이어를 닫을 때 `history.back()`을 부르는 방식으로 바꾸지 말 것(비동기라 직후 pushState와 순서가 뒤집힌다). `test_back_nav.js` |
+| `goTab(k, fromHistory?) / onNavBack(e) / closeTopLayer()` | **뒤로가기 = 이전 탭**(2026-11-26). 탭을 바꿀 때마다 `history.pushState({ob,tab})`, 뒤로가기(`popstate`)가 오면 열린 레이어(피커→비번→기기사용자→잔액·한도 제안·고정 지출→입력 시트 순)를 먼저 닫고 방금 소비된 기록을 다시 쌓는다. 맨 앞엔 바닥 기록(`base`)을 깔아 거기 닿으면 "한 번 더 누르면 나가요" 토스트만 — 안 깔면 시트를 연 채 첫 화면에서 뒤로가기를 누를 때 popstate 없이 앱이 닫힌다. 바닥에 닿은 뒤 계속 쓰면 다음 누름에 현재 탭 기록을 다시 깐다(2026-12-24 — 없으면 그 뒤에 연 시트에서 뒤로가기가 앱을 닫는다). 로그인 게이트가 떠 있으면 아무것도 안 한다. ⚠️탭 전환은 **반드시 `goTab`** 경유(`drillTo`도) — `tab=`을 직접 대입하면 뒤로가기 기록이 빠진다. ⚠️레이어를 닫을 때 `history.back()`을 부르는 방식으로 바꾸지 말 것(비동기라 직후 pushState와 순서가 뒤집힌다). `test_back_nav.js` |
 | `render()` | 현재 탭 전체 재렌더. 본문을 `body` 변수에 모아 `warnBanner()+body`로 **한 번에** 주입하고, 캔버스 그리기는 `after`로 미뤄 innerHTML 이후 실행 — 탭별로 `m.innerHTML=`을 흩어 쓰면 공용 배너를 붙일 자리가 사라진다 |
 
 ### 탭 구성
 | 탭 | 설명 |
 |----|------|
-| 홈 (home) | 첫 화면(2026-12-23). 한도가 있으면 '더 쓸 수 있는 돈'과 하루 금액, 없으면 '이번 주기에 쓴 돈'과 한도 제안. 아래로 누적 선(지난 주기와 비교) → 챙길 것 → 최근 내역 4건. 늘 이번 주기만 본다(`periodOffset`과 무관) |
+| 홈 (home) | 첫 화면(2026-12-23). 한도가 있으면 '더 쓸 수 있는 돈'과 하루 금액, 없으면 '이번 주기에 쓴 돈'과 한도 제안. 한도를 정한 카테고리의 아직 안 나간 고정 지출은 미리 뺀다. 아래로 누적 선(지난 주기와 비교) → 챙길 것(오른쪽 '고정 지출 보기') → 최근 내역 4건. 늘 이번 주기만 본다(`periodOffset`과 무관) |
 | 내역 (list) | 날짜별 거래 목록, 주기(◀▶ 과거 주기 탐색)/멤버 필터 + 검색바(searchQ)·건수 표시. 이동은 `출금계좌 → 입금계좌` 한 줄. **'전체' 필은 점진 렌더링**(150행씩, 스크롤하면 이어짐) — 건수 라벨은 '그린 것'이 아니라 **걸린 것 전체**를 보여준다 |
 | 예산 (budget) | 옛 분류 탭과 한도 탭을 합친 화면(2026-12-23). 카테고리별/결제수단별(`catBy`), 주기(◀▶)/멤버 필터. 한도 있는 행은 막대 + **'오늘' 눈금**(`.l-pace` = 주기 경과율), 주기 1/4(`PACE_MIN`)이 지난 뒤 지금 속도면 넘을 때만 **속도 경고**. ⚠️1/4 전엔 어림하지 않는다(첫날 사용액×30이 늘 경고를 띄운다). 사용액은 **지출 − 정산·환불 입금**(`limitUsage`). 행을 누르면 최근 3주기·한도 입력·내역 보기가 펴진다(`budOpen`, 한 번에 하나). 한도 입력은 한 사람을 골랐을 때 이번 주기에서만. 지난 주기는 '지금 한도 기준'이라고 적는다. `test_limit_view.js`·`test_home.js` |
 | 분석 (analysis) | 상단 세그먼트 3개(`anView`, 세 번째 `report` = 월간 리포트) — **지출분석**: 최근 AN_PERIODS주기 차트·반복지출·요약, 금액은 정산·환불만 지출에서 뺀 값(`netSplit`) / **연말정산**: 아래 참조 / **월간 리포트**: 아래 '월간 리포트' 절(거래 전량이 필요 없어 `needsFullRows` 예외) |
@@ -671,7 +682,7 @@ FCP만 1,000ms→114ms로 당겨진 탓에 **스피너를 더 오래 쳐다보�
    현재 WARN 1건: **누출 비밀번호 보호 비활성**. (`billing_key` search_path WARN은 함수 삭제로 해소됨)
    ⚠️ 후자는 이 앱에선 예사롭지 않다 — 보안 경계 전체가 **공용 비밀번호 하나**다.
    Supabase 대시보드 → Authentication → Password Protection에서 켜두는 편이 낫다(HaveIBeenPwned 대조, 무료·설정 한 번).
-5. ⚠️ 쿼리는 **가계부 6개 테이블 + 뷰 3개로 범위를 명시**할 것 (2026-12-23까지는 휴양림 표가 섞여 있었다 — 다른 앱이 다시 들어오면 같은 문제가 생긴다).
+5. ⚠️ 쿼리는 **가계부 테이블로 범위를 명시**할 것 (2026-12-23까지는 휴양림 표가 섞여 있었다 — 다른 앱이 다시 들어오면 같은 문제가 생긴다).
 
 > 실제 REST 왕복(로그인 세션으로 전량이 오는가)은 `node scripts\verify_login.js`.
 > 비밀번호가 없으면 여기까지는 확인할 수 없다 — MCP로는 서버 안쪽만 본다.
@@ -728,6 +739,7 @@ node scripts/test_ledger.js                             # 이동·되돌리기·
 node scripts/test_input_habit.js                        # 입력 시트 기본값·입력칸 16px (입력 시트·입력칸 CSS를 건드렸다면)
 node scripts/test_samepoint.js                          # 분석 탭 같은 시점 비교 (분석 요약·진단을 건드렸다면)
 node scripts/test_home.js                               # 홈·예산·한도 제안·자동 갱신 (홈·예산·동기화를 건드렸다면)
+node scripts/test_fixed.js                              # 고정 지출 (고정 지출·홈의 더 쓸 수 있는 돈·입력 시트 채우기를 건드렸다면)
 node scripts/test_limit_view.js                         # 한도 막대·진입 모션 (예산 탭·render()를 건드렸다면)
 node scripts/check_authgate.js                          # 로그인 게이트 + 캐시 삭제 4지점
 node scripts/shot_theme.js                              # 라이트/다크 실렌더 + 대비 실측 (눈으로 볼 PNG를 남긴다)

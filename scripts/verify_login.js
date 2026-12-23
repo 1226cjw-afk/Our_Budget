@@ -7,7 +7,8 @@
 const fs = require("fs"), path = require("path");
 const { login, authedGet } = require("./lib_auth");
 
-const TABLES = ["members","transactions","category_limits","master_data","tax_map","app_settings"];
+const TABLES = ["members","transactions","category_limits","master_data","tax_map","app_settings","fixed_expenses"];
+const MAY_BE_EMPTY = ["fixed_expenses"];      // 아직 하나도 등록하지 않았을 수 있다
 const BACKUP = path.join(__dirname, "..", "_backup");
 
 // 전량을 받지 않고 헤더의 총 건수만 회수한다
@@ -38,7 +39,7 @@ function latestDump(){
   for(const t of TABLES){
     const {status, n} = await countOf(tok, t);
     got[t] = n;
-    say(n !== null && n > 0, `${t} -> HTTP ${status}, ${n===null?"건수 회수 실패":n+"건"}`);
+    say(n !== null && (n > 0 || MAY_BE_EMPTY.includes(t)), `${t} -> HTTP ${status}, ${n===null?"건수 회수 실패":n+"건"}`);
   }
 
   const dump = latestDump();

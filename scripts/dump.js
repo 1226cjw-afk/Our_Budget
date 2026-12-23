@@ -5,7 +5,7 @@
 const fs = require("fs"), path = require("path");
 const { login, authedGet } = require("./lib_auth");
 
-const TABLES = ["members","transactions","category_limits","master_data","tax_map","app_settings"];
+const TABLES = ["members","transactions","category_limits","master_data","tax_map","app_settings","fixed_expenses"];
 const OUT = path.join(__dirname, "..", "_backup");
 
 (async () => {
@@ -14,6 +14,7 @@ const OUT = path.join(__dirname, "..", "_backup");
   const dump = {}, counts = {};
   for(const t of TABLES){
     const r = await authedGet(tok, `/rest/v1/${t}?select=*`);
+    if(r.status === 404 && t === "fixed_expenses"){ console.log("fixed_expenses: 아직 설치 전이라 건너뜀"); continue; }
     if(r.status !== 200) throw new Error(`${t}: HTTP ${r.status} — ${r.body.slice(0,200)}`);
     dump[t] = JSON.parse(r.body);
     counts[t] = dump[t].length;

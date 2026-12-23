@@ -138,6 +138,7 @@ const CASES = [
   ["viewHome(한 사람)",      "tab='home';memberFilter=MEMBERS[0]", "viewHome()"],
   ["viewBudget(한 사람)",    "tab='budget';memberFilter=MEMBERS[0]", "viewBudget()"],
   ["viewBudget(펼침)",       "tab='budget';memberFilter=MEMBERS[0];budOpen=Object.keys(limitsOf(MEMBERS[0]))[0]", "viewBudget()"],
+  ["fixedCands",            null, "fixedCands(MEMBERS[0])"],
   ["viewAnalysis",          "tab='analysis';anView='spend'", "viewAnalysis()"],
   ["viewTaxYear",           "tab='analysis';anView='tax'", "viewTaxYear()"],
   ["viewAccount",           "tab='acct'", "viewAccount()"],
@@ -158,6 +159,8 @@ for (const n of SIZES) {
   env.__T.payload = {
     mem:{data:MEMBERS.map(m=>({name:m})),error:null}, tx:{data:rows,error:null},
     lim:{data:[],error:null}, mst:{data:[],error:null}, cfg:{data:[],error:null}, mtm:{data:[],error:null},
+    // 고정 지출 30건 — 홈·예산이 그릴 때마다 이번 주기 내역과 짝짓는다
+    fix:{data:Array.from({length:30},(_,i)=>({id:"f"+i,member:MEMBERS[i%MEMBERS.length],name:"메모"+(i*7),category:CATS[i%CATS.length],amount:10000,due_day:i%28+1,method:null,account:ACCTS[0],done_period:null})),error:null},
   };
   // 전역을 실제 로드 결과와 같은 모양으로 세운다
   ev(`applyLoad(__T.payload)`);

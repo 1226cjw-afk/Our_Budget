@@ -105,6 +105,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok("한도 제안 시트에서 뒤로 → 시트만 닫힌다", !(await sugOpen()) && (await st()).tab === "budget" && !(await ev("document.body.classList.contains('sheet-open')")));
   await back();
 
+  // ④-4 고정 지출: 입력 화면 → 목록 → 닫힘, 한 단계씩.
+  // 일부러 '한 번 더 누르면 나가요'가 뜬 바닥에서 연다 — 예전엔 여기서 연 시트가 뒤로가기에 안 닫히고 앱이 닫혔다
+  while (!(await ev("!!(history.state&&history.state.base)"))) await back();
+  const fv = JSON.parse(await ev("(function(){var b=[...document.querySelectorAll('.sec-a')].find(function(e){return e.textContent==='고정 지출 보기'}); b.scrollIntoView({block:'center'}); var r=b.getBoundingClientRect(); return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()"));
+  await tap(fv.x, fv.y); await sleep(300);
+  await ev("openFixForm(); document.activeElement.blur(); 1"); await sleep(300);
+  const fixSt = async () => JSON.parse(await ev("JSON.stringify({open:document.getElementById('fixOv').classList.contains('open'), form:!!(fix&&fix.form), lock:document.body.classList.contains('sheet-open'), tab})"));
+  let f4 = await fixSt(); ok("(전제) 고정 지출 입력 화면이 열렸다", f4.open && f4.form, JSON.stringify(f4));
+  await back(); f4 = await fixSt();
+  ok("고정 지출 입력 화면에서 뒤로 → 목록으로", f4.open && !f4.form && f4.lock, JSON.stringify(f4));
+  await back(); f4 = await fixSt();
+  ok("고정 지출 목록에서 뒤로 → 시트만 닫힌다", !f4.open && !f4.lock && f4.tab === "home", JSON.stringify(f4));
+  await ev("openFix('정우'); recordFix(FIXED.find(function(f){return f.member==='정우'}).id); 1"); await sleep(300);
+  await back(); f4 = await fixSt();
+  ok("기록하려고 연 입력 시트에서 뒤로 → 고정 지출 목록으로", f4.open && !f4.form && f4.lock && !(await st()).sheet, JSON.stringify(f4));
+  await back(); f4 = await fixSt();
+  ok("거기서 뒤로 → 닫힌다", !f4.open && !f4.lock && f4.tab === "home", JSON.stringify(f4));
+
   // ⑤ 예산에서 내역 보기 → 뒤로 → 예산
   await tapTab("예산");
   await ev("document.querySelector('.b-row').click(); 1"); await sleep(300);

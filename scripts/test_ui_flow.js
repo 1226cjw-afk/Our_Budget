@@ -134,6 +134,44 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await tap(...await mid("#toast .t-act")); await sleep(400);
   ok("되돌리면 원래 한도로", (await J("Object.entries(LIMITS['정우']).sort()")).join() === Object.entries(JSON.parse(await ev("__lims"))).sort().join());
 
+  // ③-5 고정 지출 — 챙길 것 → 목록 → 기록 → 저장 → 목록. 직접 추가는 키보드가 떠도 된다
+  await ev("toast(''); goTab('home'); 1"); await sleep(300);
+  await tapEl("[...document.querySelectorAll('.item')].find(function(e){return (e.getAttribute('onclick')||'').indexOf('openFix')===0})");
+  const wait = () => ev("fixedOf('정우').filter(function(f){return f.wait}).length"), fixOn = () => ev("navOpen('fixOv')");
+  const w0 = await wait(), r0 = await ev("ROWS.length"), free0 = await ev("budgetOf('정우').free");
+  ok("챙길 것의 고정 지출을 누르면 목록이 열린다", (await fixOn()) && (await ev("$('fixBody').innerText")).includes("이번 주기에 더 나갈 돈"));
+  const recBtn = "[...document.querySelectorAll('#fixBody .fx-b')].find(function(e){return e.textContent==='기록'})";
+  const recName = await ev(recBtn + ".getAttribute('aria-label')");
+  await tapEl(recBtn);
+  const r1 = await J("({fix:navOpen('fixOv'),sheet:navOpen('overlay'),memo:$('fMemo').value,amt:$('fAmount').value,focus:document.activeElement.id})");
+  ok("기록을 누르면 채워진 입력 시트가 열리고 키보드는 안 뜬다", !r1.fix && r1.sheet && recName.startsWith(r1.memo) && !!r1.amt && !r1.focus && (await ev("ROWS.length")) === r0, JSON.stringify(r1));
+  await tap(...await mid("#saveBtn")); await sleep(500);
+  ok("저장하면 목록으로 돌아오고 하나가 기록된 것으로 바뀐다", (await fixOn()) && (await wait()) === w0 - 1 && (await ev("ROWS.length")) === r0 + 1 && !(await ev("navOpen('overlay')")));
+  ok("더 쓸 수 있는 돈은 그대로다(뺀 돈이 쓴 돈이 됐을 뿐)", (await ev("budgetOf('정우').free")) === free0);
+  await tapEl("[...document.querySelectorAll('#fixBody .fx-b')].find(function(e){return e.textContent==='등록'})");
+  ok("후보를 등록하면 목록에 들어온다", (await ev("FIXED.some(function(f){return f.name==='인터넷'&&f.due_day===10&&f.amount===33000})")) && (await ev("$('toast').innerText")).includes("되돌리기"));
+  await tap(...await mid("#toast .t-act")); await sleep(400);
+  ok("등록을 되돌린다", !(await ev("FIXED.some(function(f){return f.name==='인터넷'})")));
+  await tapEl("document.querySelector('#fixFoot .s-btn')");
+  ok("직접 추가를 누르면 이름 칸에 커서", (await ev("document.activeElement.id")) === "fxName");
+  await send("Input.insertText", { text: "가스비" });
+  await ev("Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>innerHeight-300}); visualViewport.dispatchEvent(new Event('resize')); 1"); await sleep(400);
+  await tapEl("$('fxAmt')"); await send("Input.insertText", { text: "35000" });
+  await tapEl("$('fxDay')"); await send("Input.insertText", { text: "31" });
+  const f5 = await J("(function(){var q=function(e){var r=e.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)]};return {day:q($('fxDay')),btn:q(document.querySelector('#fixFoot .main')),hd:q(document.querySelector('#fixOv .picker-hd')),vh:innerHeight,amt:$('fxAmt').value}})()");
+  ok("키보드가 떠도 적는 칸과 추가 버튼이 보인다", f5.btn[1] <= f5.vh - 300 && f5.day[1] <= f5.btn[0] && f5.day[0] >= f5.hd[1] && f5.hd[0] >= 0 && f5.amt === "35,000", JSON.stringify(f5));
+  await ev("delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); 1"); await sleep(300);
+  await ev("$('fixBody').scrollTop=0; 1");
+  await tap(195, 20); await sleep(200);
+  ok("바깥을 눌러도 적던 것이 안 사라진다", (await fixOn()) && (await ev("$('fxName').value")) === "가스비");
+  await tap(...await mid("#fixFoot .main")); await sleep(300);
+  ok("빠진 칸을 알려준다", /카테고리/.test(await ev("$('toast').innerText")) && (await ev("document.activeElement.id")) === "fxCat");
+  await ev("$('fxCat').value='공과금'; $('fxAcc').value='국민은행'; 1");
+  await tap(...await mid("#fixFoot .main")); await sleep(400);
+  ok("추가하면 목록에 보인다", (await ev("FIXED.some(function(f){return f.name==='가스비'&&f.method===null&&f.due_day===31})")) && (await ev("$('fixBody').innerText")).includes("가스비"));
+  await tap(195, 20); await sleep(300);
+  ok("목록에서 바깥을 누르면 닫힌다", !(await fixOn()) && !(await ev("document.body.classList.contains('sheet-open')")));
+
   // ④ 스크롤 없이 금액·카테고리·메모가 제목줄과 바닥 버튼 사이에 다 보이고, 저장 버튼이 눌린다
   const box = "(function(){var q=function(s){var r=document.querySelector(s).getBoundingClientRect();return {t:Math.round(r.top),b:Math.round(r.bottom)}};" +
     "var b=document.getElementById('saveBtn').getBoundingClientRect(), e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);" +
@@ -187,7 +225,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok("2건 저장, 합계가 보인다", /^2건 저장, 합계 16,500원/.test(s6.done), s6.done);
 
   await ev("closeSheet(); 1");
-  ok("시트를 닫으면 그때 한 번 그린다", (await ev("_renderSeq")) === seq1 + 1 && (await ev("ROWS.filter(r=>/^new/.test(r.id)).length")) === 2);
+  ok("시트를 닫으면 그때 한 번 그린다", (await ev("_renderSeq")) === seq1 + 1 && (await ev("ROWS.filter(r=>/^new[12]$/.test(r.id)).length")) === 2);
 
   // ⑦ 안내가 시트 위에 보인다
   const seen = "(()=>{const t=document.getElementById('toast');t.style.pointerEvents='auto';const r=t.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);t.style.pointerEvents='';return JSON.stringify({text:t.textContent,on:t.classList.contains('show'),hit:e&&e.id})})()";

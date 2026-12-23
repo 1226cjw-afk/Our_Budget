@@ -40,6 +40,7 @@ const SHOTS = [
   ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:picker", "피커"],
   ["list:trfedit", "이동 수정"], ["list:undo", "되돌리기 안내"], ["acct:bal", "잔액 맞추기"],
   ["home:nolim", "홈(한도 없음)"], ["budget:open", "예산 펼침"], ["budget:method", "예산 결제수단별"], ["budget:sug", "한도 제안"],
+  ["home:fix", "고정 지출"], ["home:fixadd", "고정 지출 추가"], ["home:fixedit", "고정 지출 고치기"], ["home:fixnone", "고정 지출 표 없음"], ["home:fixzero", "고정 지출 비어 있음"],
 ];
 
 const { MOCK } = require(require("path").join(__dirname, "lib_mock.js"));
@@ -115,7 +116,8 @@ const EXPECT = {
       // 기기사용자 모달이 떠 있으면 닫고(이미 localStorage 로 정했지만 방어), 탭 전환
       const [tab, seg] = tabKey.split(":");
       // 오버레이(입력 시트·피커)는 탭이 아니라 상태다. ⚠️ 저장 함수는 절대 호출하지 않는다.
-      const open = seg === "nolim" ? "LIMITS={}; render();" : seg === "open" ? "toggleBud('식비');" : seg === "method" ? "setCatBy('method');" : seg === "sug" ? "openSug('정우');"
+      const open = seg === "nolim" ? "LIMITS={}; render();" : seg === "fix" ? "openFix('정우');" : seg === "fixadd" ? "openFix('정우'); openFixForm();" : seg === "fixedit" ? "openFix('정우'); openFixForm(FIXED[0].id);" : seg === "fixnone" ? "FIXED=[]; FIXED_READY=false; openFix('정우');" : seg === "fixzero" ? "FIXED=[]; ROWS=ROWS.filter(function(r){return r.memo!=='인터넷'}); openFix('정우');"
+                 : seg === "open" ? "toggleBud('식비');" : seg === "method" ? "setCatBy('method');" : seg === "sug" ? "openSug('정우');"
                  : seg === "sheet" ? "openSheet();"
                  : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);"
                  : seg === "trfedit" ? "editEntry(ROWS.find(isTransfer).id);"

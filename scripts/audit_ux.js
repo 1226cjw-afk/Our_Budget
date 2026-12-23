@@ -38,6 +38,7 @@ const SHOTS = [
   ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:trf", "이동 입력"], ["list:picker", "피커"],
   ["list:trfedit", "이동 수정"], ["list:undo", "되돌리기 안내"], ["acct:bal", "잔액 맞추기"],
   ["home:nolim", "홈(한도 없음)"], ["budget:open", "예산 펼침"], ["budget:method", "예산 결제수단별"], ["budget:sug", "한도 제안"],
+  ["home:fix", "고정 지출"], ["home:fixadd", "고정 지출 추가"], ["home:fixedit", "고정 지출 고치기"], ["home:fixnone", "고정 지출 표 없음"], ["home:fixzero", "고정 지출 비어 있음"],
 ];
 
 const get = p => new Promise((res, rej) => {
@@ -179,7 +180,8 @@ const PROBE = function () {
     await sleep(2400);
     await send("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
     const [tab, seg] = tabKey.split(":");
-    const open = seg === "nolim" ? "LIMITS={}; render();" : seg === "open" ? "toggleBud('식비');" : seg === "method" ? "setCatBy('method');" : seg === "sug" ? "openSug('정우');" : seg === "trfedit" ? "editEntry(ROWS.find(isTransfer).id);" : seg === "undo" ? "toastUndo('삭제했어요', function(){});" : seg === "bal" ? "openBal('정우','국민은행');" : seg === "sheet" ? "openSheet();" : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);" : seg === "trf" ? "openSheet(); setType('이동');" : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
+    const open = seg === "nolim" ? "LIMITS={}; render();" : seg === "fix" ? "openFix('정우');" : seg === "fixadd" ? "openFix('정우'); openFixForm();" : seg === "fixedit" ? "openFix('정우'); openFixForm(FIXED[0].id);" : seg === "fixnone" ? "FIXED=[]; FIXED_READY=false; openFix('정우');" : seg === "fixzero" ? "FIXED=[]; ROWS=ROWS.filter(function(r){return r.memo!=='인터넷'}); openFix('정우');"
+                 : seg === "open" ? "toggleBud('식비');" : seg === "method" ? "setCatBy('method');" : seg === "sug" ? "openSug('정우');" : seg === "trfedit" ? "editEntry(ROWS.find(isTransfer).id);" : seg === "undo" ? "toastUndo('삭제했어요', function(){});" : seg === "bal" ? "openBal('정우','국민은행');" : seg === "sheet" ? "openSheet();" : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);" : seg === "trf" ? "openSheet(); setType('이동');" : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
                : seg ? `setAnView(${JSON.stringify(seg)});` : "";
     await send("Runtime.evaluate", { expression: `(function(){try{closeDeviceUser&&closeDeviceUser();}catch(e){} goTab(${JSON.stringify(tab)}); ${open}})()` });
     await sleep(tab === "analysis" ? 2600 : 700);

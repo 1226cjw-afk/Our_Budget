@@ -48,6 +48,15 @@ const MOCK = `
     ACC[m].forEach(function(v){master.push({member:m,type:"account",value:v});});
   });
 
+  // left = 오늘부터 며칠 뒤에 나가는가(음수면 지났다)
+  function fx(m,name,cat,amt,left,met,acc){ return {id:"f"+(++id),member:m,name:name,category:cat,amount:amt,due_day:Number(d(-left).slice(8)),
+    method:met,account:acc,done_period:null,created_at:"2026-01-01T00:00:00+00:00"}; }
+  rows.push({id:"r"+(++id),date:d(1),amount:55000,type:"지출",category:"문화",account:"현대카드",member:"정우",method:"현대카드",memo:"헬스장"});
+  // 매달 같은 날 나간 것 — 고정 지출 등록 후보로 뜬다
+  for(var w=1;w<=3;w++){ var t0=new Date(ANCHOR.getFullYear(),ANCHOR.getMonth()-w,10,12);
+    rows.push({id:"r"+(++id),date:t0.getFullYear()+"-"+String(t0.getMonth()+1).padStart(2,"0")+"-10",amount:33000,type:"지출",category:"공과금",
+      account:"국민은행",member:"정우",method:"자동이체",memo:"인터넷"}); }
+
   var DATA={
     members:[{name:"정우"},{name:"지현"}],
     transactions:rows,
@@ -74,6 +83,12 @@ const MOCK = `
        created_at:new Date(ANCHOR.getTime()-864e5).toISOString()},
       {member:"정우",period_start:d(62),period_end:d(33),headline:"지출이 평균 수준으로 안정적이었어요",
        md:"## 숫자로 보면\\n지출 155만원",created_at:new Date(ANCHOR.getTime()-31*864e5).toISOString()}
+    ],
+    // 고정 지출 — 지난 것·곧 나갈 것·한참 남은 것·기록된 것·표시한 것이 한 화면에 다 나오게
+    fixed_expenses:[
+      fx("정우","관리비","공과금",150000,-2,"자동이체","국민은행"), fx("정우","넷플릭스","구독",17000,1,"현대카드","현대카드"),
+      fx("정우","자동차 보험","교통/차량",84000,9,null,"국민은행"), fx("정우","헬스장","문화",55000,-1,"현대카드","현대카드"),
+      fx("지현","통신요금","공과금",48000,3,"자동이체","신한은행")
     ],
     tax_map:[
       {member:"정우",type:"method",value:"현대카드",kind:"credit"},
@@ -121,6 +136,8 @@ const MOCK = `
       //    앱 전체가 죽고, 목을 쓰는 검사들이 "JSON parse 실패"라는 엉뚱한 오류로 떨어진다
       gte:function(col,val){ payload = payload.filter(function(r){ return String(r[col]) >= String(val); }); return b; },
       then:function(res){
+        // window.__noTable = "표" 로 그 표가 아직 없는 상태를 만든다
+        if(window.__noTable === table){ res({data:null,error:{code:"PGRST205",message:"Could not find the table 'public."+table+"' in the schema cache"},count:null}); return Promise.resolve(); }
         if(op){ var w = write(); res({data:one ? w[0] : w, error:null}); return Promise.resolve(); }
         res({data:payload, error:null, count:payload.length}); return Promise.resolve(); }
     };

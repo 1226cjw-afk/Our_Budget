@@ -45,7 +45,12 @@ function fakeSb(db, delay) {
     return b;
   };
   const clone = x => JSON.parse(JSON.stringify(x));
+  // 거래만 열을 맞춘다 — 다른 표에 거래 열을 붙이면 없는 열이 생긴다
+  const shape = (t, r) => t === "transactions" ? norm(r) : r;
+  const noRow = { data: null, error: { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" } };
   function exec(st) {
+    // db.__error = {표: 오류} 로 표 하나만 실패시킨다 (표 없음 = PGRST205)
+    if (db.__error && db.__error[st.table]) return { data: null, error: db.__error[st.table], count: null };
     const rows = db[st.table] || (db[st.table] = []);
     const hit = r => st.filters.every(f => f(r));
     if (st.op === "select") {
@@ -57,14 +62,17 @@ function fakeSb(db, delay) {
     }
     if (st.op !== "select" && db.__fail) return { data: null, error: { message: "연결 실패" } };
     if (st.op === "insert") {
-      const made = [].concat(st.payload).map(p => norm({ ...p, id: uuid(), created_at: "2026-10-05T00:00:00+00:00" }));
+      const made = [].concat(st.payload).map(p => shape(st.table, { ...p, id: uuid(), created_at: "2026-10-05T00:00:00+00:00" }));
+      if (st.table === "fixed_expenses" && made.some(p => rows.some(r => r.member === p.member && r.name === p.name)))
+        return { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } };
       rows.push(...made);
       const d = clone(made);
       return { data: st.single ? d[0] : d, error: null };
     }
     if (st.op === "update") {
       const m = rows.filter(hit); m.forEach(r => Object.assign(r, st.payload));
-      const d = clone(m.map(norm));
+      const d = clone(m.map(r => shape(st.table, r)));
+      if (st.single && !d.length) return noRow;
       return { data: st.single ? d[0] : d, error: null };
     }
     if (st.op === "delete") { db[st.table] = rows.filter(r => !hit(r)); return { data: null, error: null }; }

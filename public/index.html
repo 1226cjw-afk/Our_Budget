@@ -332,7 +332,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .sug-c{width:22px;height:22px;flex-shrink:0;border-radius:6px;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;color:transparent}
 .sug-c svg{width:14px;height:14px}
 .sug-r.on .sug-c{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
-.sug-f{display:flex;padding:12px 20px 18px;border-top:1px solid var(--line-2)}
+.sug-f{display:flex;gap:8px;padding:12px 20px 18px;border-top:1px solid var(--line-2)}
 
 .barw{flex:1;height:5px;background:var(--fill-2);border-radius:3px;overflow:hidden}
 .bar{display:block;height:5px;border-radius:3px;background:var(--ink-2)}
@@ -811,6 +811,34 @@ body.sheet-open{overflow:hidden}
 .bal-f{padding:14px 20px 18px;display:flex;flex-direction:column}
 .bal-note{font-size:.8125rem;color:var(--ink-2);line-height:1.6;min-height:3.2em;margin:10px 0}   /* 두 줄 자리를 늘 비워 둔다 — 글이 바뀌어도 버튼이 안 움직인다 */
 
+/* ── 고정 지출 시트 ── 목록과 입력 화면이 한 시트 안에서 바뀐다. 입력칸이 있어 잔액 시트처럼 키보드 위로 올린다 */
+#fixOv{bottom:var(--kb,0px)}
+#fixOv .picker-sht{max-height:calc(100% - 48px)}
+.fx-bd{padding:16px 20px 18px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.fx-bd .h-v{font-size:1.75rem;margin-bottom:2px}
+.fx-bd .h-v small{font-size:1rem}
+.fx-top{padding:16px 0 12px;border-bottom:1px solid var(--line-2)}
+/* 행 = 고치기 버튼 + 기록 버튼. '이미 적었어요'는 그 아래 줄에 글자로만 둔다 */
+.fx{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;border-bottom:1px solid var(--line)}
+.fx-m{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:11px;text-align:left;line-height:inherit;letter-spacing:inherit;padding:12px 0;transition:opacity .15s}
+.fx-m:active{opacity:.6}
+.fx-m .i-ic svg{width:18px;height:18px;color:var(--ink-2)}
+.fx-b{position:relative;min-width:52px;min-height:38px;padding:6px 12px;border:1px solid var(--line-2);border-radius:8px;font-size:.8125rem;font-weight:600;color:var(--ink)}
+.fx-b::after{content:"";position:absolute;inset:-4px -5px}
+.fx-b:active{border-color:var(--ink)}
+.fx-d{flex:1 0 100%;padding:0 0 12px 45px;line-height:1.3}
+.fx .i-t,.fx .i-sub{word-break:keep-all}
+.fx-w .fx-m{padding-bottom:6px}
+.fx-w .fx-b{margin-top:6px}
+.fx-day{display:flex;align-items:center;gap:8px;font-size:.9375rem}
+.fx-day .inp{width:76px;text-align:center}
+.fx-h{font-size:.75rem;color:var(--ink-2);line-height:1.6;margin-top:6px;word-break:keep-all}
+.fx-sql{background:var(--fill);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px;overflow-x:auto;font-size:.75rem;line-height:1.6;color:var(--ink-2)}
+/* 고르는 칸 — 화살표를 직접 그린다. 브라우저 것은 칸 끝에 붙고 글자 시작 자리도 옆 칸과 어긋난다 */
+.selw{position:relative}
+.selw::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;border:solid var(--ink-2);border-width:0 1.5px 1.5px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.selw .inp{padding-right:40px;text-overflow:ellipsis}
+
 /* ── 로그인 게이트 ── */
 /* .picker-ov(고정 오버레이·백드롭)를 재사용하되 하단 시트가 아니라 중앙 카드.
    ESC 핸들러에 authOv를 넣지 않았으므로 닫히지 않는다 — 닫을 수 있으면 게이트가 아니다 */
@@ -1011,6 +1039,18 @@ body.sheet-open{overflow:hidden}
   </div>
 </div>
 
+<!-- 입력 화면일 때는 바깥을 눌러도 안 닫힌다 — 적던 여섯 칸이 한 번에 사라진다 -->
+<div class="picker-ov" id="fixOv" onclick="if(fix&&!fix.form)closeFix()">
+  <div class="picker-sht" role="dialog" aria-labelledby="fixTitle" onclick="event.stopPropagation()">
+    <div class="picker-hd">
+      <span class="picker-t" id="fixTitle"></span>
+      <button class="picker-cl" id="fixX" onclick="fixBack()">닫기</button>
+    </div>
+    <div class="fx-bd" id="fixBody"></div>
+    <div class="sug-f" id="fixFoot"></div>
+  </div>
+</div>
+
 <div class="picker-ov" id="pickerOv" onclick="closePicker()">
   <div class="picker-sht" onclick="event.stopPropagation()">
     <div class="picker-hd">
@@ -1153,7 +1193,7 @@ const MASTER_KEY_OF= {category:"categories", method:"methods", account:"accounts
 const DEVICE_USER_KEY = "ourbudget.deviceUser";  // localStorage: 이 기기의 기본 사용자
 const AUTH_KEY        = "ourbudget.auth";     // localStorage: supabase-js 세션. createClient의 storageKey와 반드시 같을 것
 const SNAP_KEY        = "ourbudget.snapshot"; // localStorage: 마지막 성공 로드 스냅샷 (첫 화면 즉시 렌더용)
-const SNAP_V          = 1;                    // 스냅샷 스키마 버전 — 담는 모양을 바꾸면 올릴 것(옛 캐시가 폐기된다)
+const SNAP_V          = 2;                    // 스냅샷 스키마 버전 — 담는 모양을 바꾸면 올릴 것(옛 캐시가 폐기된다)
 const SNAP_MAX        = 2 * 1024 * 1024;      // 이보다 크면 저장 포기 (localStorage 5MB 한도 보호)
 const RECENT_DAYS     = 70;                   // 1차 로드 창 — 주기는 최대 31일이라 이번 주기와 지난 주기(홈의 비교 선)가 늘 덮인다
 // 구글 시트 백업 (Apps Script 웹앱). URL 비우면 백업 비활성.
@@ -1208,6 +1248,27 @@ alter table public.monthly_reports enable row level security;
 create policy family_only on public.monthly_reports
   for all to authenticated using (true) with check (true);
 revoke all on public.monthly_reports from anon;`;
+/* 고정 지출 — 매달 나가는 월세·보험·구독. 이 SQL은 docs/schema.md 와 같아야 한다(test_fixed.js 가 대조한다).
+   app_settings 에 JSON 으로 넣지 않는 이유: 두 기기가 동시에 고치면 서로 덮어쓴다.
+   ⚠️ unique(member, name)을 지우지 말 것 — 두 기기가 같은 후보를 함께 등록하면 두 줄이 되어 홈에서 두 번 빠진다 */
+const FIXED_DDL = `create table public.fixed_expenses (
+  id          uuid default gen_random_uuid() primary key,
+  member      text not null references public.members(name) on delete cascade,
+  name        text not null,
+  category    text not null,
+  amount      numeric not null check (amount >= 0),
+  due_day     int not null check (due_day between 1 and 31),
+  method      text,
+  account     text not null,
+  done_period date,
+  created_at  timestamptz default now(),
+  unique (member, name)
+);
+alter table public.fixed_expenses enable row level security;
+create policy family_only on public.fixed_expenses
+  for all to authenticated using (true) with check (true);
+revoke all on public.fixed_expenses from anon;
+grant select, insert, update, delete on public.fixed_expenses to authenticated;`;
 // 탭 아이콘 — Lucide 스타일 인라인 SVG (이모지는 OS별 렌더가 제각각이라 구조 아이콘엔 미사용)
 const NI = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 /* 설정은 여기 없다 — 매일 쓰는 화면이 아니라 헤더 버튼(#hdSet)으로 연다. 전환은 똑같이 goTab 을 탄다 */
@@ -1238,6 +1299,8 @@ let MTMAP          = {};    // {멤버: {결제수단: kind}} — tax_map(type='
 let CTMAP          = {};    // {멤버: {카테고리: kind}} — tax_map(type='category'), 소득 판정
 let TAX_READY      = false; // tax_map 테이블 존재 여부 — false면 연말정산이 설정 안내를 띄운다
 let TY_SALARY      = {};    // {멤버: 총급여 수동값} — app_settings의 ty_salary_*
+let FIXED          = [];    // 고정 지출 행(금액은 숫자) — setFixed 로만 바꾼다. ⚠️ 카테고리 묶음인 FIXED_CATS 와 다른 것이다
+let FIXED_READY    = false; // 고정 지출을 받았는가 — false면 고정 지출 화면이 설치 안내(표 없음)나 재시도를 띄운다. 홈은 그대로 돈다
 
 let tab          = "home";
 let scope        = "current";
@@ -1567,6 +1630,7 @@ function showAuth(){
   // 뒤 화면을 비운다 — 초기 스피너가 영원히 돌지 않게, 그리고 세션이 끊겼을 때
   // 이미 렌더된 금액이 반투명 오버레이 뒤에 남아 보이지 않게
   const m=$("main"); if(m) m.innerHTML="";
+  _fixBack=null; if(fix) closeFix();     // 열어 둔 고정 지출 금액도 반투명 막 뒤에 남는다
   destroyCharts();
   $("authOv").classList.add("open");
   document.body.classList.add("sheet-open");
@@ -1668,7 +1732,7 @@ async function fetchTransactions(){
 /* ── 스냅샷 캐시 ──
    첫 화면을 DB 왕복 '앞에' 그리기 위한 것. 접속 때마다 getSession()의 토큰 갱신 왕복 +
    6쿼리를 기다리느라 스피너가 2~3초 돌던 것을 없앤다(2026-09-01).
-   ⚠️ 캐시에 담는 것은 '파생된 전역'이 아니라 **쿼리 6종의 원본 응답**이다.
+   ⚠️ 캐시에 담는 것은 '파생된 전역'이 아니라 **쿼리 7종의 원본 응답**이다.
    복원도 applyLoad를 그대로 타므로 파생 로직이 한 벌이고, 캐시 화면과 DB 화면이 어긋날 수 없다.
    전역을 직렬화하면 파생이 두 벌이 되어 한쪽만 고칠 때 조용히 갈린다 — 되돌리지 말 것. */
 function saveSnapshot(res){
@@ -1677,7 +1741,11 @@ function saveSnapshot(res){
     // '사용자가 지운 설정'처럼 보이고, 그 위에 저장하면 원본을 진짜로 덮어쓴다
     if(!res || !res.mem || res.mem.error || !res.tx || res.tx.error) return false;
     if(res.lim.error || res.mst.error || res.cfg.error || res.mtm.error) return false;
-    const base = { v:SNAP_V, at:Date.now(), mem:res.mem.data||[], lim:res.lim.data||[],
+    // ⚠️ 고정 지출 표가 '없는' 것은 실패가 아니다. 이걸로 저장을 막으면 첫 화면이 조용히 예전처럼 느려진다.
+    // 대신 null 로 적어 두고, 복원할 때 '표 없음'으로 되돌린다(빈 목록과 구별되게)
+    const noFix = !res.fix || noTable(res.fix.error);
+    if(!noFix && res.fix.error) return false;
+    const base = { fix:noFix?null:res.fix.data||[], v:SNAP_V, at:Date.now(), mem:res.mem.data||[], lim:res.lim.data||[],
                    mst:res.mst.data||[], cfg:res.cfg.data||[], mtm:res.mtm.data||[] };
     // ⚠️ _t(주기 판정용 숫자)는 빼고 담는다. applyLoad의 stampRows가 응답 객체에 **직접** 심은 파생값이라
     // 그대로 직렬화하면 위의 '원본 응답만 담는다' 원칙이 조용히 깨진다(2026-10-25까지 그랬다).
@@ -1707,7 +1775,8 @@ function readSnapshot(){
     const w = d => ({ data: Array.isArray(d) ? d : [], error: null });
     // partial: 한도를 넘어 최근 창만 담긴 스냅샷. bootFromSnapshot이 이걸 보고 가드를 켠다
     return { partial: !!p.partial,
-             mem:w(p.mem), tx:w(p.tx), lim:w(p.lim), mst:w(p.mst), cfg:w(p.cfg), mtm:w(p.mtm) };
+             mem:w(p.mem), tx:w(p.tx), lim:w(p.lim), mst:w(p.mst), cfg:w(p.cfg), mtm:w(p.mtm),
+             fix:Array.isArray(p.fix) ? w(p.fix) : {data:null, error:{code:"PGRST205"}} };
   }catch(e){ return null; }
 }
 function clearSnapshot(){ try{ localStorage.removeItem(SNAP_KEY); }catch(e){} }
@@ -1721,8 +1790,14 @@ function recentCutoff(){
   return ymd(d);
 }
 
-// 응답 6종 → 전역. 순수 변환이라 DB에서 왔든 캐시에서 왔든 같은 결과가 나온다
-function applyLoad({mem, tx, lim, mst, cfg, mtm}){
+// 그 표가 아직 없다는 오류인가 (설치 전) — 연결 실패와 갈라야 설치 안내를 엉뚱하게 띄우지 않는다
+const noTable = e => !!e && (e.code==="PGRST205" || e.code==="42P01");
+// 고정 지출 목록을 바꾸는 유일한 길 — 늘 같은 순서여야 동기화가 끝날 때 다시 그리지 않는다(stateSig)
+const setFixed = rows => { FIXED = rows.map(r=>({...r, amount:Number(r.amount)})).sort((a,b)=>a.due_day-b.due_day || (a.id<b.id?-1:1)); };
+
+// 응답 7종 → 전역. 순수 변환이라 DB에서 왔든 캐시에서 왔든 같은 결과가 나온다
+// fix(고정 지출)는 없어도 된다 — 월간 리포트(scripts/monthly_report.js)는 주지 않는다
+function applyLoad({mem, tx, lim, mst, cfg, mtm, fix:fx}){
   loadError = null;
   loadWarn  = [];
 
@@ -1747,6 +1822,11 @@ function applyLoad({mem, tx, lim, mst, cfg, mtm}){
   if(mst.error) loadWarn.push("카테고리·결제수단·계좌 설정");
   if(cfg.error) loadWarn.push("결제주기·앱 설정");
   // tax_map 실패는 TAX_READY=false로 연말정산 화면이 직접 안내하므로 여기서 중복 경고하지 않는다
+  // 고정 지출은 표가 없으면 조용히(그 화면이 설치 안내를 띄운다), 다른 실패면 알린다 —
+  // 홈의 '더 쓸 수 있는 돈'에서 빠지지 않은 채 더 많은 금액으로 보이기 때문이다
+  FIXED_READY = !!fx && !fx.error;
+  setFixed(FIXED_READY ? fx.data||[] : []);
+  if(fx && fx.error && !noTable(fx.error)) loadWarn.push("고정 지출");
 
   // LIMITS: {멤버: {카테고리: 금액}}
   LIMITS = {};
@@ -1801,8 +1881,8 @@ function applyLoad({mem, tx, lim, mst, cfg, mtm}){
 }
 
 /* 로드 — 첫 렌더를 '전체 히스토리'에서 떼어낸다.
-   작은 표 5개 + 최근 RECENT_DAYS일 거래가 오면 1차 렌더(onPartial), 전량이 오면 2차 렌더.
-   ⚠️ 7개를 **한꺼번에** 던진다. 1차를 기다렸다 2차를 시작하면 싱가포르 왕복이 직렬로 쌓인다.
+   작은 표 6개 + 최근 RECENT_DAYS일 거래가 오면 1차 렌더(onPartial), 전량이 오면 2차 렌더.
+   ⚠️ 8개를 **한꺼번에** 던진다. 1차를 기다렸다 2차를 시작하면 싱가포르 왕복이 직렬로 쌓인다.
    ⚠️ 1차 렌더 동안 ROWS는 최근분뿐이다 — 창 밖 숫자를 그리지 않게 needsFullRows()가 막는다.
    onPartial을 안 주면(CRUD 후 reloadAndRender·retryLoad) 전량만 기다렸다 한 번에 끝난다.
    ⚠️ 더 나중에 시작된 loadAll이 있으면 이 결과는 버린다(false 반환). 저장 직후 백그라운드 동기화가
@@ -1820,7 +1900,8 @@ async function loadFrom(seq, onPartial){
     sb.from("category_limits").select("*"),
     sb.from("master_data").select("*"),
     sb.from("app_settings").select("*"),
-    sb.from("tax_map").select("*")
+    sb.from("tax_map").select("*"),
+    sb.from("fixed_expenses").select("*")
   ]);
   // 1차 창은 그걸 그릴 사람(onPartial)이 있을 때만 받는다 — 예전엔 CRUD 재로드마다 버려질 쿼리가 하나 더 나갔다
   const recent = onPartial
@@ -1830,25 +1911,25 @@ async function loadFrom(seq, onPartial){
   const full = fetchTransactions();
   full.catch(()=>{});   // 전량이 1차보다 먼저 실패해도 unhandled rejection이 되지 않게
 
-  const [[mem, lim, mst, cfg, mtm], rec] = await Promise.all([small, recent]);
+  const [[mem, lim, mst, cfg, mtm, fix], rec] = await Promise.all([small, recent]);
   if(seq !== _loadSeq) return false;   // 그새 더 새 로드가 출발했다 — 그쪽이 반영한다
   // 1차: 최근분으로 먼저 그린다. 실패하면 조용히 건너뛰고 전량을 기다린다(판정은 2차가 한다)
   if(onPartial && rec && !mem.error && !rec.error){
     ROWS_PARTIAL = true;
-    applyLoad({mem, tx:rec, lim, mst, cfg, mtm});
+    applyLoad({mem, tx:rec, lim, mst, cfg, mtm, fix});
     onPartial();
   }
   // 2차: 전량. applyLoad가 던지면 ROWS_PARTIAL을 내리지 않는다(부분인 채로 '전량'이라 표시하면 안 됨)
   const tx = await full;
   if(seq !== _loadSeq) return false;
-  applyLoad({mem, tx, lim, mst, cfg, mtm});
+  applyLoad({mem, tx, lim, mst, cfg, mtm, fix});
   ROWS_PARTIAL = false;
   _lastSync = Date.now(); clearTimeout(_syncFailT);
   // ⚠️ 캐시 쓰기는 **화면을 그린 뒤** 한가할 때 한다. 여기서 동기로 하면 직렬화가
   // 마지막 렌더 앞에 끼어든다 — 40,000행에서 72ms(폰 ~290ms)였다. 크리티컬 패스 밖으로.
   // 못 쓰고 탭이 닫혀도 손해는 '다음 접속에 캐시가 없다'뿐이다
   const idle = window.requestIdleCallback ? window.requestIdleCallback.bind(window) : (f=>setTimeout(f,0));
-  idle(() => saveSnapshot({mem, tx, lim, mst, cfg, mtm}));
+  idle(() => saveSnapshot({mem, tx, lim, mst, cfg, mtm, fix}));
   return true;
 }
 
@@ -1865,7 +1946,7 @@ async function reloadAndRender(){
 }
 
 /* ── 저장 직후 즉시 반영 (낙관적 갱신) ──
-   예전엔 저장 → 전체 재로드(표 6개 + 거래 전량) → 그제야 목록에 새 행이 보였다.
+   예전엔 저장 → 전체 재로드(작은 표 전부 + 거래 전량) → 그제야 목록에 새 행이 보였다.
    한국→싱가포르 DB 왕복이 가장 비싼 구간인데, 가장 자주 하는 동작에 그 왕복이 두 번 붙어 있었다.
    이제 insert/update가 돌려준 행(=DB가 저장한 그대로)을 ROWS에 바로 넣어 그리고,
    전체 동기화는 뒤에서 돈다(다른 기기 입력도 그때 들어온다).
@@ -1879,7 +1960,7 @@ function patchRows(add, removeIds){
 // 화면에 영향을 주는 전역 전부 — 동기화 결과가 로컬 반영과 같으면 다시 그리지 않는다
 // (같은 화면을 또 그리면 진입 애니메이션이 한 번 더 돌아 깜빡여 보인다)
 const stateSig = () => JSON.stringify([MEMBERS,ROWS,LIMITS,MASTER,BILLING_STARTS,USER_ICONS,
-                                       WARN_TH,AN_PERIODS,MTMAP,CTMAP,TAX_READY,TY_SALARY,loadWarn]);
+                                       WARN_TH,AN_PERIODS,MTMAP,CTMAP,TAX_READY,TY_SALARY,FIXED,FIXED_READY,loadWarn]);
 /* auto: 0 = 저장 직후의 동기화(실패해도 로컬 반영은 끝났으니 조용히) · 1 = 자동 갱신(실패하면 한 번 더) · 2 = 실패를 알린다 */
 async function syncInBackground(auto=0){
   const before = loadError ? null : stateSig();   // 오류 카드가 떠 있었으면 성공했을 때 반드시 다시 그린다
@@ -2249,6 +2330,153 @@ async function saveSug(){
   syncInBackground();
 }
 
+/* ── 고정 지출 시트 ──
+   fix = 열려 있는 시트 {m 멤버, form: null(목록) | {id}(입력 화면, 새로 만들면 id:null), cands 화면에 보이는 후보} */
+let fix = null, _fixBusy = false;
+let _fixBack = null;      // '기록'으로 입력 시트를 연 멤버 — 입력 시트를 닫으면 그 사람의 목록으로 돌아온다
+function openFix(m){
+  if(!m) { toast("설정에서 멤버를 먼저 추가해주세요"); return; }
+  fix={m, form:null, cands:[]};
+  drawFix(); $("fixBody").scrollTop=0;
+  document.body.classList.add("sheet-open"); $("fixOv").classList.add("open"); syncKb();
+}
+function closeFix(){
+  fix=null; $("fixOv").classList.remove("open");
+  if(!navOpen("overlay")) document.body.classList.remove("sheet-open");
+  syncKb();
+}
+function fixList(){ if(fix){ fix.form=null; drawFix(); } }        // 입력 화면 → 목록
+// 닫기·뒤로가기·ESC — 입력 화면에서는 목록으로 한 단계만
+function fixBack(){ if(fix&&fix.form) fixList(); else closeFix(); syncKb(); }
+function setFixMember(m){ if(!fix) return; fix.m=m; drawFix(); $("fixBody").scrollTop=0; }
+const CHECK_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
+function fixRow(f){
+  const id=jsq(f.id), day=dayLabel(f.due);
+  // 메모가 이름과 다르면 무엇을 보고 '기록됨'이라 했는지 적는다 — 엉뚱한 내역이 붙었을 때 알아볼 수 있게
+  const sub = f.hit ? `${dayLabel(f.hit.date)}에 ${nameKey(f.hit.memo)===nameKey(f.name)?"":`'${f.hit.memo}' 메모로 `}기록했어요`
+    : f.marked ? "이번 주기는 적은 것으로 표시했어요"
+    : f.left<0 ? `${day}, 아직 기록이 없어요` : f.left>1 ? `${day}, ${f.left}일 뒤` : leftWord(f.left);
+  const act = f.marked ? `markFix('${id}',false)">표시 취소` : f.wait&&f.left<=FIX_SOON ? `markFix('${id}',true)">이미 적었어요` : "";
+  return `<div class="fx${act?" fx-w":""}"><button type="button" class="fx-m" aria-label="${esc(f.name)} ${won(f.hit?f.hit.amount:f.amount)}, ${esc(sub)}. 고치기" onclick="openFixForm('${id}')"><span class="i-ic" aria-hidden="true">${f.wait?icon(f.category):CHECK_IC}</span><span class="i-bd"><span class="i-t">${esc(f.name)}</span><span class="i-sub${f.wait&&f.left<0?" w":""}">${esc(sub)}</span></span><span class="i-amt">${won(f.hit?f.hit.amount:f.amount)}</span></button>${
+    f.wait?`<button type="button" class="fx-b" aria-label="${esc(f.name)} 기록" onclick="recordFix('${id}')">기록</button>`:""}${
+    act?`<div class="fx-d"><button type="button" class="sec-a" onclick="${act}</button></div>`:""}</div>`;
+}
+function drawFix(){
+  if(!fix) return;
+  if(!MEMBERS.includes(fix.m)){ closeFix(); return; }
+  const m=fix.m, foot=$("fixFoot");
+  $("fixTitle").textContent="고정 지출"; $("fixX").textContent="닫기";
+  if(!FIXED_READY){
+    foot.style.display="none";
+    $("fixBody").innerHTML = loadWarn.includes("고정 지출")
+      ? `<p class="h-p">고정 지출을 불러오지 못했어요.</p><button type="button" class="wc-btn" onclick="refreshData()">다시 시도</button>`
+      : `<p class="h-p">고정 지출을 저장할 표가 아직 없어요.</p><p class="h-s">Supabase 대시보드의 SQL Editor에서 아래를 한 번만 실행해주세요.</p><pre class="fx-sql">${esc(FIXED_DDL)}</pre><button type="button" class="wc-btn" onclick="copyFixedDDL()">SQL 복사</button>`;
+    return;
+  }
+  const list=fixedOf(m), wait=list.filter(f=>f.wait), cands=fix.cands=fixedCands(m);
+  let h=MEMBERS.length>1?`<div class="seg" role="group" aria-label="누구의 고정 지출">${segBtns(MEMBERS,m,"setFixMember")}</div>`:"";
+  h+=list.length
+    ? `<div class="fx-top"><div class="h-l">이번 주기에 더 나갈 돈</div><div class="h-v">${comma(wait.reduce((s,f)=>s+f.amount,0))}<small>원</small></div></div>`+list.map(fixRow).join("")
+    : `<p class="h-s" style="margin:16px 0 4px">월세·보험·구독처럼 매달 나가는 돈을 등록해 두면, 나갈 날에 알려드리고 더 쓸 수 있는 돈에서 미리 빼 드려요.</p>`;
+  if(ROWS_PARTIAL) h+=`<p class="h-s" style="margin-top:14px">지난 내역을 불러오는 중이에요.</p>`;
+  else if(cands.length) h+=`<div class="sec-t">매번 나가는 것 같은 내역</div>`+cands.map((c,i)=>
+    `<div class="fx"><div class="fx-m"><span class="i-ic" aria-hidden="true">${icon(c.category)}</span><span class="i-bd"><span class="i-t">${esc(c.name)}</span><span class="i-sub">${esc(c.category)}, 매월 ${c.due_day}일쯤</span></span><span class="i-amt">${won(c.amount)}</span></div><button type="button" class="fx-b" aria-label="${esc(c.name)} 등록" onclick="regFix(${i})">등록</button></div>`).join("");
+  $("fixBody").innerHTML=h;
+  foot.style.display=""; foot.innerHTML=`<button type="button" class="s-btn" onclick="openFixForm()">직접 추가</button>`;
+}
+/* 추가·고치기 화면. 결제수단의 '?' 는 '기록할 때 고르기'(DB 에는 null) — '없음'으로 조용히 저장되면 연말정산 구분이 틀어진다 */
+function openFixForm(id){
+  if(!fix) return;
+  const m=fix.m, f=id?FIXED.find(x=>x.id===id):null, md=MASTER[m]||{methods:[],accounts:[]};
+  if(id&&!f){ toast("이미 지워진 항목이에요"); drawFix(); return; }
+  fix.form={id:f?f.id:null};
+  const opts=(list,cur,first)=>first+[...new Set(cur?[...list,cur]:list)].map(v=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(v)}</option>`).join("");
+  const pick=cur=>`<option value=""${cur?"":" selected"}>골라주세요</option>`, met=f?f.method:null;
+  const st=f&&fixedOf(m).find(x=>x.id===id), early=st&&st.wait&&st.left>FIX_SOON;      // 미리 낸 것. 목록에는 곧 나갈 것에만 '이미 적었어요'가 있다
+  $("fixTitle").textContent=f?"고정 지출 고치기":MEMBERS.length>1?`${m}의 고정 지출 추가`:"고정 지출 추가"; $("fixX").textContent="취소";
+  $("fixBody").innerHTML=`
+    <div class="frow"><label class="flb" for="fxName">이름</label><input class="inp" id="fxName" autocomplete="off" enterkeyhint="next" placeholder="예: 월세" value="${f?esc(f.name):""}"><p class="fx-h">내역의 메모에 이 이름이 들어 있으면 기록한 것으로 봐요.</p></div>
+    <div class="frow"><label class="flb" for="fxAmt">금액</label><div class="amtw"><input class="inp" id="fxAmt" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="0" value="${f?comma(f.amount):""}" oninput="fmtNum(this)"><span class="amt-u" aria-hidden="true">원</span></div></div>
+    <div class="frow"><label class="flb" for="fxDay">나가는 날</label><div class="fx-day"><span>매월</span><input class="inp" id="fxDay" inputmode="numeric" maxlength="2" autocomplete="off" enterkeyhint="done" value="${f?f.due_day:""}"><span>일</span></div><p class="fx-h">31일처럼 그 달에 없는 날이면 마지막 날로 봐요.</p></div>
+    <div class="frow"><label class="flb" for="fxCat">카테고리</label><div class="selw"><select class="inp" id="fxCat">${opts(catsOf(m).filter(c=>!isNeutral({category:c})), f&&f.category, pick(f&&f.category))}</select></div></div>
+    <div class="frow"><label class="flb" for="fxMet">결제수단</label><div class="selw"><select class="inp" id="fxMet">${opts(md.methods, met, `<option value="?"${met==null?" selected":""}>기록할 때 고르기</option><option value=""${met===""?" selected":""}>없음</option>`)}</select></div></div>
+    <div class="frow" style="margin-bottom:4px"><label class="flb" for="fxAcc">계좌</label><div class="selw"><select class="inp" id="fxAcc">${opts(md.accounts, f&&f.account, pick(f&&f.account))}</select></div></div>${
+    early?`<p class="fx-h" style="margin:18px 0 6px">이번 주기에 미리 냈고 내역에도 적었나요? <button type="button" class="sec-a" onclick="markFix('${jsq(f.id)}',true)">이미 적었어요</button></p>`:""}`;
+  $("fixFoot").style.display="";
+  $("fixFoot").innerHTML=`${f?`<button type="button" class="s-btn del" onclick="delFix()">삭제</button>`:""}<button type="button" class="s-btn main" onclick="saveFix()">${f?"고치기":"추가"}</button>`;
+  $("fixBody").scrollTop=0;
+  if(!f) $("fxName").focus();        // 탭 핸들러 안에서 동기로 — iOS 키보드(openSheet 주석)
+}
+/* 저장·삭제·표시가 모두 지나는 길. done(돌아온 행)에서 화면 상태를 고치고, 그 뒤 화면과 최신 내용을 맞춘다 */
+async function fixWrite(run, done){
+  if(_fixBusy) return;
+  _fixBusy=true;
+  try{
+    const res=await run();
+    if(res.error){
+      const c=res.error.code;      // 23505 = 이름 중복, PGRST116 = 고칠 행이 없음 — 둘 다 다른 기기가 먼저 바꾼 것이다
+      if(isAuthErr(res.error)){ authLost(); return; }
+      toast(c==="23505"?"같은 이름의 고정 지출이 이미 있어요":c==="PGRST116"?"다른 기기에서 지운 항목이에요":"저장 오류: "+res.error.message);
+      if(c==="PGRST116") fixList();
+      if(c==="23505"||c==="PGRST116") syncInBackground();
+      return;
+    }
+    done(res.data);
+    renderKeepScroll();            // 열린 목록도 여기서 다시 그린다. 그새 연 입력 화면은 건드리지 않는다
+    syncInBackground();
+  }catch(e){ toast("오류: "+e.message); }
+  finally{ _fixBusy=false; }
+}
+const fixTable = () => sb.from("fixed_expenses");
+const putFixed = row => setFixed(FIXED.filter(f=>f.id!==row.id).concat(row));
+const dropFixed = id => fixWrite(()=>fixTable().delete().eq("id",id), ()=>{ setFixed(FIXED.filter(f=>f.id!==id)); toast("되돌렸어요"); });
+async function saveFix(){
+  if(!fix||!fix.form||_fixBusy) return;
+  const miss=(id,msg)=>{ toast(msg); $(id).focus(); }, m=fix.m, id=fix.form.id;
+  const name=$("fxName").value.trim(), amount=amtVal("fxAmt"), day=$("fxDay").value.trim(), due_day=/^\d{1,2}$/.test(day)?Number(day):0, met=$("fxMet").value;
+  if(!nameKey(name)) return miss("fxName","이름을 적어주세요");
+  if(FIXED.some(f=>f.member===m&&f.id!==id&&nameKey(f.name)===nameKey(name))) return miss("fxName","같은 이름의 고정 지출이 이미 있어요");
+  if(!amount) return miss("fxAmt","금액을 적어주세요");
+  if(due_day<1||due_day>31) return miss("fxDay","나가는 날을 1~31 사이로 적어주세요");
+  if(!$("fxCat").value) return miss("fxCat","카테고리를 골라주세요");
+  if(!$("fxAcc").value) return miss("fxAcc","계좌를 골라주세요");
+  const row={member:m, name, amount, due_day, category:$("fxCat").value, method:met==="?"?null:met, account:$("fxAcc").value};
+  await fixWrite(()=>(id?fixTable().update(row).eq("id",id):fixTable().insert(row)).select("*").single(), r=>{
+    putFixed(r); if(fix) fix.form=null; toast(id?"고쳤어요":"추가했어요");
+  });
+}
+async function delFix(){
+  if(!fix||!fix.form) return;
+  const f=FIXED.find(x=>x.id===fix.form.id); if(!f){ toast("이미 지워진 항목이에요"); fixList(); return; }
+  await fixWrite(()=>fixTable().delete().eq("id",f.id), ()=>{
+    setFixed(FIXED.filter(x=>x.id!==f.id)); if(fix) fix.form=null;
+    toastUndo("고정 지출에서 지웠어요", ()=>fixWrite(()=>fixTable().upsert(f).select("*").single(), r=>{ putFixed(r); toast("되돌렸어요"); }));
+  });
+}
+async function regFix(i){
+  const c=fix&&fix.cands[i], m=fix&&fix.m; if(!c) return;
+  await fixWrite(()=>fixTable().insert({member:m, ...c}).select("*").single(), r=>{ putFixed(r); toastUndo(`${c.name}, 고정 지출로 등록했어요`, ()=>dropFixed(r.id)); });
+}
+/* '이미 적었어요' — 메모를 다르게 적어 짝을 못 찾은 것. 이번 주기 시작일을 적어 두므로 다음 주기엔 저절로 풀린다 */
+async function markFix(id, on){
+  const f=FIXED.find(x=>x.id===id); if(!f) return;
+  const set=v=>()=>fixTable().update({done_period:v}).eq("id",id).select("*").single();
+  await fixWrite(set(on?ymd(billingPeriod(f.member).start):null), r=>{ putFixed(r); if(fix) fix.form=null;
+    if(on) toastUndo("이번 주기는 적은 것으로 표시했어요", ()=>fixWrite(set(f.done_period||null), x=>{ putFixed(x); toast("되돌렸어요"); })); });
+}
+/* 기록 — 바로 저장하지 않고 입력 시트를 채워서 연다(가스·전기처럼 금액이 달마다 다르다).
+   날짜는 나갈 날이 지났으면 그날, 아니면 오늘. 자동이체를 며칠 뒤에 몰아 적을 때 날짜를 일일이 고치지 않게 */
+function recordFix(id){
+  const f=fix&&fixedOf(fix.m).find(x=>x.id===id); if(!f) return;
+  closeFix();
+  openSheet({...f, date:f.left<0?f.due:todayStr()});
+  _fixBack=f.member;
+}
+function copyFixedDDL(){
+  const fail=()=>toast("복사하지 못했어요. 화면의 SQL을 직접 선택해 복사해주세요");
+  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(FIXED_DDL).then(()=>toast("SQL을 복사했어요. SQL Editor에 붙여넣어 주세요"),fail); else fail();
+}
+
 /* ── 멤버 추가/삭제 (설정 탭) ── */
 async function addMember(){
   const el=$("m_input_member"), val=el.value.trim(); if(!val) return;
@@ -2266,7 +2494,7 @@ async function delMember(name){
       `거래를 다른 멤버로 옮기거나 먼저 정리한 뒤 다시 시도해주세요.`);
     return;
   }
-  if(!confirm(`'${name}' 멤버를 삭제하시겠습니까?\n이 멤버의 카테고리·결제수단·계좌 설정, 한도, 연말정산 매핑이 함께 삭제됩니다.\n(거래는 0건이라 사라질 내역은 없어요)`)) return;
+  if(!confirm(`'${name}' 멤버를 삭제하시겠습니까?\n이 멤버의 카테고리·결제수단·계좌 설정, 한도, 고정 지출, 연말정산 매핑이 함께 삭제됩니다.\n(거래는 0건이라 사라질 내역은 없어요)`)) return;
   const res=await sb.from("members").delete().eq("name",name);
   if(dbErr(res)) return;
   await reloadAndRender();
@@ -2441,6 +2669,7 @@ function closeTopLayer(){
   if(navOpen("duOv")){ closeDeviceUser(); return true; }
   if(navOpen("balOv")){ closeBal(); return true; }
   if(navOpen("sugOv")){ closeSug(); return true; }
+  if(navOpen("fixOv")){ fixBack(); return true; }
   if(navOpen("overlay")){ closeSheet(); return true; }
   return false;
 }
@@ -2461,6 +2690,9 @@ function onNavBack(e){
 // 바닥 기록 + 현재 탭 기록. 새로고침해도 다시 깔린다(기록이 하나씩 늘지만 동작엔 지장 없다)
 try{ history.replaceState({ob:1, tab, base:true}, ""); history.pushState({ob:1, tab}, ""); }catch(e){}
 window.addEventListener("popstate", onNavBack);
+// 바닥에 닿은 뒤에도 계속 쓰면 현재 탭 기록을 다시 깐다 — 안 깔면 그 뒤에 연 시트에서 뒤로가기를 눌렀을 때
+// 시트가 아니라 앱이 닫힌다. 누르는 순간에 쌓아야 브라우저가 건너뛰지 않는다
+document.addEventListener("click", ()=>{ try{ if(history.state&&history.state.base) history.pushState({ob:1, tab}, ""); }catch(e){} }, true);
 function setScope(s){ scope=s; render(); }
 function setMemberFilter(m){ memberFilter=m; budOpen=null; render(); }
 function setCatBy(v){ catBy=v; budOpen=null; render(); }
@@ -2521,6 +2753,7 @@ function renderKeepScroll(){
   const y = window.scrollY;
   render();
   if(y) window.scrollTo(0, y);
+  if(fix&&!fix.form) drawFix();      // 열어 둔 목록도 최신으로. 입력 화면은 적던 칸이 사라지므로 그대로 둔다
 }
 
 function render(){
@@ -2539,7 +2772,7 @@ function render(){
         1. 인터넷 연결을 확인하고 아래 '다시 시도'를 눌러보세요.<br>
         2. 계속되면 로그아웃 후 다시 로그인해보세요 (세션 만료일 수 있어요).<br>
         3. 그래도 안 되면 Supabase 대시보드 → Table Editor → RLS Policies에서
-        가계부 6개 테이블에 <code style="background:var(--fill);padding:2px 6px;border-radius:4px">family_only</code> 정책이 남아 있는지 확인:
+        가계부 테이블마다 <code style="background:var(--fill);padding:2px 6px;border-radius:4px">family_only</code> 정책이 남아 있는지 확인:
         <code style="background:var(--fill);padding:2px 6px;border-radius:4px">FOR ALL TO authenticated USING (true) WITH CHECK (true)</code><br>
         <b style="color:var(--exp)">⚠️ <code>TO authenticated</code>를 빼면 로그인 없이도 데이터가 열립니다</b> — 이 부분은 지우지 마세요.
       </div>
@@ -2811,12 +3044,60 @@ function limJudge(used, limit, m){
 // 막대 + '오늘' 눈금. pace = 주기 경과율(0~1), null 이면 눈금 없음(지난 주기). 버튼 안에 들어가므로 전부 span 이다
 const limBar = (pct, st, pace) =>
   `<span class="l-track" aria-hidden="true"><span class="l-bar-w"><span class="l-bar ${st}" style="width:${Math.min(pct,100)}%"></span></span>${pace==null?"":`<span class="l-pace" style="left:${(pace*100).toFixed(1)}%"></span>`}</span>`;
-/* 한도를 정한 카테고리만의 합계. daily = 오늘 포함 남은 날로 나눈 금액(100원 단위 내림, 0 아래로 안 간다) */
+/* 한도를 정한 카테고리만의 합계. rest = 한도 − 쓴 돈(예산 화면), free = rest − 아직 안 나간 고정 지출(홈의 '더 쓸 수 있는 돈').
+   daily = free 를 오늘 포함 남은 날로 나눈 금액(100원 단위 내림, 0 아래로 안 간다). 지난 주기(off<0)엔 고정 지출을 섞지 않는다 */
 function budgetOf(m, off=0){
-  const lims=limitsOf(m), ks=Object.keys(lims), use=limitUsage(periodRows(off, ROWS.filter(r=>r.member===m)));
+  const lims=limitsOf(m), ks=Object.keys(lims), rows=periodRows(off, ROWS.filter(r=>r.member===m)), use=limitUsage(rows);
   const lim=ks.reduce((s,k)=>s+lims[k],0), used=ks.reduce((s,k)=>s+(use[k]||0),0), rest=lim-used;
+  const wait=off?0:fixedOf(m,rows).reduce((s,f)=>s+(f.wait&&lims[f.category]?f.amount:0),0), free=rest-wait;
   const p=periodProgress(m), days=p.len-p.day+1;
-  return {n:ks.length, lim, used, rest, days, daily:Math.max(0, Math.floor(rest/days/100)*100)};
+  return {n:ks.length, lim, used, rest, wait, free, days, daily:Math.max(0, Math.floor(free/days/100)*100)};
+}
+
+/* ── 고정 지출 계산 ── */
+const nameKey = s => String(s==null?"":s).replace(/\s/g,"").toLowerCase();
+/* 주기 p 안에서 그 항목이 나가는 날. due_day 는 달력 날짜라 주기의 두 달 중 어느 쪽인지 고르고, 그 달에 없는 날이면 말일로 본다.
+   시작일이 1~28일이라 어느 주기에나 정확히 한 번 있다(test_fixed.js 가 시작일 28가지 × 26달로 확인한다) */
+function dueOf(f, p){
+  const y=p.start.getFullYear(), mo=p.start.getMonth()+(f.due_day>=p.start.getDate()?0:1);
+  return ymd(new Date(y, mo, Math.min(f.due_day, new Date(y, mo+1, 0).getDate())));
+}
+/* 그 멤버의 고정 지출과 이번 주기의 상태 — hit 기록한 내역 / marked '이미 적었어요'로 표시함 / wait 아직 안 나감 / left 오늘부터 며칠.
+   기록했는지는 이번 주기 지출의 메모에 이름이 들어 있는지로 본다(띄어쓰기 무시).
+   ⚠️ 내역 한 건은 하나에만 붙인다 — 그냥 '들어 있나'만 보면 '자동차 보험'을 적은 순간 '보험'도 적은 것이 되어 알림이 사라진다.
+   이름과 똑같은 메모 → 카테고리까지 같은 메모 → 나머지 순으로, 같은 차례에선 긴 이름부터 */
+function fixedOf(m, rows){
+  const list=FIXED.filter(f=>f.member===m); if(!list.length) return [];
+  const p=billingPeriod(m), s=ymd(p.start), e=ymd(p.end), noon=parseDate(todayStr()).getTime();
+  const pool=(rows||periodRows(0, ROWS.filter(r=>r.member===m))).filter(r=>r.type!=="입금"&&!isNeutral(r)&&r.memo).map(r=>({r, k:nameKey(r.memo)}));
+  const keyed=list.map(f=>({f, k:nameKey(f.name)})).filter(x=>x.k).sort((a,b)=>b.k.length-a.k.length), hit={}, used=new Set();
+  [(x,t)=>t.k===x.k, (x,t)=>t.k.includes(x.k)&&t.r.category===x.f.category, (x,t)=>t.k.includes(x.k)].forEach(same=>keyed.forEach(x=>{
+    if(hit[x.f.id]) return;
+    const t=pool.find(t=>!used.has(t)&&same(x,t)); if(t){ used.add(t); hit[x.f.id]=t.r; }
+  }));
+  return list.map(f=>{
+    const due=dueOf(f,p), h=hit[f.id]||null, marked=!h && !!f.done_period && f.done_period>=s && f.done_period<=e;
+    return {...f, due, left:Math.round((parseDate(due).getTime()-noon)/DAY_MS), hit:h, marked, wait:!h&&!marked};
+  }).sort((a,b)=>b.wait-a.wait || (a.due<b.due?-1:a.due>b.due?1:0));
+}
+/* 등록 후보 — 지난 두 주기에 연달아, 메모·카테고리가 같고 금액 차이 10% 이내, 날짜 차이 4일 이내.
+   한 주기에 딱 한 번 나온 것만 본다(같은 값의 커피를 여러 번 산 것은 고정 지출이 아니다). 날짜는 달력 날짜로 잰다.
+   ⚠️ 후보일 뿐이다 — 자동으로 등록하지 않는다. 두 주기 전까지 필요해서 전체 내역이 와야 한다 */
+function fixedCands(m){
+  if(ROWS_PARTIAL) return [];
+  const mine=ROWS.filter(r=>r.member===m), have=FIXED.filter(f=>f.member===m).map(f=>nameKey(f.name));
+  const by=off=>{ const g={}; periodRows(off,mine).forEach(r=>{ const k=nameKey(r.memo); if(!k||r.type==="입금"||isNeutral(r)) return; const x=k+"\u0000"+r.category; (g[x]=g[x]||[]).push(r); }); return g; };
+  const last=by(-1), prev=by(-2), out=[];
+  Object.keys(last).forEach(k=>{
+    if(last[k].length!==1 || !prev[k] || prev[k].length!==1) return;
+    const a=last[k][0], b=prev[k][0], d=parseDate(b.date), y=d.getFullYear(), mo=d.getMonth()+1;
+    const same=new Date(y, mo, Math.min(d.getDate(), new Date(y,mo+1,0).getDate()), 12);      // 두 주기 전 날짜의 한 달 뒤
+    const gap=Math.round((parseDate(a.date)-same)/DAY_MS);
+    if(Math.abs(gap)>4 || Math.abs(a.amount-b.amount)>a.amount*.1 || have.some(n=>nameKey(a.memo).includes(n))) return;
+    // 자동이체는 쉬는 날을 만나면 뒤로 밀린다 — 두 날짜 중 이른 쪽이 원래 날이다
+    out.push({name:a.memo.trim(), category:a.category, amount:a.amount, method:a.method||"", account:a.account, due_day:gap>0?d.getDate():parseDate(a.date).getDate()});
+  });
+  return out.sort((a,b)=>b.amount-a.amount).slice(0,6);
 }
 
 /* ── 홈 ── */
@@ -2838,27 +3119,36 @@ function spendCurve(off){
   }
   return {from, end, v};
 }
-/* 챙길 것 — 넘은 한도 → 임박 → 이대로면 넘을 것 → 며칠째 안 적은 사람 */
-const GAP_DAYS = 4;
+/* 챙길 것 — 넘은 한도 → 임박 → 이대로면 넘을 것 → 곧 나가거나 지난 고정 지출 → 며칠째 안 적은 사람 */
+const GAP_DAYS = 4, FIX_SOON = 3;
+const leftWord = n => n<0 ? "나갈 날이 지났는데 기록이 없어요" : n>1 ? `${n}일 뒤 나가요` : n ? "내일 나가요" : "오늘 나가요";
 function homeTodos(){
   const all=memberFilter==="전체", t0=todayStr(), noon=parseDate(t0).getTime(), out=[];
   (all?MEMBERS:[memberFilter]).forEach(m=>{
-    const lims=limitsOf(m), use=limitUsage(periodRows(0, ROWS.filter(r=>r.member===m)));
+    const lims=limitsOf(m), rows=periodRows(0, ROWS.filter(r=>r.member===m)), use=limitUsage(rows);
     Object.keys(lims).forEach(cat=>{
       const u=use[cat]||0, j=limJudge(u,lims[cat],m);
       if(j.kind!=="ok") out.push({kind:j.kind, m, cat, title:all?`${m} ${cat}`:cat, sub:j.msg, r:u/lims[cat]});
     });
+    // 한 사람 것이 3건을 넘으면 한 줄로 — 몰아 적는 사람의 홈이 고정 지출로 다 차지 않게
+    const fs=fixedOf(m,rows).filter(f=>f.wait&&f.left<=FIX_SOON), nm=all?`${m} `:"", late=fs.filter(f=>f.left<0).length;
+    if(fs.length>3) out.push({kind:"fix", m, title:`${nm}고정 지출 ${fs.length}건 ${won(fs.reduce((s,f)=>s+f.amount,0))}`, sub:late===fs.length?leftWord(-1):late?`${late}건은 나갈 날이 지났는데 기록이 없어요`:"3일 안에 나가요", r:0});
+    else fs.forEach(f=>out.push({kind:"fix", m, cat:f.category, title:`${nm}${f.name} ${won(f.amount)}`, sub:leftWord(f.left), r:-f.left}));
     // 최근분만 온 상태에서 안 보이는 사람은 건너뛴다(없는 건지 아직 안 온 건지 모른다). 잔액 맞추기는 쓴 돈을 적은 게 아니다
     const last=ROWS.find(r=>r.member===m && r.date<=t0 && !isAdjust(r));
     const gap=last?Math.round((noon-rowTime(last))/DAY_MS):0;
     if(gap>=GAP_DAYS){ const d=parseDate(last.date); d.setDate(d.getDate()+1);
       out.push({kind:"gap", m, date:ymd(d), title:`${m} 마지막 기록이 ${gap}일 전이에요`, sub:`${dayLabel(ymd(d))}부터 이어서 적기`, r:0}); }
   });
-  const ord={over:0,warn:1,pace:2,gap:3};
+  const ord={over:0,warn:1,pace:2,fix:3,gap:4};
   return out.sort((a,b)=>ord[a.kind]-ord[b.kind] || b.r-a.r);
 }
 const GO_IC = `<svg class="i-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
-const todoRow = t => `<button type="button" class="item" onclick="${t.kind==="gap"?`openSheetFor('${jsq(t.m)}','${t.date}')`:`openBudget('${jsq(t.m)}','${jsq(t.cat)}')`}"><span class="i-ic" aria-hidden="true">${t.kind==="gap"?"✏️":icon(t.cat)}</span><span class="i-bd"><span class="i-t">${esc(t.title)}</span><span class="i-sub${t.kind==="over"?" r":t.kind==="gap"?"":" w"}">${esc(t.sub)}</span></span>${GO_IC}</button>`;
+const todoRow = t => {
+  const go = t.kind==="gap" ? `openSheetFor('${jsq(t.m)}','${t.date}')` : t.kind==="fix" ? `openFix('${jsq(t.m)}')` : `openBudget('${jsq(t.m)}','${jsq(t.cat)}')`;
+  const tone = t.kind==="over" ? " r" : t.kind==="warn"||t.kind==="pace" ? " w" : "";
+  return `<button type="button" class="item" onclick="${go}"><span class="i-ic" aria-hidden="true">${t.kind==="gap"?"✏️":t.cat?icon(t.cat):"📅"}</span><span class="i-bd"><span class="i-t">${esc(t.title)}</span><span class="i-sub${tone}">${esc(t.sub)}</span></span>${GO_IC}</button>`;
+};
 function openSheetFor(m, date){ memberNew=m; openSheet(); $("fDate").value=date; syncDateDisp(); }
 function dayWord(s){ const y=new Date(); y.setDate(y.getDate()-1); return s===todayStr()?"오늘":s===ymd(y)?"어제":dayLabel(s); }
 
@@ -2871,16 +3161,16 @@ function viewHome(){
   let h=memberFilterPills()+`<div class="sec"><div class="hero">`, tip="선을 짚으면 그날까지 쓴 돈이 나와요";
   if(b&&b.n){
     const e=billingPeriod(m).end, lims=limitsOf(m), ex=netSplit(periodRows(0)).exp, out=Object.keys(ex).reduce((s,k)=>s+(lims[k]?0:ex[k]),0);
-    h+=`<div class="h-l">${e.getMonth()+1}월 ${e.getDate()}일까지 더 쓸 수 있는 돈</div><div class="h-v${b.rest<0?" r":""}">${comma(b.rest)}<small>원</small></div>
-      <p class="h-p">${b.rest<0?`한도를 넘었어요. 오늘 포함 ${b.days}일 남았어요`:b.daily?`하루 <b>${won(b.daily)}</b>씩, 오늘 포함 ${b.days}일`:`오늘 포함 ${b.days}일 남았어요`}</p>
-      <p class="h-s">한도 ${won(b.lim)}에서 쓴 돈 ${won(b.used)}을 뺀 금액이에요.${out>0?` 한도가 없는 곳에 쓴 ${won(out)}은 빠져 있어요.`:""}</p>`;
+    h+=`<div class="h-l">${e.getMonth()+1}월 ${e.getDate()}일까지 더 쓸 수 있는 돈</div><div class="h-v${b.free<0?" r":""}">${comma(b.free)}<small>원</small></div>
+      <p class="h-p">${b.rest<0?`한도를 넘었어요. 오늘 포함 ${b.days}일 남았어요`:b.free<0?`고정 지출까지 나가면 한도를 넘어요. 오늘 포함 ${b.days}일 남았어요`:b.daily?`하루 <b>${won(b.daily)}</b>씩, 오늘 포함 ${b.days}일`:`오늘 포함 ${b.days}일 남았어요`}</p>
+      <p class="h-s">한도 ${won(b.lim)}에서 쓴 돈 ${won(b.used)}${b.wait?`과 아직 안 나간 고정 지출 ${won(b.wait)}`:""}을 뺀 금액이에요.${out>0?` 한도가 없는 곳에 쓴 ${won(out)}은 빠져 있어요.`:""}</p>`;
     if(cmp) tip=cmp;
   } else h+=`<div class="h-l">이번 주기에 쓴 돈</div><div class="h-v">${comma(tot)}<small>원</small></div>${cmp?`<p class="h-p">${cmp}</p>`:""}`;
   h+=`</div>`;
   if(b&&!b.n) h+=noLimBox(m);
   if(tot>0||has) h+=homeChart(cur, prev, has, tip);
   const todo=homeTodos();
-  h+=`<div class="sec-t">챙길 것</div>`+(todo.length?todo.map(todoRow).join(""):`<p class="h-s" style="padding:11px 0">지금은 챙길 게 없어요.</p>`);
+  h+=`<div class="sec-t">챙길 것<button type="button" class="sec-a" onclick="openFix('${jsq(one?m:defMember())}')">고정 지출 보기</button></div>`+(todo.length?todo.map(todoRow).join(""):`<p class="h-s" style="padding:11px 0">지금은 챙길 게 없어요.</p>`);
   // 이동의 두 줄은 날짜가 같아 붙어 있다 — 앞쪽 일부만 묶어도 맨 위 네 줄은 정확하다
   const recent=mergeTransfers(myRows().slice(0,80)).slice(0,4);
   h+=`<div class="sec-t">최근 내역${recent.length?`<button type="button" class="sec-a" onclick="searchQ='';goTab('list')">전체 보기</button>`:""}</div>`;
@@ -2979,7 +3269,7 @@ function viewBudget(){
     const b=budgetOf(m,periodOffset), p=periodProgress(m);
     h+=limBar(limPct(b.used,b.lim), limState(b.used,b.lim), now?paceOf(m):null)
       +`<p class="h-p">한도 ${won(b.lim)}${b.rest<0?`보다 <b class="r">${won(-b.rest)}</b> 더 썼어요`:` 중 <b>${won(b.rest)}</b> ${now?"남았어요":"남겼어요"}`}</p>
-      <p class="h-s">${now?`세로선이 오늘(${p.day}/${p.len}일째)이에요. 막대가 선보다 길면 하루 평균보다 빨리 쓰는 중이에요.`:"지금 한도 기준으로 비교했어요."}</p>`;
+      ${b.wait?`<p class="h-s">아직 안 나간 고정 지출 ${won(b.wait)}이 있어요.</p>`:""}<p class="h-s">${now?`세로선이 오늘(${p.day}/${p.len}일째)이에요. 막대가 선보다 길면 하루 평균보다 빨리 쓰는 중이에요.`:"지금 한도 기준으로 비교했어요."}</p>`;
   }
   h+=`</div><div class="seg">${segBtns([["category","카테고리별"],["method","결제수단별"]],catBy,"setCatBy")}</div>`;
   if(!byCat&&x.tot!==net.expTot) h+=`<p class="h-s" style="margin-top:10px">결제수단별은 환불을 빼기 전 금액이라 다 더하면 위의 쓴 돈보다 많아요.</p>`;
@@ -4314,7 +4604,8 @@ function setType(t){
   // 수정 중엔 순서를 다시 매기지 않는다 — 설정에서 지운 값(ensureOpt로 넣은 것)이 목록에서 빠져 사라진다
   if(editId) renderOften(); else refreshCatList(true);
 }
-function openSheet(){
+/* pre = 채워서 열 고정 지출(recordFix) {member, name, amount, category, method, account, date} */
+function openSheet(pre){
   if(!MEMBERS.length){ toast("설정에서 멤버를 먼저 추가해주세요"); return; }
   editId=editLegs=null;
   $("sheetTitle").textContent="내역 추가";
@@ -4322,10 +4613,18 @@ function openSheet(){
   $("fDate").value=todayStr(); syncDateDisp();
   $("fAmount").value="";
   showTypes(["지출","입금","이동"]);
+  if(pre) memberNew=pre.member;
   memberVal=(memberNew&&MEMBERS.includes(memberNew))?memberNew:defMember();
   renderMemberSeg();
   setType("지출");
   refreshCatList();
+  if(pre){
+    $("fAmount").value=comma(pre.amount); $("fMemo").value=pre.name; $("fDate").value=pre.date; syncDateDisp();
+    ensureOpt("fCategory",pre.category); ensureOpt("fAccount",pre.account);
+    if(pre.method!=null) ensureOpt("fMethod",pre.method);      // null 이면 '아직 안 고름'으로 둔다 — 저장할 때 고르게 한다
+    acctAuto=false; showAcctHint(); showSheet();
+    return;                                                    // 키보드를 띄우지 않는다 — 채운 내용을 가린다
+  }
   autoAccount();
   showSheet();
   // 금액부터 친다 — 시트를 열고 금액 칸을 한 번 더 누르던 탭을 없앤다.
@@ -4383,6 +4682,7 @@ function closeSheet(){
   sheetSaved=[]; syncFoot(); syncKb();
   if(_renderDue) renderKeepScroll();
   if(_syncDue){ _syncDue=false; onVisible(); }
+  if(_fixBack){ const m=_fixBack; _fixBack=null; openFix(m); }
 }
 $("fAmount").addEventListener("input",e=>{ fmtNum(e.target); $("rowAmount").classList.remove("miss"); });
 
@@ -4391,7 +4691,7 @@ $("fAmount").addEventListener("input",e=>{ fmtNum(e.target); $("rowAmount").clas
    확대 중(scale>1)엔 줄어든 게 키보드 탓이 아니므로 0으로 둔다. 80px 미만은 주소창 변화로 본다. */
 function syncKb(){
   const v=window.visualViewport; if(!v) return;
-  const o=$(navOpen("balOv")?"balOv":"overlay"), st=document.documentElement.style, cur=parseFloat(st.getPropertyValue("--kb"))||0;
+  const o=$(["balOv","fixOv"].find(navOpen)||"overlay"), st=document.documentElement.style, cur=parseFloat(st.getPropertyValue("--kb"))||0;
   let kb=0;
   if(o.classList.contains("open") && v.scale<1.05) kb=Math.round(o.getBoundingClientRect().bottom+cur-v.offsetTop-v.height);
   if(kb<80) kb=0;
@@ -4411,6 +4711,7 @@ document.addEventListener("keydown",e=>{
   else if($("duOv").classList.contains("open")) closeDeviceUser();
   else if($("balOv").classList.contains("open")) closeBal();
   else if($("sugOv").classList.contains("open")) closeSug();
+  else if($("fixOv").classList.contains("open")) fixBack();
   else if($("overlay").classList.contains("open")) closeSheet();
   // authOv(로그인 게이트)는 의도적으로 제외 — ESC로 닫히면 게이트가 아니다
 });
