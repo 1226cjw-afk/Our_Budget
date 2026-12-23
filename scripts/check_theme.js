@@ -62,7 +62,6 @@ const LIGHT = {
 };
 const CHART_LIGHT = {
   "--s1": "#2a78d6", "--s2": "#eb6834", "--s3": "#1baf7a",
-  "--s4": "#eda100", "--s5": "#e87ba4", "--s6": "#4a3aa7",
 };
 const rootIdx = style.search(/(^|\n)\s*:root\s*\{/);
 const rootBlock = rootIdx < 0 ? "" : stripComments(blockAt(style, rootIdx));
@@ -74,7 +73,7 @@ check("라이트 토큰 12개가 :root 에 있다", missLight.length === 0,
   "누락/불일치: " + (missLight.join(", ") || "(:root 블록을 못 찾음)"));
 
 const missCl = Object.entries(CHART_LIGHT).filter(([k, v]) => !hasVar(rootBlock, k, v)).map(([k]) => k);
-check("차트 슬롯 6개(라이트)가 :root 에 있다", missCl.length === 0, "누락/불일치: " + missCl.join(", "));
+check("차트 색 3개(라이트)가 :root 에 있다", missCl.length === 0, "누락/불일치: " + missCl.join(", "));
 
 /* ══════ 2. 다크는 prefers-color-scheme 안에만 ══════ */
 const DARK = {
@@ -85,7 +84,6 @@ const DARK = {
 };
 const CHART_DARK = {
   "--s1": "#3987e5", "--s2": "#d95926", "--s3": "#199e70",
-  "--s4": "#c98500", "--s5": "#d55181", "--s6": "#9085e9",
 };
 const darkIdx = style.search(/@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)/);
 const darkBlock = darkIdx < 0 ? "" : stripComments(blockAt(style, darkIdx));
@@ -95,7 +93,7 @@ check("다크 토큰 12개가 미디어쿼리 안에 있다", missDark.length ==
   "누락/불일치: " + (missDark.join(", ") || "(다크 미디어쿼리를 못 찾음)"));
 
 const missCd = Object.entries(CHART_DARK).filter(([k, v]) => !hasVar(darkBlock, k, v)).map(([k]) => k);
-check("차트 슬롯 6개(다크)가 미디어쿼리 안에 있다", missCd.length === 0, "누락/불일치: " + missCd.join(", "));
+check("차트 색 3개(다크)가 미디어쿼리 안에 있다", missCd.length === 0, "누락/불일치: " + missCd.join(", "));
 
 // 요청이 "OS 가 다크일 때만" 이었다 — 수동 토글을 만들면 그 계약이 깨진다
 check("수동 테마 토글이 없다",
@@ -179,23 +177,16 @@ check("고아 class 가 없다", orphans.length === 0,
 //    검사기가 그걸 코드로 오인한다(실제로 CAT_PALETTE 주석에 걸려 오탐이 났다).
 const jsCode = js.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
 
-check("카테고리 색을 순환시키지 않는다",
-  !/CAT_PALETTE/.test(jsCode) && /_catSlots/.test(jsCode),
-  "팔레트 인덱스 순환이 살아 있다 — 안전한 색은 6개뿐이라 같은 차트에 같은 색이 두 번 나온다");
-check("차트 계열 상한이 6(+기타)다", /\bTOPN\s*=\s*6\b/.test(jsCode),
-  "TOPN 이 6 이 아니다 — 검증된 슬롯은 6개뿐이라 넘으면 순환이 생긴다");
-check("도넛에도 상한이 걸렸다", /donut\s*:\s*donutArr\b/.test(jsCode),
-  "도넛이 curCatArr 전량을 넘긴다 — 슬라이스가 카테고리 수만큼 생긴다");
-// 하드코딩 hex 가 한 개도 없는 것이 'CSS 변수를 읽는다'의 진짜 증거다.
-// (cssVar("--s1") 같은 리터럴 앵커는 cssVar("--s"+n) 형태를 못 잡아 오탐이 났다.)
+// 색으로 가르는 계열은 연말정산의 신용·체크·현금영수증 셋뿐이다. 카테고리를 색으로 나누는 차트는 2026-12-24 에 없앴다
+// (라이트·다크 양쪽에서 구별되는 색이 여섯 개뿐이라 카테고리가 늘면 같은 색이 두 번 나온다). 넷째 색을 만들려면 validate_palette.js 부터.
+const slots = [...new Set((html.match(/--s\d+\b/g) || []))].sort();
+check("계열 색은 세 개뿐이다", slots.join() === "--s1,--s2,--s3", "지금 있는 것: " + slots.join(" "));
+// 막대·선의 색은 전부 CSS 변수로 쓴다 — SVG가 어두운 화면을 저절로 따라간다. 생 hex 가 하나도 없는 것이 그 증거다
 const jsHex = [...new Set(jsCode.match(/#[0-9a-fA-F]{6}\b/g) || [])];
-check("차트·인라인에 하드코딩 hex 가 없다", jsHex.length === 0 && /const\s+cssVar\s*=/.test(jsCode),
-  jsHex.length ? "남은 색: " + jsHex.join(" ") : "cssVar 헬퍼가 없다");
-check("이중 축이 없다", !/\byInc\s*:/.test(jsCode),
-  "보조축 yInc 가 남아 있다 — 두 축은 없는 상관관계를 만든다");
-check("OS 테마 전환에 반응한다",
-  /matchMedia\s*\(\s*["']\(\s*prefers-color-scheme\s*:\s*dark\s*\)["']\s*\)[\s\S]{0,120}addEventListener/.test(jsCode),
-  "테마가 바뀌어도 차트가 옛 색으로 남는다");
+check("차트·인라인에 하드코딩 hex 가 없다", jsHex.length === 0, "남은 색: " + jsHex.join(" "));
+const fills = [...jsCode.matchAll(/(?:fill|stroke)="([^"$]+)"/g)].map(m => m[1]).filter(v => !/^(var\(--|none$|currentColor$|transparent$|url\(#)/.test(v));
+check("SVG의 색도 토큰만 쓴다", fills.length === 0, "토큰이 아닌 값: " + fills.join(" "));
+check("캔버스를 쓰지 않는다", !/<canvas|getContext\(/.test(jsCode), "캔버스는 이미 칠한 픽셀이라 테마가 바뀌어도 옛 색으로 남는다");
 
 /* ══════ 결과 ══════ */
 console.log("");

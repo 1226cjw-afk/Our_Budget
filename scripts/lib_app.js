@@ -121,12 +121,14 @@ function makeEnv() {
     document: doc, window: win, els, mainSets: () => mainSets,
     localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k,v) => store.set(k, String(v)),
                     removeItem: k => store.delete(k) },
-    supabase: { createClient: () => ({}) }, Chart: undefined,
+    supabase: { createClient: () => ({}) },
     setTimeout, clearTimeout, console, Intl, Date, Math, JSON,
     navigator: { userAgent: "node" }, sent, fetch: async (_u, o) => { sent.push(JSON.parse(o.body)); return {}; },   // 구글 시트 백업은 보내지 않고 적어만 둔다
     IntersectionObserver: win.IntersectionObserver,
     getComputedStyle: () => ({ getPropertyValue: () => "" }),
     confirm: () => true, alert(){}, innerHeight: 800,
+    // 뒤로가기 기록 — n 은 쌓은 횟수, backs 는 되돌아간 횟수(popstate 는 부르는 쪽이 onNavBack 으로 흉내 낸다)
+    history: { state: null, n: 0, backs: 0, pushState(x){ this.state = x; this.n++; }, replaceState(x){ this.state = x; }, back(){ this.backs++; } },
     __T: {}, Option: function(t, v){ this.text = t; this.value = v; },
   };
 }

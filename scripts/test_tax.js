@@ -31,7 +31,7 @@ function boot() {
                 querySelector: () => null, querySelectorAll: () => [], addEventListener(){} };
   const env = {
     document: doc, window: { addEventListener(){}, matchMedia: () => ({ addEventListener(){} }), scrollTo(){}, scrollY: 0 },
-    localStorage: { getItem: () => null, setItem(){}, removeItem(){} }, supabase: { createClient: () => ({}) }, Chart: undefined,
+    localStorage: { getItem: () => null, setItem(){}, removeItem(){} }, supabase: { createClient: () => ({}) },
     setTimeout, clearTimeout, console, Intl, Date, Math, JSON, navigator: {}, fetch: async () => ({}),
     IntersectionObserver: function(){ this.observe = () => {}; this.disconnect = () => {}; },
     getComputedStyle: () => ({ getPropertyValue: () => "" }), confirm: () => true, alert(){}, innerHeight: 800,

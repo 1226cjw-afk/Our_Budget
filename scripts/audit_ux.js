@@ -33,12 +33,14 @@ const { MOCK } = require(path.join(__dirname, "lib_mock.js"));
 
 const SHOTS = [
   ["home", "홈"], ["list", "내역"], ["budget", "예산"],
-  ["analysis", "지출분석"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
+  ["analysis", "지출"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
   ["acct", "계좌"], ["master", "설정"],
   ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:trf", "이동 입력"], ["list:picker", "피커"],
   ["list:trfedit", "이동 수정"], ["list:undo", "되돌리기 안내"], ["acct:bal", "잔액 맞추기"],
   ["home:nolim", "홈(한도 없음)"], ["budget:open", "예산 펼침"], ["budget:method", "예산 결제수단별"], ["budget:sug", "한도 제안"],
   ["home:fix", "고정 지출"], ["home:fixadd", "고정 지출 추가"], ["home:fixedit", "고정 지출 고치기"], ["home:fixnone", "고정 지출 표 없음"], ["home:fixzero", "고정 지출 비어 있음"],
+  ["analysis:early", "지출(주기 초반)"], ["analysis:taxopen", "연말정산(다 펼침)"], ["analysis:taxun", "연말정산(안 고름)"],
+  ["master:family", "설정 가족"], ["master:cycle", "설정 결제 주기"], ["master:categories", "설정 카테고리"], ["master:methods", "설정 결제수단"], ["master:accounts", "설정 계좌"], ["master:warn", "설정 한도 경고"],
 ];
 
 const get = p => new Promise((res, rej) => {
@@ -52,6 +54,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PROBE = function () {
   var de = document.documentElement, H = innerHeight;
   function vis(el) {
+    if (el.checkVisibility && !el.checkVisibility()) return null;   // 접힌 <details> 안 — 자리는 있지만 안 보인다(펼친 화면은 따로 잰다)
     var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
     if (r.width < 1 || r.height < 1 || cs.visibility === "hidden" || cs.display === "none") return null;
     for (var p = el; p; p = p.parentElement) if (getComputedStyle(p).opacity === "0" && p !== el) return null;
@@ -175,16 +178,29 @@ const PROBE = function () {
 
   let fail = 0;
   const seen = { tiny: {}, hig: {} };
-  for (const [tabKey, tabName] of SHOTS) {
+  // 새 화면이 다 그려질 때까지 — 앞 화면을 새 화면으로 착각하지 않게 표시를 남기고 옮긴다
+  const go = async () => {
+    await send("Runtime.evaluate", { expression: "window.__old=1" });
     await send("Page.navigate", { url: TARGET });
-    await sleep(2400);
+    for (let i = 0; i < 80; i++) {
+      await sleep(100);
+      const r = await send("Runtime.evaluate", { returnByValue: true, expression: "!window.__old && typeof ROWS!=='undefined' && ROWS.length>0 && !ROWS_PARTIAL && !!document.querySelector('#main .sec')" });
+      if (r && r.result && r.result.value === true) return;
+    }
+    throw new Error("화면이 8초 안에 안 떴다");
+  };
+  for (const [tabKey, tabName] of SHOTS) {
+    await go();
     await send("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
     const [tab, seg] = tabKey.split(":");
     const open = seg === "nolim" ? "LIMITS={}; render();" : seg === "fix" ? "openFix('정우');" : seg === "fixadd" ? "openFix('정우'); openFixForm();" : seg === "fixedit" ? "openFix('정우'); openFixForm(FIXED[0].id);" : seg === "fixnone" ? "FIXED=[]; FIXED_READY=false; openFix('정우');" : seg === "fixzero" ? "FIXED=[]; ROWS=ROWS.filter(function(r){return r.memo!=='인터넷'}); openFix('정우');"
                  : seg === "open" ? "toggleBud('식비');" : seg === "method" ? "setCatBy('method');" : seg === "sug" ? "openSug('정우');" : seg === "trfedit" ? "editEntry(ROWS.find(isTransfer).id);" : seg === "undo" ? "toastUndo('삭제했어요', function(){});" : seg === "bal" ? "openBal('정우','국민은행');" : seg === "sheet" ? "openSheet();" : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);" : seg === "trf" ? "openSheet(); setType('이동');" : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
-               : seg ? `setAnView(${JSON.stringify(seg)});` : "";
+               : tab === "master" && seg ? `openSet(${JSON.stringify(seg)});`
+                 : seg === "early" ? "periodProgress=function(){return {day:3,len:30}}; render();"
+                 : seg === "taxopen" ? "tyOpen.how=tyOpen.mon=tyOpen.note=true; setAnView('tax');" : seg === "taxun" ? "MTMAP={}; setAnView('tax');"
+                 : seg ? `setAnView(${JSON.stringify(seg)});` : "";
     await send("Runtime.evaluate", { expression: `(function(){try{closeDeviceUser&&closeDeviceUser();}catch(e){} goTab(${JSON.stringify(tab)}); ${open}})()` });
-    await sleep(tab === "analysis" ? 2600 : 700);
+    await sleep(700);
     const r = await send("Runtime.evaluate", { returnByValue: true, expression: "(" + PROBE.toString() + ")()" });
     if (!r.result || r.result.type !== "string") { console.log(tabName, "측정 실패", JSON.stringify(r).slice(0, 300)); fail++; continue; }
     const p = JSON.parse(r.result.value);

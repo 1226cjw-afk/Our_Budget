@@ -69,7 +69,7 @@ const MOCK = `
     master_data:master,
     app_settings:[
       {key:"billing_start_정우",value:"25"},{key:"billing_start_지현",value:"21"},
-      {key:"warn_threshold",value:"80"},{key:"analysis_periods",value:"3"},
+      {key:"warn_threshold",value:"80"},
       {key:"cat_icon_식비",value:"🍚"},{key:"cat_icon_카페",value:"☕"},
       {key:"cat_icon_공과금",value:"💡"},{key:"cat_icon_장보기",value:"🛒"},
       {key:"cat_icon_교통/차량",value:"⛽"},{key:"cat_icon_월급",value:"💰"},

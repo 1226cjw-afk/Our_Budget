@@ -40,7 +40,7 @@ function makeEnv() {
     localStorage:{ getItem:k=>store.has(k)?store.get(k):null,
                    setItem:(k,v)=>{store.set(k,String(v));}, removeItem:k=>{store.delete(k);} },
     supabase:{ createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}}}) },
-    getComputedStyle:win.getComputedStyle, Chart:undefined, setTimeout, clearTimeout,
+    getComputedStyle:win.getComputedStyle, setTimeout, clearTimeout,
     console, Intl, Date, Math, JSON, navigator:{userAgent:"node"},
     fetch:async()=>({ok:true,json:async()=>({})}),
     IntersectionObserver:win.IntersectionObserver, __T:{} };

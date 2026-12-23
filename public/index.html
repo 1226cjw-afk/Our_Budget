@@ -28,23 +28,22 @@
      시각적으로 잃는 게 없는 이유: 이 CSS 의 @font-face 92개가 전부 font-display:swap 이라
      폴백으로 먼저 그렸다가 교체되는 깜빡임은 '지금도 이미' 일어난다. 첫 페인트만 앞당겨질 뿐이다.
      바이트·요청 수도 동일(494KB/12개)하고 폰트는 그대로 92개 다 로드된다 — 실측으로 확인했다.
-     ⚠️ rel="stylesheet" 단독으로 되돌리지 말 것. test_lazy_chart.js 가 이 배선을 검사한다. -->
+     ⚠️ rel="stylesheet" 단독으로 되돌리지 말 것. test_head.js 가 이 배선을 검사한다. -->
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet"></noscript>
 <!-- defer: HTML 파싱을 막지 않음(헤더·스피너 즉시 페인트). DOMContentLoaded 이후에만 쓰여 안전.
-     ⚠️ 여기에 chart.js를 다시 추가하지 말 것 — defer는 DOMContentLoaded를 막으므로
-     분석 탭 전용 라이브러리가 첫 DB 요청 앞에 줄을 선다. 지연 로드는 ensureChart(). -->
+     ⚠️ 한 화면에서만 쓰는 라이브러리를 여기에 추가하지 말 것 — defer는 DOMContentLoaded를 막으므로
+     그 파일이 첫 DB 요청 앞에 줄을 선다(차트 라이브러리가 그랬다, 2026-08-24 실측). -->
 <!-- ⚠️ 버전은 정확히 고정한다(@2 같은 범위 금지). 범위 URL은 캐시가 7일이라 일주일마다 첫 화면 경로에서
      다시 받고, 새 버전이 나오면 테스트 없이 가족 폰에 자동 적용된다. 고정 URL은 1년 immutable
      (2026-10-05 실측: @2 → max-age=604800 / @2.117.2 → max-age=31536000, immutable, 바이트 동일).
-     올릴 땐 버전 문자열만 바꾸고 test_lazy_chart.js 의 기대값도 같이 바꿀 것. -->
+     올릴 땐 버전 문자열만 바꾸고 test_head.js 의 기대값도 같이 바꿀 것. -->
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script>
 <!-- 파비콘(SVG)·홈화면 아이콘(PNG data URI) — 단일 파일 배포라 외부 이미지 없이 인라인 -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'14'%20fill%3D'%2314161A'%2F%3E%3Ctext%20x%3D'32'%20y%3D'46'%20font-family%3D'-apple-system%2Csystem-ui%2Csans-serif'%20font-size%3D'38'%20font-weight%3D'700'%20fill%3D'%23FFFFFF'%20text-anchor%3D'middle'%3E%E2%82%A9%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAB4CAYAAAA5ZDbSAAAH9klEQVR4Aeyba2wUVRTHz/IFgjwiFiUaSRD8YESIEB/AB19YWlD7UoOYKH1Q5CkEgVIKaIIplLeRYPwg8ip0t91d/ajQQnmVYMHy8guPVpRgiwgSwAhJ2bNhyszeO9udndm5d25P09mZOXPuuef8fzm7e6fTbmmPPt5Om7oadAP6UVoBAqw0XgACTIAVV0Dx8qiDCbDiCiheHnUwAVZSgS5TFHWw4qgJMAFWXAHFy6MOJsCKK6B4edTBBFhxBRQvjzq4awFWvNouWB51sOLQCTABVlwBxcujDibAiiugeHnUwQRYcQUUL486OApY3RcCrC7baGUEOCqDui8EWF220coIcFQGdV8IsLpso5UR4KgM6r4QYHXZRisjwFEZ1H2JD1jdurtMZQRYcdQEmAArroDi5VEHE2DFFVC8POpgAuyuAoMHD4alSxbDti2bYdIHE92dPInZPpw0MZor5vzUoEFJREjtEKk6ePSol6HhUD3MmjkdMjLSYcP6NVCQPzm1CvCiJ2grnlII69etieaKOR9pOAAvvfhCgqPdcZMKcF5eLlP1krJFjE0Ww6KSBUwqubnZjE2kQSrA165dY7To1atXtEOYC4INmZnjAHOLTePq1X9iTULPpQJcW1vHFSMnO5trF2nMzeHnVF+/X2RazNxSAT546DC0tV1hkhwf6Zbu3bszdlEGzCVjXDozPeZ+uOEIYxdpkAowCuEPBHBn2Hr06AHjMzMMNqsnhQX5cLKpERqPNsDny8qsDjf4T5iQCZiTwRg5qfL7I69y/UoHOBT6gatQno0vL5M//ghWlC+HAQMGwMCBT8KM6dPgk6lTuPMkYszLzeG6BYP83LnOLhmlA9x04iScO3+eKX9c5C2xT58+jL0zw0M9e0LZ4hLGbe6cTwGvMRc6MfTt2xfS3xzLeJ09ew5OnjrF2EUbpAOMggSDYdwxW9Y7bzG2zgxFRQWAUGL9+vV7GAoL82PNnZ5nZb3N9akJhrh20UZLgN1K1u+v5k5l9s2V6xwxYofOnjUjcsT/xbdq9OFf5Vvzcvjfnqurg/wBgq1SAm5uaYGmphOMNGPGjIb+aWmM3cyA3Rvvbd1qF6elPQKjInfbYuc7fvxXwJxj7TKcSwkYheG95fl8Pkj0ThF2ZrzuxTlws9LF77/3Lvh8Phxm2Hi5GhwEnkgLOFBdA+3t7Yw0ib5NT4ncJ47XvVpgK13MmxtzJMCamib7kSNHQDgYgLa//uzYfjt9gtstI0Y83+Gj9489XlzKfnM2mR6WlJUmFHP48GFMCJ/PB5irfn6sBWtinAUYhHcw3hWq2rkd8PNVQP0pmRJrqdy+FbC2lExgIahwwE8PGcJdxlioQUpXfOvH2kQnJxzw9X+vi9YgZfO3tramLHaigYUDvnjxD6jyBxLNV4hfMpNiTa1tbckMdXSMcMBYzcxZcyArOw+Wf1kOq1avNWxr122Au3fvopthu3HjhsEPx+0/cNDgo52cv3CB8W1ubtEuG/b45z6Mpd9wLoNT5OT/O3cAc9P74THWgLVgTRE34b9SAEYVDh1ugA1ffQ0Vq9YYtvIVFRAO/4guhq13796wp7auw3fjxk0wfNhzBh/tpLCwuMNPiz91Gv8O19ChQwFjaX779tUDzqXF0vahUBgwN81P22MNWIvmJ3ovDeB4QpitM/Xr0uLiIuCte3fvqYVTp88w4Y8dOw51e/cxdvxypL9HbXZjpaYmxIyV0SAFYFwz4tpRv5bUH++s3MbVDh960/xKFy3k+ox943XTNe5rr77CHaNfFxfk8x/681dVmsbFWrAmbnCXjcIB41qR1sGpoy4cMK4VeX/OS13J7kTGt3qszZ3ZzGcRDpjWweZwnLgiHDCtg53AaB7DDmDzqBav4JoxK5u/Dsa1pbZ9v4X/ZSt2OnzkRxuT6L7ZZF0cG/u7zVuYNbV+DloHxyp2/xzXjriG1NaTvP38BSVwobn5/gjzXVHRVGbdy4unt5mti/WznD5zBhaWlMaNjTVgLfpxIo+l6GArAuzaFf/R1J9+3s1d93Y2h9m6WD/OK2tffc6eA2x200MrqqJitXZoeb+yk7E1wbDlmKIHeA5wS8vvcPToL1zdsHvxsVvuxQSMjY3HoLZuL9cT/2Ph0qVL3GsyGz0HGMUMhfkPmJeXr8TLtjazLjZ7lNfWZC4M9iTgHZU74fLlywZ5tm7bkdRnryFI5AQ/iwOBmsjRg1/8j0F8RuyBxTtHngR869ZtmDZjdsejtZu++Rbmfcb+r26yGObNXwDYsVeu/A07KndBesZ4uHnzZrLhhI7zJGBU7EDkb79j0zOh/2NPwNJlX6DJse327f8Al03PPDsM5sydB/i5rwvuqUPPAvaUygKTJcACxXdjagLshsoC5yDAAsV3Y2oC7IbKAucgwALFd2NqAuyGygLnIMACxXdjagcBu5EuzWFVAQJsVTGP+RNgjwGzmi4BtqqYx/wJsMeAWU2XAFtVzGP+BNhjwKymS4CtKuYxfwJsG5jcAQiw3HxsZ0eAbUsodwACLDcf29kRYNsSyh2AAMvNx3Z2BNi2hHIHIMBy87GdHQG2LaHcAVIHWO66u0x2BFhx1ASYACuugOLlUQcTYMUVULw86mACrLgCipdHHew0YMniEWDJgDidDgF2WlHJ4hFgyYA4nQ4BdlpRyeIRYMmAOJ0OAXZaUcniEWDJgDidDgF2WlHJ4rkGWLK6u0w69wAAAP//9vW2twAAAAZJREFUAwDHX1yGKM3gEQAAAABJRU5ErkJggg==">
 <!-- ⚠️ 네트워크 태그는 위(아이콘 data URI 앞)로 옮겼다 — 여기 두면 아이콘이 다 와야 발견된다.
-     chart.js는 여기서 뺐다: defer는 DOMContentLoaded를 막으므로 분석 탭 전용 72KB가
-     첫 DB 요청을 붙잡고 있었다(2026-08-24 실측). 지금은 ensureChart()가 탭 열 때 받는다. -->
+     막대와 선은 전부 직접 그린 SVG라 차트 라이브러리를 받지 않는다(2026-12-24 제거). -->
 <script>
 const SUPABASE_URL  = "https://hqyvkyflakhuvethrstw.supabase.co";
 const SUPABASE_ANON = "sb_publishable_phZGH7odPTBoB4z8FQF_4A_mO2ltQ6J";
@@ -82,10 +81,8 @@ const FAMILY_EMAIL  = "1226cjw@gmail.com";
   --inc:#0F6B4F;       /* 수입 금액 — 오직 이 뜻 */
   --warn:#9A5B14;      /* 한도 임박 */
   --on-ink:#FFFFFF;    /* 잉크 채움 위 글자 */
-  /* 차트 카테고리 — validate_palette.js 6검사 전 항목 PASS (surface #FFFFFF).
-     ⚠️ 시맨틱 예약색(빨강·초록)은 슬롯에 넣지 않는다. */
+  /* 연말정산 막대의 세 색(체크·신용·현금영수증) — validate_palette.js 로 확인(surface #FFFFFF). 빨강·초록 예약색은 쓰지 않는다 */
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a;
-  --s4:#eda100; --s5:#e87ba4; --s6:#4a3aa7;
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -102,9 +99,8 @@ const FAMILY_EMAIL  = "1226cjw@gmail.com";
     --inc:#4FCB96;
     --warn:#D9A054;
     --on-ink:#101215;
-    /* 같은 6색을 다크 서피스(#101215)에 다시 스텝한 것 — 자동 반전이 아니다 */
+    /* 같은 세 색을 다크 서피스(#101215)에 다시 스텝한 것 — 자동 반전이 아니다 */
     --s1:#3987e5; --s2:#d95926; --s3:#199e70;
-    --s4:#c98500; --s5:#d55181; --s6:#9085e9;
   }
 }
 
@@ -373,67 +369,20 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .l-edit button:hover{border-color:var(--ink)}
 
 /* ── 분석 ── */
-.panel{
-  background:none;border:none;border-radius:0;
-  padding:0;margin-bottom:0;
-}
-.p-t{
-  display:flex;align-items:baseline;gap:8px;
-  font-size:.8125rem;font-weight:650;letter-spacing:-.01em;
-  padding:22px 0 8px;border-bottom:1px solid var(--line-2);margin-bottom:0;
-}
-.p-sub{font-size:.75rem;font-weight:500;color:var(--ink-3);margin-left:auto;
-  background:none;border:none;padding:0;border-radius:0}
-.p-body{font-size:.8125rem;line-height:1.9;color:var(--ink-2);white-space:pre-line;padding-top:12px}
-.arow{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-.arow:last-child{border:none}
-.a-mo{flex:1;font-size:.875rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:450}
-.a-tag{font-size:.6875rem;font-weight:600;padding:1px 7px;border-radius:6px;border:1px solid var(--line-2);color:var(--ink-3)}
-.a-tag.rec{background:var(--fill);color:var(--ink-2)}
-.a-v{font-size:.875rem;font-weight:600;white-space:nowrap;letter-spacing:-.02em}
-.a-cat{color:var(--ink-3);font-size:.75rem;margin-left:4px}   /* 같은 메모가 여러 카테고리에 있을 때만 붙는다 */
-.a-more{font-size:.75rem;color:var(--ink-3);padding:10px 0 2px;text-align:right}
-
-/* 분석 요약 메트릭 — 세로 룰선으로 나눈 칸 */
-.astat{display:flex;margin-bottom:0;border-bottom:1px solid var(--line)}
-.astat .am{flex:1;position:relative;padding:15px 0 14px;background:none;border:none;border-radius:0}
-.astat .am+.am{border-left:1px solid var(--line);padding-left:14px}
-.astat .am-l{margin-bottom:3px}
-.astat .am-v{font-size:1.0625rem;font-weight:700;letter-spacing:-.03em;margin-top:1px}
-.am-sub{font-size:.6875rem;font-weight:550;color:var(--ink-3);margin-top:5px}
-.am-d{display:inline-flex;align-items:center;gap:2px;font-size:.6875rem;font-weight:700;padding:0}
-.am-d.r{color:var(--exp)}
-.am-d.g{color:var(--inc)}
-.am-d.f{color:var(--ink-3)}
-
-/* 도넛 차트 (중앙 총액 + 커스텀 범례) */
-.donut-wrap{position:relative;max-width:220px;margin:22px auto 0}
-.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
-.dc-l{font-size:.6875rem;color:var(--ink-3);font-weight:600}
-.dc-v{font-size:1.25rem;font-weight:700;color:var(--ink);letter-spacing:-.03em;margin-top:1px}
-/* 범례 = 직접 라벨. 라이트에서 --s3/--s4/--s5 가 흰 배경 대비 3:1 미만이라
-   식별이 색에만 의존하면 안 된다(dataviz relief rule). 이름+금액을 반드시 함께 낸다. */
-.dlegend{display:flex;flex-direction:column;gap:0;margin-top:18px}
-.dlg{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.875rem}
-.dlg:last-child{border-bottom:none}
-.dlg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
-.dlg-nm{color:var(--ink);font-weight:450;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dlg-v{color:var(--ink);font-weight:600;letter-spacing:-.02em}
-.dlg-p{color:var(--ink-3);font-weight:550;font-size:.75rem;min-width:34px;text-align:right}
-
-/* 스마트 분석 인사이트 */
-.ins{display:flex;gap:11px;padding:14px 0;border-bottom:1px solid var(--line)}
-.ins:last-child{border:none}
-.ins-ic{width:30px;height:30px;min-width:30px;border-radius:8px;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:.9375rem}
-.ins-bd{flex:1;min-width:0}
-.ins-t{font-size:.875rem;font-weight:600;margin-bottom:2px;line-height:1.45;letter-spacing:-.01em}
-.ins-b{font-size:.8125rem;color:var(--ink-2);line-height:1.6;font-weight:450}
-.ins.warn .ins-ic{background:var(--fill)}
-.ins.warn .ins-t{color:var(--exp)}
-.ins.tip .ins-ic{background:var(--fill)}
-.ins.tip .ins-t{color:var(--ink)}
-.ins.good .ins-ic{background:var(--fill)}
-.ins.good .ins-t{color:var(--inc)}
+.say{font-size:1.25rem;font-weight:680;letter-spacing:-.025em;line-height:1.4;padding-top:20px;word-break:keep-all}   /* 화면의 결론 한 문장. 설정 하위 화면의 제목도 쓴다 */
+.sec-t small{font-size:.75rem;font-weight:500;color:var(--ink-2);letter-spacing:0}
+/* 어디서 달라졌나 — 가운데 선이 '지난 주기와 같음'. 오른쪽(진하게)은 더, 왼쪽(옅게)은 덜 쓴 것 */
+.df{display:grid;grid-template-columns:104px 1fr 88px;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 0;text-align:left;line-height:1.4;letter-spacing:inherit;border-bottom:1px solid var(--line);font-size:.875rem}
+button.df{transition:opacity .15s}
+button.df:active{opacity:.6}
+.df-n{min-width:0;overflow-wrap:anywhere;font-weight:500}
+.df-n small{display:block;font-size:.75rem;font-weight:450;color:var(--ink-2);letter-spacing:-.02em}
+.df-x{position:relative;align-self:stretch}
+.df-x::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line-2)}
+.df-x i{position:absolute;top:50%;height:12px;margin-top:-6px}
+.df-x .up{left:50%;background:var(--ink);border-radius:0 4px 4px 0}
+.df-x .dn{right:50%;background:var(--ink-3);border-radius:4px 0 0 4px}
+.df-d{text-align:right;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
 
 /* ── 계좌 ── */
 .acct-tot{
@@ -656,17 +605,13 @@ body.sheet-open{overflow:hidden}
 .s-btn:active{opacity:.8}
 .s-btn:disabled{opacity:.5;cursor:not-allowed}
 
-/* ── 마스터 데이터 관리 ── */
-.m-section{
-  background:none;border:none;border-radius:0;
-  padding:0;margin-bottom:0;
-}
+/* ── 설정 ── */
 .m-title{
   font-size:.8125rem;font-weight:650;color:var(--ink);letter-spacing:-.01em;
   padding:22px 0 8px;border-bottom:1px solid var(--line-2);margin-bottom:0;
   display:flex;align-items:center;gap:8px;
 }
-/* 섹션 제목 옆 꼬리표(멤버 이름·'전체 공통'). 옛 인라인 .66rem(10.6px)은 한글에 너무 작았다 → 11px 하한 */
+/* 작은 꼬리표('새 리포트' 등). 11px 하한 */
 .m-tag{font-size:.6875rem;color:var(--ink-3);font-weight:600}
 .m-list{margin-bottom:12px}
 .m-item{
@@ -674,7 +619,8 @@ body.sheet-open{overflow:hidden}
   padding:11px 0;border-bottom:1px solid var(--line);
 }
 .m-item:last-child{border:none}
-.m-nm{font-size:.875rem;color:var(--ink);font-weight:450}
+.m-bd{flex:1;min-width:0}
+.m-nm{font-size:.9375rem;color:var(--ink);font-weight:500;letter-spacing:-.01em;overflow-wrap:anywhere}
 .m-del{
   color:var(--ink-3);font-size:.72rem;font-weight:600;
   padding:4px 10px;background:transparent;
@@ -710,17 +656,15 @@ body.sheet-open{overflow:hidden}
   display:flex;align-items:center;justify-content:center;transition:all .15s;
 }
 .m-ico:active{border-color:var(--ink)}
-/* 앱 설정 행 */
-.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.set-row:last-child{border:none}
-.set-nm{font-size:.875rem;color:var(--ink);font-weight:450}
-.set-ds{font-size:.75rem;color:var(--ink-3);margin-top:2px;line-height:1.5}
-.set-in{
-  width:62px;text-align:center;padding:9px 6px;
-  border:1px solid var(--line-2);border-radius:8px;
-  background:var(--bg);color:var(--ink);font-family:inherit;font-size:1rem;outline:none;
-}
-.set-in:focus{border-color:var(--ink)}
+/* 목록의 한 줄 = 버튼 하나. 오른쪽에 지금 값 */
+.set-row{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:10px 0;text-align:left;line-height:1.4;letter-spacing:inherit;border-bottom:1px solid var(--line);transition:opacity .15s}
+.set-row:active{opacity:.6}
+.set-nm{font-size:.9375rem;font-weight:500;letter-spacing:-.01em;flex-shrink:0}
+.set-v{flex:1;min-width:0;text-align:right;font-size:.8125rem;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-back{display:inline-flex;align-items:center;gap:3px;min-height:44px;padding-right:12px;margin-top:6px;font-size:.875rem;font-weight:600;color:var(--ink-2)}
+.s-back svg{width:17px;height:17px}
+.s-back+.say{padding-top:4px}
+.fx-day .m-save{min-height:44px;padding:9px 18px}
 /* 이모지 선택 그리드 (아이콘 피커) */
 .emo-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:16px 20px 10px}
 .emo{
@@ -746,6 +690,7 @@ body.sheet-open{overflow:hidden}
 .wc-b{font-size:.8125rem;color:var(--ink-2);line-height:1.65}
 .wc-b b{color:var(--ink);font-weight:600}
 .sec>.warn-card{margin-top:14px}
+.sec>.wc-btn{min-height:44px}
 .wc-row{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left;line-height:1.5;font-size:.8125rem;color:var(--ink-2);border-top:1px solid var(--line-2)}
 .wc-row:first-of-type{margin-top:8px}
 .wc-row b{color:var(--ink);font-weight:600}
@@ -865,20 +810,7 @@ body.sheet-open{overflow:hidden}
 }
 .auth-btn:disabled{opacity:.5}
 
-/* ── 일회성 이상치 행 ── */
-.anom{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--line)}
-.anom:last-child{border:none}
-.anom-ic{width:30px;height:30px;min-width:30px;border-radius:8px;background:var(--fill);
-  display:flex;align-items:center;justify-content:center;font-size:.9375rem}
-.anom-bd{flex:1;min-width:0}
-.anom-t{display:flex;align-items:center;gap:7px;min-width:0}
-.anom-tt{font-size:.875rem;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.anom-x{flex-shrink:0;font-size:.6875rem;font-weight:600;color:var(--warn);background:none;
-  border:none;padding:0}
-.anom-s{font-size:.75rem;color:var(--ink-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.anom-v{font-size:.9375rem;font-weight:600;color:var(--exp);white-space:nowrap;letter-spacing:-.02em}
-
-/* ── 연말정산 (분석 탭 세그먼트) ── */
+/* ── 월간 리포트 · 연말정산 ── */
 .ty-cap{font-size:.75rem;color:var(--ink-3);line-height:1.6;margin:10px 0 14px}
 /* 월간 리포트 — 카드 대신 룰선(디자인 계약). 제목 버튼 전체가 펼치기 영역이라 터치 영역이 넉넉하다 */
 .rp{border-bottom:1px solid var(--line)}
@@ -892,93 +824,46 @@ body.sheet-open{overflow:hidden}
 .rp-bd b{color:var(--ink);font-weight:650}
 .rp-h{font-size:.8125rem;font-weight:650;color:var(--ink);padding:14px 0 6px}
 .rp-ft{font-size:.75rem;color:var(--ink-3);padding:4px 0 16px}
-.ty-sal{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:12px 0 10px}
-.ty-sal-v{font-size:1.3125rem;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
-.ty-bdg{font-size:.6875rem;font-weight:600;padding:1px 7px;border-radius:6px;letter-spacing:.01em;border:1px solid var(--line-2)}
-.ty-bdg.auto{color:var(--ink-3);background:var(--fill)}
-.ty-bdg.man{color:var(--ink);background:var(--fill-2);border-color:var(--line-2)}
-.ty-facts{display:flex;gap:0;margin-top:12px;border-top:1px solid var(--line)}
-.ty-fact{flex:1;background:none;border:none;border-radius:0;padding:11px 0}
-.ty-fact+.ty-fact{border-left:1px solid var(--line);padding-left:12px}
-.ty-fact-l{font-size:.6875rem;font-weight:600;color:var(--ink-3);letter-spacing:.01em;margin-bottom:3px}
-.ty-fact-v{font-size:.875rem;font-weight:600;letter-spacing:-.02em}
-/* 사용액 진행 바 — 신용/체크/현금 3색 스택 + 문턱 마커 */
-.tybar-o{position:relative;margin:4px 0 9px;padding-top:11px}
-.tybar-w{height:14px;background:var(--fill-2);border-radius:7px;overflow:hidden;display:flex;border:1px solid var(--line)}
-.tybar-s{height:100%;transition:width .5s cubic-bezier(.4,0,.2,1)}
-.tymk{position:absolute;top:5px;bottom:-3px;width:2px;background:var(--ink);border-radius:2px}
-.tymk::after{content:attr(data-l);position:absolute;top:-11px;left:50%;transform:translateX(-50%);
-  font-size:.6875rem;font-weight:600;color:var(--ink);white-space:nowrap}
-/* 수단별 올해 사용액 — 세로 리스트(3열 그리드는 360px에서 금액이 잘림) */
-.tyu{margin-top:13px;border-top:1px solid var(--line)}
-.tyu-i{display:flex;align-items:center;gap:7px;padding:10px 0;border-bottom:1px solid var(--line)}
-.tyu-d{width:9px;height:9px;border-radius:2px;flex-shrink:0}
-.tyu-n{font-size:.8125rem;font-weight:550;white-space:nowrap}
-.tyu-r{font-size:.6875rem;font-weight:600;padding:0;border-radius:0;white-space:nowrap;flex-shrink:0;color:var(--ink-3)}
-.tyu-x{margin-left:auto;text-align:right;min-width:0}
-.tyu-v{font-size:.875rem;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
-.tyu-s{font-size:.6875rem;color:var(--ink-3);margin-top:2px;white-space:nowrap}
-.tyu-i.tot{border-bottom:none}
-.tyu-i.tot .tyu-n{color:var(--ink-2)}
-.tyu-i.tot .tyu-v{font-size:.9375rem;font-weight:700;color:var(--ink)}
-/* 남은 공제 여력 */
-.tyrm-l{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.75rem;color:var(--ink-3);margin:12px 0 6px}
-.tyrm-l b{font-size:.8125rem;color:var(--ink);letter-spacing:-.02em}
-.tyrm-bw{height:11px;background:var(--fill-2);border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.tyrm-b{height:100%;border-radius:6px;background:var(--inc);transition:width .5s cubic-bezier(.4,0,.2,1)}
-.tyn{display:flex;gap:0;margin-top:15px;border-top:1px solid var(--line)}
-.tyn-i{flex:1;min-width:0;background:none;border:none;border-radius:0;padding:12px 0;position:relative}
-.tyn-i+.tyn-i{border-left:1px solid var(--line);padding-left:12px}
-.tyn-i.on{background:none}
-.tyn-i.on .tyn-v{color:var(--inc)}
-.tyn-l{display:flex;align-items:center;gap:5px;font-size:.6875rem;font-weight:600;color:var(--ink-3);margin-bottom:5px}
-.tyn-v{font-size:1.0625rem;font-weight:700;letter-spacing:-.03em}
-.tyn-s{font-size:.6875rem;color:var(--ink-3);margin-top:5px;line-height:1.5}
-.tyn-s b{color:var(--ink);font-weight:600}
-.tyn-tag{position:absolute;top:0;right:0;font-size:.6875rem;font-weight:600;color:var(--inc);
-  background:none;border:none;border-radius:0;padding:0}
-/* 남은 기간 시나리오 비교 */
-.tysc{margin-top:12px}
-.tysc-r{margin-bottom:13px}
-.tysc-r:last-child{margin-bottom:0}
-.tysc-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.8125rem;margin-bottom:6px}
-.tysc-n{font-weight:550}
-.tysc-v{font-weight:700;letter-spacing:-.02em;white-space:nowrap}
-.tysc-bw{height:9px;background:var(--fill-2);border-radius:5px;overflow:hidden}
-.tysc-b{height:100%;border-radius:5px;transition:width .5s cubic-bezier(.4,0,.2,1)}
-/* 결제수단 매핑 */
-.tym{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
-.tym:last-child{border:none}
-.tym-bd{flex:1;min-width:0}
-.tym-nm{font-size:.8125rem;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tym-a{font-size:.6875rem;color:var(--ink-3);margin-top:2px}
+/* 이름 : 금액 한 줄 */
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:.9375rem}
+.kv small{font-size:.75rem;color:var(--ink-2);margin-left:4px}
+.kv b{font-weight:650;letter-spacing:-.02em;text-align:right}
+/* 접어 둔 근거 */
+.more{border-bottom:1px solid var(--line)}
+.more summary{display:flex;align-items:center;justify-content:space-between;min-height:50px;font-size:.9375rem;font-weight:500;cursor:pointer;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"";width:7px;height:7px;margin-right:5px;border:solid var(--ink-3);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.more[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.more-b{padding-bottom:18px}
+.more-b .kv+.h-s,.more-b .h-s+.h-s{margin-top:10px}
+/* 월별 막대 — 달마다 투명한 버튼이 막대 위를 덮는다(막대가 낮은 달도 누르기 쉽게) */
+.mo{position:relative}
+.mo>div{position:absolute;inset:0;display:flex}
+.mo button{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font-size:.75rem;line-height:1.4;color:var(--ink-2)}
+.mo button.on{color:var(--ink);font-weight:700}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 0 6px;font-size:.8125rem;color:var(--ink-2)}
+.lg b{color:var(--ink);font-weight:650}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+/* 연말정산 구분 고르기(설정의 카테고리·결제수단) */
+.tym-a{font-size:.75rem;color:var(--ink-2);margin-top:1px;line-height:1.45;word-break:keep-all}
 .tym-sel{flex-shrink:0;background:var(--bg);border:1px solid var(--line-2);color:var(--ink);
   border-radius:8px;padding:8px 9px;font-size:.76rem;font-weight:550;font-family:inherit}
 .tym-sel.un{border-color:var(--warn);color:var(--warn)}
-.tym-tag{font-size:.6875rem;font-weight:600;color:var(--warn);background:none;
-  border:none;padding:0;vertical-align:middle}
-.tym-grp{font-size:.75rem;font-weight:600;color:var(--warn);padding:14px 0 4px;border-top:1px solid var(--line);margin-top:6px}
-/* 설정 탭 마스터 행에 붙는 구분 셀렉트 (연말정산 매핑과 동일한 값) */
-.m-item .tym-sel{padding:6px 7px;font-size:.72rem}
 /* ⚠️ 입력칸 글자는 16px 이상 — iOS 사파리는 그보다 작은 칸에 포커스하면 화면을 확대하고
    되돌리지 않는다(금액·메모·검색·한도가 전부 14~15px였다). 위 입력칸들은 전부 1rem 이다.
    매핑 셀렉트만 좁은 행에 있어 데스크톱·안드로이드에선 작게 두고 iOS 에서만 키운다
    (-webkit-touch-callout 은 iOS WebKit 만 지원 — 흔한 iOS 판별 관용구). */
-@supports (-webkit-touch-callout:none){ .tym-sel,.m-item .tym-sel{font-size:16px} }
+@supports (-webkit-touch-callout:none){ .tym-sel{font-size:16px} }
 
 /* ── 진입 모션 (탭에 들어올 때 한 번, staggered) ──
    ⚠️ #main.anim 일 때만 돈다 — render()가 탭(·세그먼트)이 바뀐 렌더에만 붙인다.
    예전엔 모든 재렌더에서 돌아서, 앱을 열 때(캐시→최근→전량 3번 그림) 요약 카드가 세 번 깜빡였고
    행을 펼칠 때마다 화면 전체가 다시 떠올랐다. */
 @keyframes riseIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-.anim .panel,.anim .cards .card,.anim .astat .am,.anim .acct-tot,.anim .acct-grid .am,.anim .m-section,.anim .hero{
+.anim .cards .card,.anim .acct-tot,.anim .acct-grid .am,.anim .say,.anim .hero{
   animation:riseIn .3s cubic-bezier(.22,.61,.36,1) both}
-.anim .panel:nth-child(2){animation-delay:.03s}.anim .panel:nth-child(3){animation-delay:.06s}
-.anim .panel:nth-child(4){animation-delay:.09s}.anim .panel:nth-child(5){animation-delay:.12s}
-.anim .panel:nth-child(6){animation-delay:.15s}.anim .panel:nth-child(7){animation-delay:.18s}
-.anim .astat .am:nth-child(2){animation-delay:.04s}.anim .astat .am:nth-child(3){animation-delay:.08s}
 @media(prefers-reduced-motion:reduce){
-  .anim .panel,.anim .cards .card,.anim .astat .am,.anim .acct-tot,.anim .acct-grid .am,.anim .m-section,.anim .hero{animation:none}
+  .anim .cards .card,.anim .acct-tot,.anim .acct-grid .am,.anim .say,.anim .hero{animation:none}
 }
 </style>
 </head>
@@ -1203,12 +1088,11 @@ const CAT_ICON     = {생활비:"🛒",고정비:"🏠",월급:"💵",이자:"�
 /* 연말정산 — 결제수단별 소득공제 구분.
    공제율은 체크·현금영수증이 동일(30%)하지만, 사용 추이를 따로 보려고 화면에선 셋을 분리한다. */
 const TY_KINDS     = {credit:"신용", check:"체크", cash:"현금영수증", none:"제외"};   // ⚠️ cash 라벨을 '현금'으로 되돌리지 말 것 — 영수증 없는 현금을 고르게 만든다   // 지출: 결제수단별 공제 구분
-const TY_CAT_KINDS = {income:"소득", none:"제외"};                              // 소득: 카테고리별 총급여 산입 여부
+const TY_CAT_KINDS = {income:"급여", none:"급여 아님"};                              // 소득: 카테고리별 총급여 산입 여부
 const TY_RATE  = {credit:.15, check:.30, cash:.30, none:0};
-/* 연말정산 3색 — 한 스택 막대에 함께 놓이므로 all-pairs 검증을 통과해야 한다.
-   ⚠️ s4(노랑)를 쓰지 말 것: s2(주황)와 함께 두면 정상 시력으로도 구분이 안 된다
-   (validate_palette.js 실측 ΔE 13.7 라이트 / 10.6 다크 → FAIL). s1·s2·s3 은 PASS. */
-const tyColor = k => cssVar({credit:"--s2", check:"--s1", cash:"--s3"}[k] || "--ink-3");
+/* 연말정산 3색 — 한 막대에 함께 쌓으므로 셋이 서로 구별돼야 한다(validate_palette.js 로 라이트·다크 확인).
+   CSS 변수를 그대로 돌려준다 — 어두운 화면으로 바뀌면 SVG가 저절로 따라간다 */
+const tyColor = k => ({credit:"var(--s2)", check:"var(--s1)", cash:"var(--s3)"}[k]);
 const SALARY_RE = /월급|급여|상여|보너스/;   // 소득 카테고리 '추천'에만 사용 — 집계는 CTMAP(사용자 매핑)만 따른다
 // 앱에서 DDL을 실행할 권한이 없어(anon key), 테이블이 없으면 화면에 이 SQL을 띄워 직접 실행하게 한다.
 // ⚠️ 이 SQL은 사용자가 그대로 붙여넣어 실행한다 → 나머지 5개 테이블과 **똑같은 경계**여야 한다.
@@ -1294,12 +1178,11 @@ let BILLING_STARTS = {};    // {멤버: 시작일} — app_settings에서 로드
 let DEVICE_USER    = null;  // 이 기기의 기본 사용자 (localStorage)
 let USER_ICONS     = {};    // {카테고리: 이모지} — app_settings의 cat_icon_* (전 멤버 공통)
 let WARN_TH        = 80;    // 한도 경고 임계값(%) — app_settings.warn_threshold
-let AN_PERIODS     = 3;     // 분석 탭 표시 주기 수 — app_settings.analysis_periods
 let MTMAP          = {};    // {멤버: {결제수단: kind}} — tax_map(type='method')
 let CTMAP          = {};    // {멤버: {카테고리: kind}} — tax_map(type='category'), 소득 판정
 let TAX_READY      = false; // tax_map 테이블 존재 여부 — false면 연말정산이 설정 안내를 띄운다
 let TY_SALARY      = {};    // {멤버: 총급여 수동값} — app_settings의 ty_salary_*
-let FIXED          = [];    // 고정 지출 행(금액은 숫자) — setFixed 로만 바꾼다. ⚠️ 카테고리 묶음인 FIXED_CATS 와 다른 것이다
+let FIXED          = [];    // 고정 지출 행(금액은 숫자) — setFixed 로만 바꾼다. 표가 없으면 비어 있다(FIXED_READY)
 let FIXED_READY    = false; // 고정 지출을 받았는가 — false면 고정 지출 화면이 설치 안내(표 없음)나 재시도를 띄운다. 홈은 그대로 돈다
 
 let tab          = "home";
@@ -1427,32 +1310,6 @@ function orphanTransfers(){
 // 합계 헬퍼 (지출/수입) — 여러 뷰에서 반복되던 filter+reduce 통합. 이동·잔액 맞추기는 합계에서 제외
 const expOf = rs => rs.reduce((s,r)=>s+((r.type!=="입금"&&!isNeutral(r))?r.amount:0),0);
 const incOf = rs => rs.reduce((s,r)=>s+((r.type==="입금"&&!isNeutral(r))?r.amount:0),0);
-// CSS 커스텀 프로퍼티를 읽는다 — 차트 색을 하드코딩하면 OS 다크모드에서 따라오지 않는다.
-const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-
-/* 카테고리 색 — 슬롯 6개 + '기타'(무채색).
-   ⚠️ 옛 방식(CAT_PALETTE[i % 12])으로 되돌리지 말 것. 라이트·다크 양쪽에서
-   색각이상 분리도(ΔE)를 통과하는 색은 6개뿐이라, 순환시키면 같은 차트 안에서
-   서로 다른 카테고리가 같은 색이 된다. 대신 '그리는 계열 수'를 5로 제한하고
-   나머지는 '기타'로 접는다 — 순환할 일 자체를 없앤다.
-   팔레트 검증: dataviz 스킬의 validate_palette.js (6검사 전 항목 PASS).
-
-   슬롯 배정은 viewAnalysis 가 표시 주기 전체합 상위 6으로 한 번 정하고,
-   도넛·스택막대·추이라인 세 차트가 그 매핑을 공유한다(한 화면에서 같은 색 = 같은 항목).
-   ⚠️ 남은 트레이드오프: 멤버 필터를 바꿔 상위 6의 '구성원'이 달라지면 색이 이동할 수 있다.
-   범례가 이름+금액을 직접 라벨로 달고 있어 오독으로 이어지지는 않는다. */
-const ETC_CAT = "기타";
-let _catSlots = {};                       // { 카테고리: 1..5 }
-function setCatSlots(rankedCats){
-  _catSlots = {};
-  rankedCats.slice(0,6).forEach((c,i) => { _catSlots[String(c)] = i+1; });
-}
-function catColor(c){
-  const s = _catSlots[String(c)];
-  return s ? cssVar("--s"+s) : cssVar("--ink-3");
-}
-// 고정성 지출 카테고리 (절약 팁/고정·변동 분석에서 '고정'으로 분류)
-const FIXED_CATS = new Set(["고정비","통신","보험","이자","월세","관리비","교육","구독","월급"]);
 
 /* ── 결제 주기 ── */
 function billingPeriod(member, ref){
@@ -1541,8 +1398,8 @@ function periodRows(off, rows=myRows()){
 /* ── 초기화 ── */
 // ⚠️ load가 아니라 DOMContentLoaded다. load는 폰트·이미지 등 모든 서브리소스를 기다리므로
 // 첫 DB 요청이 폰트 다운로드 뒤에 줄을 선다(2026-08-15 실측: 데스크톱 +817ms, 4G +3,164ms).
-// defer 스크립트(supabase-js·chart.js)는 명세상 DOMContentLoaded '직전'에 실행이 끝나므로
-// 이 시점에 window.supabase·Chart는 이미 있다 — window.onload로 되돌리지 말 것.
+// defer 스크립트(supabase-js)는 명세상 DOMContentLoaded '직전'에 실행이 끝나므로
+// 이 시점에 window.supabase는 이미 있다 — window.onload로 되돌리지 말 것.
 document.addEventListener("DOMContentLoaded", async () => {
   if(!window.supabase){  // CDN 로드 실패 시 흰 화면 대신 에러 카드
     loadError="라이브러리(CDN) 로드 실패 — 인터넷 연결을 확인한 뒤 새로고침해주세요";
@@ -1609,11 +1466,6 @@ async function startApp(){
   renderKeepScroll();
   // 최초 1회: 이 기기의 사용자를 아직 안 정했으면 선택 모달
   if(!DEVICE_USER && MEMBERS.length && !loadError) openDeviceUser();
-  // 화면이 다 그려진 뒤 한가할 때 chart.js를 미리 받아둔다 — 분석 탭 첫 진입에서 기다리지 않도록.
-  // 크리티컬 패스 밖(첫 DB 요청·첫 렌더가 모두 끝난 뒤)이라 초기 로딩에는 영향이 없다.
-  // ⚠️ bind 필수 — window에서 떼어내 호출하면 Chrome이 Illegal invocation을 던진다
-  const idle = window.requestIdleCallback ? window.requestIdleCallback.bind(window) : (f=>setTimeout(f,1500));
-  idle(()=>ensureChart());
 }
 
 /* ── 로그인 게이트 ── */
@@ -1631,7 +1483,6 @@ function showAuth(){
   // 이미 렌더된 금액이 반투명 오버레이 뒤에 남아 보이지 않게
   const m=$("main"); if(m) m.innerHTML="";
   _fixBack=null; if(fix) closeFix();     // 열어 둔 고정 지출 금액도 반투명 막 뒤에 남는다
-  destroyCharts();
   $("authOv").classList.add("open");
   document.body.classList.add("sheet-open");
   setTimeout(()=>{ const p=$("authPw"); if(p) p.focus(); }, 80);
@@ -1858,7 +1709,7 @@ function applyLoad({mem, tx, lim, mst, cfg, mtm, fix:fx}){
   });
 
   // app_settings: 전역 fallback → 멤버별 override + 앱 설정·카테고리 아이콘
-  BILLING_STARTS={}; USER_ICONS={}; WARN_TH=80; AN_PERIODS=3; TY_SALARY={};
+  BILLING_STARTS={}; USER_ICONS={}; WARN_TH=80; TY_SALARY={};
   let _globalBS=25;
   if(!cfg.error)(cfg.data||[]).forEach(row=>{
     if(row.key==='billing_start_day'){const v=Number(row.value);if(v>=1&&v<=28)_globalBS=v;}
@@ -1867,7 +1718,6 @@ function applyLoad({mem, tx, lim, mst, cfg, mtm, fix:fx}){
       if(MEMBERS.includes(mem)){const v=Number(row.value);if(v>=1&&v<=28)BILLING_STARTS[mem]=v;}
     }
     if(row.key==='warn_threshold'){const v=Number(row.value);if(v>=50&&v<=99)WARN_TH=v;}
-    if(row.key==='analysis_periods'){const v=Number(row.value);if(v>=2&&v<=6)AN_PERIODS=v;}
     if(row.key.startsWith('ty_salary_')){
       const mem=row.key.slice('ty_salary_'.length);
       const v=Number(row.value); if(MEMBERS.includes(mem)&&v>0)TY_SALARY[mem]=v;
@@ -1876,8 +1726,6 @@ function applyLoad({mem, tx, lim, mst, cfg, mtm, fix:fx}){
   });
   MEMBERS.forEach(m=>{if(!(m in BILLING_STARTS))BILLING_STARTS[m]=_globalBS;});
 
-  // (옛 rebuildCatOrder 는 사라졌다 — 색 배정이 로케일 정렬 인덱스가 아니라
-  //  viewAnalysis 의 지출 상위 5 슬롯으로 바뀌었다. setCatSlots 참조)
 }
 
 /* 로드 — 첫 렌더를 '전체 히스토리'에서 떼어낸다.
@@ -1960,7 +1808,7 @@ function patchRows(add, removeIds){
 // 화면에 영향을 주는 전역 전부 — 동기화 결과가 로컬 반영과 같으면 다시 그리지 않는다
 // (같은 화면을 또 그리면 진입 애니메이션이 한 번 더 돌아 깜빡여 보인다)
 const stateSig = () => JSON.stringify([MEMBERS,ROWS,LIMITS,MASTER,BILLING_STARTS,USER_ICONS,
-                                       WARN_TH,AN_PERIODS,MTMAP,CTMAP,TAX_READY,TY_SALARY,FIXED,FIXED_READY,loadWarn]);
+                                       WARN_TH,MTMAP,CTMAP,TAX_READY,TY_SALARY,FIXED,FIXED_READY,loadWarn]);
 /* auto: 0 = 저장 직후의 동기화(실패해도 로컬 반영은 끝났으니 조용히) · 1 = 자동 갱신(실패하면 한 번 더) · 2 = 실패를 알린다 */
 async function syncInBackground(auto=0){
   const before = loadError ? null : stateSig();   // 오류 카드가 떠 있었으면 성공했을 때 반드시 다시 그린다
@@ -2487,6 +2335,7 @@ async function addMember(){
 // transactions.member → members(name) 이 FK(on delete cascade)라, 멤버를 지우면 그 사람의 거래가 통째로 사라진다.
 // 구글 시트 백업엔 이 cascade 삭제가 전달되지 않아 복구 근거도 함께 없어짐 → 거래가 남아 있으면 아예 차단한다.
 async function delMember(name){
+  if(ROWS_PARTIAL){ toast("전체 내역을 받는 중이에요. 잠시 후 다시 눌러주세요"); return; }   // 최근분만으론 옛 내역만 있는 사람이 0건으로 보인다 — 지우면 그 내역이 함께 사라진다
   const n = ROWS.filter(r=>r.member===name).length;
   if(n){
     alert(`'${name}' 님에게 거래 ${comma(n)}건이 남아 있어 삭제할 수 없어요.\n\n`+
@@ -2520,7 +2369,6 @@ async function saveAppSetting(key, elId, min, max, def, unit){
   const res=await sb.from("app_settings").upsert({key,value:String(v)},{onConflict:"key"});
   if(dbErr(res)) return;
   if(key==="warn_threshold")WARN_TH=v;
-  if(key==="analysis_periods")AN_PERIODS=v;
   renderKeepScroll(); toast(`저장했어요: ${v}${unit||""}`);
   syncInBackground();   // 스냅샷 갱신 (saveBillingStart 주석)
 }
@@ -2658,9 +2506,12 @@ function buildNav(){
    · 뒤로가기 때 입력 시트·피커·모달이 열려 있으면 탭 대신 **그 레이어를 닫는다** — 그리고 방금 소비된 기록을 되돌려 쌓는다
    · 맨 앞에 '바닥' 기록(base)을 하나 깔아 둔다. 거기까지 오면 안내만 띄우고, 한 번 더 누르면 그때 나간다
      (안 깔면 시트를 연 채 첫 화면에서 뒤로가기를 누를 때 시트가 아니라 앱이 닫힌다 — popstate 가 오지 않는다)
+   · 설정의 하위 화면(setView)도 기록을 하나 쌓는다. up = 바로 앞 기록이 설정 목록이다(setUp 이 그걸 보고 되돌아간다)
    · 로그인 화면이 떠 있을 땐 아무것도 하지 않는다(게이트를 뒤로가기로 지나가면 안 된다)
    ⚠️ 레이어를 닫을 때 history.back() 을 부르는 방식으로 바꾸지 말 것 — back 은 비동기라 직후의 pushState 와 순서가 뒤집혀
       방금 쌓은 탭 기록을 지운다. 레이어는 기록을 쌓지 않고, 뒤로가기가 왔을 때만 닫는다 */
+let setView = null, _setUp = false, _backing = false;      // 설정의 하위 화면(null = 목록) · 목록에서 들어왔는가 · '‹ 설정'이 되돌아가는 중인가
+const navState = () => ({ob:1, tab, ...(setView?{set:setView}:{}), ...(setView&&_setUp?{up:1}:{})});
 const navOpen = id => { const e=$(id); return !!e && e.classList.contains("open"); };
 function closeTopLayer(){
   // 위에 뜨는 순서대로 — ESC 처리와 같은 순서(피커가 시트 위에 뜬다)
@@ -2673,18 +2524,23 @@ function closeTopLayer(){
   if(navOpen("overlay")){ closeSheet(); return true; }
   return false;
 }
-function goTab(k, fromHistory){
-  const moved = !fromHistory && k!==tab;
-  if(moved){ try{ history.pushState({ob:1, tab:k}, ""); }catch(e){} }
-  tab=k; buildNav(); render();
+/* 탭을 바꾸는 유일한 길. sub = 설정의 하위 화면 이름 */
+function goTab(k, fromHistory, sub){
+  const to = k==="master" && SET_VIEWS[sub] ? sub : null, moved = !fromHistory && (k!==tab || to!==setView);
+  if(moved && k===tab && !to){ setUp(); return; }          // 하위 화면에서 설정 버튼을 누름 = '‹ 설정'
+  if(moved) _setUp = tab==="master" && !setView;
+  tab=k; setView=to;
+  if(moved){ try{ history.pushState(navState(), ""); }catch(e){} }
+  buildNav(); render();
   if(moved) window.scrollTo(0,0);   // 앞 화면을 내려 본 만큼 새 화면이 중간부터 보이지 않게
 }
 function onNavBack(e){
+  _backing=false;
   if(navOpen("authOv")) return;
-  if(closeTopLayer()){ try{ history.pushState({ob:1, tab}, ""); }catch(err){} return; }
+  if(closeTopLayer()){ try{ history.pushState(navState(), ""); }catch(err){} return; }
   const s=e.state;
   if(!s || !s.ob) return;                                   // 이 앱이 쌓은 기록이 아니다
-  if(s.tab && s.tab!==tab && isTab(s.tab)) goTab(s.tab, true);
+  if(s.tab && isTab(s.tab) && (s.tab!==tab || (s.set||null)!==setView)){ _setUp=!!s.up; goTab(s.tab, true, s.set); }
   if(s.base) toast("뒤로 버튼을 한 번 더 누르면 나가요");
 }
 // 바닥 기록 + 현재 탭 기록. 새로고침해도 다시 깔린다(기록이 하나씩 늘지만 동작엔 지장 없다)
@@ -2692,13 +2548,13 @@ try{ history.replaceState({ob:1, tab, base:true}, ""); history.pushState({ob:1, 
 window.addEventListener("popstate", onNavBack);
 // 바닥에 닿은 뒤에도 계속 쓰면 현재 탭 기록을 다시 깐다 — 안 깔면 그 뒤에 연 시트에서 뒤로가기를 눌렀을 때
 // 시트가 아니라 앱이 닫힌다. 누르는 순간에 쌓아야 브라우저가 건너뛰지 않는다
-document.addEventListener("click", ()=>{ try{ if(history.state&&history.state.base) history.pushState({ob:1, tab}, ""); }catch(e){} }, true);
+document.addEventListener("click", ()=>{ try{ if(history.state&&history.state.base) history.pushState(navState(), ""); }catch(e){} }, true);
 function setScope(s){ scope=s; render(); }
 function setMemberFilter(m){ memberFilter=m; budOpen=null; render(); }
 function setCatBy(v){ catBy=v; budOpen=null; render(); }
 function setMasterMember(m){ masterMember=m; render(); }
 function setAnView(v){ anView=v; render(); }
-function setTyMember(m){ tyMember=m; render(); }
+function setTyMember(m){ tyMember=m; tyMon=null; render(); }
 function setRpMember(m){ rpMember=m; rpOpen=null; render(); }
 
 /* ── 기기 기본 사용자 (localStorage) ── */
@@ -2727,18 +2583,19 @@ function scoped(){
 }
 
 /* ── 렌더 ── */
-let _renderSeq = 0;   // 지연 로드된 chart.js가 도착했을 때 "아직 같은 화면인가"를 판정 (drawWhenChartReady)
 let _animView = null; // 마지막으로 진입 모션을 돌린 화면 — 같은 화면 재렌더엔 모션을 안 붙인다
 // 최근 RECENT_DAYS일 창 밖의 데이터가 있어야 답이 맞는 화면들.
 // ⚠️ 여기서 하나 빠지면 그 화면이 반쪽 데이터로 계산돼 조용히 틀린다 — 새 화면을 만들면 같이 볼 것.
-//   · 분석: 최근 AN_PERIODS주기(최대 6개월) + 연말정산은 역년(1/1~) 전체
+//   · 분석: 최근 세 주기 + 연말정산은 역년(1/1~) 전체
 //   · 계좌: 전기간 잔액 — 창 밖의 입금 한 건이 빠지면 잔액이 통째로 틀어진다
+//   · 설정의 카테고리·결제수단: 항목마다 올해 금액을 보여주고, 그 금액으로 '안 고른 것'을 센다
 //   · 내역 '전체 기간', 내역·예산의 지난 주기(periodOffset<0)
 //   홈은 이번 주기와 지난 주기만 쓴다 — RECENT_DAYS 가 둘을 늘 덮는다. 예산의 펼친 내용(3주기)과 한도 제안은 그 자리에서 따로 막는다
 function needsFullRows(){
   if(tab === "analysis") return anView !== "report";   // 월간 리포트는 DB 글을 읽을 뿐이라 거래 전량이 필요 없다
   if(tab === "list") return scope === "all" || periodOffset < 0;
   if(tab === "budget") return periodOffset < 0;
+  if(tab === "master") return setView === "categories" || setView === "methods";
   return tab === "acct";
 }
 
@@ -2757,9 +2614,8 @@ function renderKeepScroll(){
 }
 
 function render(){
-  _renderSeq++; _renderDay=todayStr();
+  _renderDay=todayStr();
   if(_listObs){ _listObs.disconnect(); _listObs=null; }   // 다른 탭으로 가도 옛 #listMore(=옛 목록 전체)를 붙잡고 있었다. 내역 탭이면 after 의 armListMore 가 다시 건다
-  destroyCharts();  // 분석 탭을 떠날 때 detached 캔버스를 잡고 있는 Chart 인스턴스 해제
   const hu=$("hdUserName");
   if(hu) hu.textContent = DEVICE_USER || "공용";
   const m=$("main");
@@ -2789,23 +2645,22 @@ function render(){
       <div style="color:var(--ink-3);font-size:.78rem;margin-top:10px">전체 내역을 불러오는 중…</div></div>`;
     return;
   }
-  // 캔버스를 그리는 탭이 있어 innerHTML 주입과 draw를 분리한다 (배너를 앞에 붙이려면 한 곳에서 써야 함)
+  // after 는 본문을 넣은 뒤에 할 일이다(목록 감시자 걸기, 리포트 받기)
   let body = "", after = null;
   if(tab==="home")          body = viewHome();
   else if(tab==="list"){    body = filterBar() + viewList(); after = armListMore; }  // 목록 감시자는 주입 후에 걸어야 한다
   else if(tab==="budget")   body = viewBudget();
   else if(tab==="analysis"){
-    const seg = pills([["spend","지출분석"],["tax","연말정산"],["report","월간 리포트"]], anView, "setAnView");
+    const seg = pills([["spend","지출"],["tax","연말정산"],["report","월간 리포트"]], anView, "setAnView");
     // 연말정산은 개인 단위라 '전체' 없는 멤버 바를 쓴다 (합산하면 각자의 25% 문턱이 뒤섞임)
-    // chart.js는 지연 로드라 아직 없을 수 있다 — drawWhenChartReady가 도착을 기다렸다 그린다
-    if(anView==="tax"){ body = seg + memberBar(tyMember,"setTyMember") + viewTaxYear(); after = ()=>drawWhenChartReady(drawTaxChart); }
+    if(anView==="tax"){ body = seg + memberBar(tyMember,"setTyMember") + viewTaxYear(); }
     else if(anView==="report"){ body = seg + memberBar(rpMember,"setRpMember") + viewReports(); after = ()=>ensureReports(); }
-    else { body = seg + memberFilterPills() + viewAnalysis(); after = ()=>drawWhenChartReady(drawAnalysisCharts); }
+    else body = seg + memberFilterPills() + viewAnalysis();
   }
   else if(tab==="acct")     body = viewAccount();
   else if(tab==="master")   body = viewMaster();
   // 진입 모션은 탭(·분석 세그먼트)이 바뀐 렌더에서만 — 같은 화면을 다시 그릴 땐 깜빡이지 않게(CSS .anim 주석)
-  const view = tab + ":" + anView;
+  const view = tab + ":" + anView + ":" + setView;
   if(view !== _animView){ m.classList.add("anim"); _animView = view; } else m.classList.remove("anim");
   m.innerHTML = warnBanner() + body;   // 부분 로드 실패는 어느 탭에 있든 상단에 고정 노출
   if(after) after();
@@ -3062,19 +2917,24 @@ function dueOf(f, p){
   const y=p.start.getFullYear(), mo=p.start.getMonth()+(f.due_day>=p.start.getDate()?0:1);
   return ymd(new Date(y, mo, Math.min(f.due_day, new Date(y, mo+1, 0).getDate())));
 }
-/* 그 멤버의 고정 지출과 이번 주기의 상태 — hit 기록한 내역 / marked '이미 적었어요'로 표시함 / wait 아직 안 나감 / left 오늘부터 며칠.
-   기록했는지는 이번 주기 지출의 메모에 이름이 들어 있는지로 본다(띄어쓰기 무시).
+/* 고정 지출과 내역 짝짓기 → {고정 지출 id: 내역}. rows 는 한 사람의 한 주기 내역이다.
+   기록했는지는 지출의 메모에 이름이 들어 있는지로 본다(띄어쓰기 무시).
    ⚠️ 내역 한 건은 하나에만 붙인다 — 그냥 '들어 있나'만 보면 '자동차 보험'을 적은 순간 '보험'도 적은 것이 되어 알림이 사라진다.
    이름과 똑같은 메모 → 카테고리까지 같은 메모 → 나머지 순으로, 같은 차례에선 긴 이름부터 */
-function fixedOf(m, rows){
-  const list=FIXED.filter(f=>f.member===m); if(!list.length) return [];
-  const p=billingPeriod(m), s=ymd(p.start), e=ymd(p.end), noon=parseDate(todayStr()).getTime();
-  const pool=(rows||periodRows(0, ROWS.filter(r=>r.member===m))).filter(r=>r.type!=="입금"&&!isNeutral(r)&&r.memo).map(r=>({r, k:nameKey(r.memo)}));
+function pairFixed(list, rows){
+  const pool=rows.filter(r=>r.type!=="입금"&&!isNeutral(r)&&r.memo).map(r=>({r, k:nameKey(r.memo)}));
   const keyed=list.map(f=>({f, k:nameKey(f.name)})).filter(x=>x.k).sort((a,b)=>b.k.length-a.k.length), hit={}, used=new Set();
   [(x,t)=>t.k===x.k, (x,t)=>t.k.includes(x.k)&&t.r.category===x.f.category, (x,t)=>t.k.includes(x.k)].forEach(same=>keyed.forEach(x=>{
     if(hit[x.f.id]) return;
     const t=pool.find(t=>!used.has(t)&&same(x,t)); if(t){ used.add(t); hit[x.f.id]=t.r; }
   }));
+  return hit;
+}
+/* 그 멤버의 고정 지출과 이번 주기의 상태 — hit 기록한 내역 / marked '이미 적었어요'로 표시함 / wait 아직 안 나감 / left 오늘부터 며칠 */
+function fixedOf(m, rows){
+  const list=FIXED.filter(f=>f.member===m); if(!list.length) return [];
+  const p=billingPeriod(m), s=ymd(p.start), e=ymd(p.end), noon=parseDate(todayStr()).getTime();
+  const hit=pairFixed(list, rows||periodRows(0, ROWS.filter(r=>r.member===m)));
   return list.map(f=>{
     const due=dueOf(f,p), h=hit[f.id]||null, marked=!h && !!f.done_period && f.done_period>=s && f.done_period<=e;
     return {...f, due, left:Math.round((parseDate(due).getTime()-noon)/DAY_MS), hit:h, marked, wait:!h&&!marked};
@@ -3296,330 +3156,81 @@ function viewBudget(){
   return h+`</div>`;
 }
 
-/* ── 분석 탭 ── */
-let _anStash = null;   // 차트용 데이터 보관 (viewAnalysis → drawAnalysisCharts)
-
-/* 분석 보조 ── 카테고리 '평소 금액(중앙값)' 대비 크게 튄 개별 지출(일회성 이상치) 추출 */
+/* ── 분석 › 지출 ── 결론 한 문장 → 어디서 달라졌나 → 주기별 막대 → 평소보다 컸던 지출 */
+const AN_PERIODS = 3, DIFF_MAX = 6;
 const _median = a => { const s=[...a].sort((x,y)=>x-y), n=s.length; return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0; };
-const _md     = s => { const d=parseDate(s); return `${d.getMonth()+1}/${d.getDate()}`; };
-function bigSpends(rows){
+/* 자기 카테고리의 평소 금액(중앙값)보다 크게 튄 지출. skip = 목록에서 뺄 내역 id 의 Set(등록한 고정 지출).
+   평소 금액을 잴 때는 그것도 넣는다 — 빼고 재면 남은 몇 건이 기준이 돼 멀쩡한 지출이 튀어 보인다 */
+function bigSpends(rows, skip){
   const byCat={};
   rows.filter(r=>r.type==="지출"&&!isNeutral(r)).forEach(r=>(byCat[r.category]=byCat[r.category]||[]).push(r));
   const out=[];
-  Object.entries(byCat).forEach(([,arr])=>{
+  Object.values(byCat).forEach(arr=>{
     if(arr.length<3) return;                          // 표본이 적으면 '평소'를 신뢰 못함
     const med=_median(arr.map(r=>r.amount)); if(med<=0) return;
-    arr.forEach(r=>{ if(r.amount>=med*2.5 && r.amount>=30000) out.push({...r,med,ratio:r.amount/med}); });
+    arr.forEach(r=>{ if(r.amount>=med*2.5 && r.amount>=30000 && !(skip&&skip.has(r.id))) out.push({...r,med,ratio:r.amount/med}); });
   });
   return out.sort((a,b)=>b.ratio-a.ratio).slice(0,8);  // 평소 대비 배수가 큰 순
 }
-
+/* 이번 주기와 '지난 주기의 같은 날까지'의 카테고리별 차이. rows 의 d 를 다 더하면 diff 이고, diff 는 홈의 '지난 주기 이맘때보다'와 같다.
+   ⚠️ 다 찬 지난 주기와 비교하지 말 것 — 주기 초반엔 늘 '덜 썼다'가 된다(samePointBuckets 주석).
+   이번 주기는 자르지 않는다: 앞날 날짜로 미리 적은 지출도 홈처럼 넣는다 */
+function spendDiff(){
+  const ref=memberFilter!=="전체"?memberFilter:MEMBERS[0], by=bucketByPeriod(myRows(), AN_PERIODS, ref), nets=by.map(netSplit), n=AN_PERIODS-1;
+  const cur=nets[n], prev=netSplit(samePointBuckets(by, AN_PERIODS, ref)[n-1]), prog=periodProgress(ref);
+  const rows=[...new Set([...Object.keys(cur.exp),...Object.keys(prev.exp)])].map(k=>{ const a=prev.exp[k]||0, b=cur.exp[k]||0; return {k,a,b,d:b-a}; })
+    .filter(x=>x.d).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
+  return {ref, by, nets, prog, cur:cur.expTot, prev:prev.expTot, diff:cur.expTot-prev.expTot, rows,
+    early:prog.day/prog.len<PACE_MIN,                    // 주기 1/4 전엔 한두 건이 비율을 다 정한다(limJudge 의 속도 경고와 같은 기준)
+    has:by[n-1].some(r=>!isNeutral(r))};                 // 지난 주기 기록이 있는가
+}
 function viewAnalysis(){
-  const _anMem = memberFilter!=="전체" ? memberFilter : MEMBERS[0];
-  const periods = recentPeriods(AN_PERIODS, _anMem);
-  const mine = myRows();  // ROWS 스캔 1회로 고정 — 주기별·반복지출에서 재사용(주기 수만큼 재필터하던 것 제거)
-  // 각 행을 '그 멤버의' 주기로 버킷팅 — 내역 탭과 같은 기준 (위 bucketByPeriod 주석 참조)
-  const rowsByPeriod = bucketByPeriod(mine, AN_PERIODS, _anMem);
-  const labels = periods.map(p => p.label.split(" ")[0]);
-
-  // 주기별 순액 — 이 탭의 모든 지출·수입 숫자는 여기서 나온다(카테고리별 지출−입금, 위 netSplit 주석)
-  const nets = rowsByPeriod.map(netSplit);
-  const period = nets.map(n => ({inc:n.incTot, exp:n.expTot}));
-  const incomeByPeriod = period.map(d=>d.inc);
-
-  // 최근(현재) 주기 카테고리별 지출 (도넛)
-  const curCat = (nets[nets.length-1] || {exp:{}}).exp;
-  const curCatArr = Object.entries(curCat).sort((a,b)=>b[1]-a[1]);   // [[cat,amt], ...]
-  const totExp = curCatArr.reduce((s,[,a])=>s+a,0);
-
-  // 카테고리 × 주기 지출 매트릭스 → 스택 막대용 (전체합 상위 6 + 나머지 '기타')
-  const catByPeriod = {};
-  nets.forEach((n,pi)=>Object.entries(n.exp)
-    .forEach(([c,a])=>{(catByPeriod[c]=catByPeriod[c]||Array(periods.length).fill(0))[pi]+=a;}));
-  const catTotals = Object.entries(catByPeriod).map(([c,a])=>[c,a.reduce((s,x)=>s+x,0)]).sort((a,b)=>b[1]-a[1]);
-  // ⚠️ 상한은 6이다(검증된 슬롯 전부). '기타'는 슬롯이 아니라 무채색이라 7번째 색이 아니다. 안전한 색이 6개뿐이라 이걸 넘기면 색이 순환한다.
-  //    도넛·스택막대·추이라인이 '같은' 상위 6을 쓰고 같은 슬롯 색을 받는다 —
-  //    한 화면 안에서 같은 색이 같은 항목을 뜻해야 하므로.
-  const TOPN=6;
-  const topCats = catTotals.slice(0,TOPN).map(([c])=>c);
-  setCatSlots(topCats);
-
-  const stackSeries = topCats.map(c=>({cat:c,data:catByPeriod[c]}));
-  if(catTotals.length>TOPN){
-    const etc=Array(periods.length).fill(0);
-    catTotals.slice(TOPN).forEach(([c])=>catByPeriod[c].forEach((v,i)=>etc[i]+=v));
-    stackSeries.push({cat:ETC_CAT,data:etc});
-  }
-
-  // 도넛도 같은 상한을 받는다 — 예전엔 curCatArr 전량이 넘어가 카테고리 수만큼 슬라이스가 생겼다
-  const donutTop = curCatArr.filter(([c])=>_catSlots[c]);
-  const donutEtc = curCatArr.filter(([c])=>!_catSlots[c]).reduce((s,[,a])=>s+a,0);
-  const donutArr = donutEtc>0 ? [...donutTop,[ETC_CAT,donutEtc]] : donutTop;
-
-  // 카테고리별 추이 (라인) — 같은 5개
-  const trend = topCats.map(c => ({cat:c, data: nets.map(n => n.exp[c]||0)}));
-
-  const prog = periodProgress(_anMem);
-  _anStash = {labels, period, incomeByPeriod, stackSeries, donut:donutArr, totExp, trend, prog};
-
-  // 요약 스탯 — 이번 주기(진행 중)는 지난 주기들의 '같은 날까지' 값과 비교한다(samePointBuckets 주석).
-  // ⚠️ 다 찬 지난 주기와 그대로 비교하지 말 것 — 주기 초반엔 늘 '크게 줄었다(초록)'가 뜬다
-  const same    = samePointBuckets(rowsByPeriod, AN_PERIODS, _anMem);
-  const sameExp = same.map(rs => netSplit(rs).expTot);
-  const np = period.length;
-  // 기록 시작 전 주기(행 0건)는 평균에서 뺀다 — 0을 섞으면 평균이 낮아져 늘 '평균 초과'로 보인다.
-  // 이번 주기도 뺀다(예전엔 자기 자신이 평균에 섞여 있었다)
-  const prevIdx = rowsByPeriod.map((_,i)=>i).filter(i => i < np-1 && rowsByPeriod[i].length);
-  const avg  = prevIdx.length ? Math.round(prevIdx.reduce((s,i)=>s+sameExp[i],0)/prevIdx.length) : 0;
-  const last = period[np-1]?.exp||0, lastInc = period[np-1]?.inc||0;
-  const hasPrev = np>=2 && rowsByPeriod[np-2].length>0;
-  const prev = hasPrev ? sameExp[np-2] : 0;
-  const trPct  = prev?Math.round((last-prev)/prev*100):0;
-  const avgPct = avg?Math.round((last-avg)/avg*100):0;
-  const net    = lastInc-last;
-
-  // 반복 지출 (세부내역 기준, 2주기 이상 등장) — 주기 판정은 위 버킷을 그대로 재사용해
-  // 차트와 같은 기준을 쓴다(따로 findIndex로 재판정하면 멤버별 주기가 다시 어긋난다)
-  const byMemo={};
-  rowsByPeriod.forEach((rs,pi)=>rs.filter(r=>r.type==="지출"&&r.memo&&!isNeutral(r)).forEach(r=>{
-    const k=r.category+"::"+r.memo.replace(/\(.*\)/,"").trim();
-    (byMemo[k]=byMemo[k]||{cat:r.category,memo:r.memo,total:0,ps:new Set()});
-    byMemo[k].total+=r.amount; byMemo[k].ps.add(pi);
-  }));
-  const rec=Object.values(byMemo).map(x=>({...x,span:x.ps.size})).filter(x=>x.span>=2).sort((a,b)=>b.total-a.total);
-
-  // 일회성 큰 지출 = 개별 거래가 '자기 카테고리 평소(중앙값)'보다 크게 튄 이상치
-  const anom = bigSpends(rowsByPeriod.flat());
-
-  // 주기 초반(1/4 전)엔 비율·증감을 '판정'하지 않는다 — 한도의 속도 경고와 같은 원칙(PACE_MIN).
-  // 숫자는 그대로 보여주되 빨강·초록을 빼고, 진단(쏠림·급증·고정비)은 buildInsights가 보류한다
-  const early  = prog.day/prog.len < PACE_MIN;
-  const minDay = Math.ceil(prog.len*PACE_MIN);
-  const insights = buildInsights(_anMem, periods, rowsByPeriod, curCatArr, totExp, same, early, minDay);
-
-  // ── HTML ──
-  const tone   = p => early ? 'f' : p>0?'r':p<0?'g':'f';
-  const trChip = p => `<span class="am-d ${tone(p)}">${p>0?'▲':p<0?'▼':'–'}${Math.abs(p)}%</span>`;
-  let h=`<div class="sec">`;
-
-  // 1) 메트릭 카드 (지출 / 수입 / 평균 대비)
-  h+=`<div class="astat">
-    <div class="am"><div class="am-l">이번 주기 지출</div><div class="am-v r">${won(last)}</div>${
-      !hasPrev ? `<div class="am-sub" style="color:var(--ink-3)">기록 시작</div>`
-      : prev ? `<div class="am-sub">${trChip(trPct)} <span style="color:var(--ink-3)">전 주기 같은 날</span></div>`
-      : `<div class="am-sub" style="color:var(--ink-3)">전 주기 같은 날 0원</div>`}</div>
-    <div class="am"><div class="am-l">이번 주기 수입</div><div class="am-v g">${won(lastInc)}</div><div class="am-sub" style="color:var(--ink-3)">순 ${net>=0?'+':'-'}${wonShort(Math.abs(net))}</div></div>
-    <div class="am"><div class="am-l">평균 대비</div><div class="am-v ${tone(avgPct)==='f'?'':tone(avgPct)}">${avgPct>=0?'+':''}${avgPct}%</div><div class="am-sub" style="color:var(--ink-3)">같은 날 평균 ${wonShort(avg)}</div></div>
-  </div>
-  <div style="font-size:.75rem;color:var(--ink-3);margin:10px 0 12px;line-height:1.6">이번 주기 ${prog.day}/${prog.len}일째 — 지난 주기도 같은 날까지만 잘라 비교해요.${early
-      ? `<br>아직 주기 초반이라 몇 건만으로도 비율이 크게 흔들려요 — 증감 색과 진단은 ${minDay}일째부터예요.` : ``}<br>같은 카테고리의 환불·정산 입금(그 카테고리 지출을 넘지 않는 만큼)은 지출에서 차감해 계산해요</div>`;
-
-  // 2) 주기별 지출 구성 — 카테고리 스택 막대 + 수입 막대 (한눈에 주기별 카테고리 지출/수입)
-  if(catTotals.length || incomeByPeriod.some(v=>v>0)){
-    h+=`<div class="panel"><div class="p-t">주기별 지출 구성<span class="p-sub">카테고리 누적</span></div>
-      <canvas id="chartPeriod" height="200"></canvas>
-      <div style="font-size:.75rem;color:var(--ink-3);margin-top:10px;line-height:1.6">※ 흐린 마지막 막대는 진행 중인 주기예요(${prog.day}/${prog.len}일째) — 아직 다 차지 않아 낮게 보여요.${mixedPeriods()
-        ? `<br>※ 멤버마다 결제주기 시작일이 달라, 가로축 라벨은 ${esc(_anMem)} 기준이고 집계는 각자의 주기로 나눴어요.`
-        : ``}</div></div>`;
-  }
-
-  // 3) 카테고리별 지출 비중 (도넛, 이번 주기)
-  if(totExp>0){
-    h+=`<div class="panel"><div class="p-t">카테고리별 지출 비중<span class="p-sub">이번 주기</span></div>
-      <div class="donut-wrap"><canvas id="chartDonut" height="220"></canvas>
-        <div class="donut-center"><div class="dc-l">총 지출</div><div class="dc-v">${wonShort(totExp)}</div></div></div>
-      <!-- 범례 = 직접 라벨. 라이트에서 슬롯 3개가 흰 배경 대비 3:1 미만이라
-           식별이 색에만 의존하면 안 된다(dataviz relief rule) → 이름·금액·비중을 모두 적는다 -->
-      <div class="dlegend">${donutArr.map(([c,a])=>`<div class="dlg"><span class="dlg-dot" style="background:${catColor(c)}"></span><span class="dlg-nm">${esc(c)}</span><span class="dlg-v">${won(a)}</span><span class="dlg-p">${Math.round(a/totExp*100)}%</span></div>`).join("")}</div>
-    </div>`;
-  }
-
-  // 4) 카테고리별 추이 (라인)
-  if(trend.length && catTotals.length){
-    h+=`<div class="panel"><div class="p-t">카테고리별 지출 추이<span class="p-sub">상위 ${trend.length}개</span></div><canvas id="chartTrend" height="190"></canvas></div>`;
-  }
-
-  // 5) 스마트 분석 & 절약 팁
-  h+=`<div class="panel"><div class="p-t">스마트 분석 & 절약 팁</div>
-    ${insights.map(x=>`<div class="ins ${x.tone||''}"><div class="ins-ic">${x.ic}</div><div class="ins-bd"><div class="ins-t">${esc(x.t)}</div><div class="ins-b">${esc(x.b)}</div></div></div>`).join("")}
-  </div>`;
-
-  // 6) 반복 지출 — 묶음 기준은 (카테고리, 메모)라서 같은 메모가 여러 카테고리에 있으면 메모만 보고는
-  //    같은 줄이 두 번 나온 것처럼 보였다 → 그때만 카테고리를 붙인다. 길어지면 상위 REC_MAX개 + 나머지 요약
-  const REC_MAX = 8, memoKey = x => x.memo.replace(/\(.*\)/,"").trim();
-  const memoN = {}; rec.forEach(x => { memoN[memoKey(x)] = (memoN[memoKey(x)]||0) + 1; });
-  const recRest = rec.slice(REC_MAX);
-  h+=`<div class="panel"><div class="p-t">반복 지출<span class="p-sub">2주기 이상</span></div>${rec.length?rec.slice(0,REC_MAX).map(x=>`<div class="arow"><span class="a-mo">${icon(x.cat)} ${esc(x.memo)}${memoN[memoKey(x)]>1?`<span class="a-cat">· ${esc(x.cat)}</span>`:''}</span><span class="a-tag rec">${x.span}주기</span><span class="a-v">${won(x.total)}</span></div>`).join('')
-      + (recRest.length ? `<div class="a-more">외 ${recRest.length}건 · ${won(recRest.reduce((s,x)=>s+x.total,0))}</div>` : '')
-    :'<div class="p-body">없음</div>'}</div>`;
-
-  // 7) 일회성 큰 지출 — 자기 카테고리 평소 금액 대비 크게 튄 항목만
-  h+=`<div class="panel"><div class="p-t">일회성 큰 지출<span class="p-sub">평소 대비 튄 항목</span></div>${
-    anom.length?anom.map(x=>`<div class="anom"><div class="anom-ic">${icon(x.category)}</div>
-      <div class="anom-bd"><div class="anom-t"><span class="anom-tt">${esc(x.memo?x.memo:x.category)}</span><span class="anom-x">${x.ratio.toFixed(1)}배</span></div>
-        <div class="anom-s">${esc(x.category)} · 평소 ${wonShort(Math.round(x.med))}원대 · ${_md(x.date)}</div></div>
-      <div class="anom-v">${won(x.amount)}</div></div>`).join('')
-    :'<div class="p-body">카테고리 평소 금액보다 크게 튄 일회성 지출이 없어요.</div>'}</div>`;
-
-  return h+`</div>`;
+  if(!MEMBERS.length) return `<div class="sec">${empty("👥","설정에서 가족을 추가해주세요.")}</div>`;
+  const x=spendDiff(), cmp=x.has&&!x.early, top=x.rows.find(r=>Math.sign(r.d)===Math.sign(x.diff));
+  let say, sub;
+  if(!x.cur&&!(cmp&&x.prev)){ say="이번 주기에는 아직 지출이 없어요."; sub=""; }
+  else if(!x.has){ say=`이번 주기에 ${won(x.cur)} 썼어요.`; sub="지난 주기 기록이 없어서 아직 비교할 수 없어요."; }
+  else if(x.early){ say="아직 비교하기 일러요."; sub=`이번 주기 ${x.prog.day}일째, 지금까지 ${won(x.cur)} 썼어요. ${Math.ceil(x.prog.len*PACE_MIN)}일째부터 지난 주기와 비교해요.`; }
+  else if(!x.diff){ say="지난 주기 이맘때와 똑같이 썼어요."; sub=`지금까지 ${won(x.cur)}이에요.`; }
+  else { say=`지난 주기 이맘때보다 ${won(Math.abs(x.diff))} ${x.diff>0?"더":"덜"} 썼어요. ${esc(top.k)}에서 가장 많이 ${x.diff>0?"늘었어요":"줄었어요"}.`; sub=`지금까지 ${won(x.cur)}, 지난 주기에는 이맘때 ${won(x.prev)}이었어요.`; }
+  let h=`<div class="sec"><h2 class="say">${say}</h2>${sub?`<p class="h-s">${sub}</p>`:""}`;
+  if(cmp&&x.rows.length) h+=diffList(x);
+  h+=`<div class="sec-t">주기별 지출</div>`+periodBars(x)+(mixedPeriods()?`<p class="h-s">사람마다 주기 시작일이 달라서 날짜는 ${esc(x.ref)} 기준이에요. 금액은 각자의 주기로 셌어요.</p>`:"");
+  // 고정 지출은 해마다·달마다 크게 나가는 게 당연하다 — 홈과 같은 규칙으로 짝지어 뺀다(이름만 보고 빼면 비슷한 이름의 진짜 튄 지출이 숨는다)
+  const skip=new Set();
+  MEMBERS.forEach(m=>{ const fs=FIXED.filter(f=>f.member===m); if(fs.length) x.by.forEach(rs=>Object.values(pairFixed(fs, rs.filter(r=>r.member===m))).forEach(r=>skip.add(r.id))); });
+  const big=bigSpends(x.by.flat(), skip);
+  h+=`<div class="sec-t">평소보다 컸던 지출<small>최근 ${AN_PERIODS}주기</small></div>`;
+  return h+(big.length?big.map(r=>rowHtml(r,`${dayLabel(r.date)}, 평소의 ${r.ratio<10?r.ratio.toFixed(1):Math.round(r.ratio)}배`)).join(""):`<p class="h-s" style="padding:11px 0">크게 튄 지출이 없어요.</p>`)+`</div>`;
 }
-
-/* 카테고리 기반 스마트 분석 — 과지출 진단 + 절약 팁 생성 */
-function buildInsights(mem, periods, rowsByPeriod, curCatArr, totExp, same, early, minDay){
-  same = same || rowsByPeriod;
-  if(!totExp) return [{ic:"🌱",tone:"good",t:"이번 주기는 아직 지출이 없어요.",b:"지출이 쌓이면 카테고리별 과지출 진단과 절약 팁을 보여드릴게요."}];
-  const out=[];
-
-  /* 주기 초반(1/4 전)엔 비율 진단을 보류한다 — 한도의 속도 경고와 같은 원칙(PACE_MIN).
-     ⚠️ 하루 이틀치로는 거래 한 건이 비율을 통째로 정한다. 주기 첫날 구독료 4만원 한 건이면
-     '구독에 100% 쏠림(경고) · 평소보다 264% 급증 · 고정 100%'가 한꺼번에 떠서, 매달 첫 주마다
-     구독을 줄이라고 했다(2026-10-25 화면). 한도 초과·임박은 비율이 아니라 사실이라 그대로 둔다. */
-  if(early) out.push({ic:"🌱",tone:"info",t:`주기 초반이라 진단은 ${minDay}일째부터 보여드려요`,
-    b:"지금은 거래 몇 건이 비율을 크게 흔들어서 쏠림·급증·고정비 진단이 과장돼요. 한도 초과·임박은 그대로 알려드려요."});
-
-  // 1) 최대 지출 카테고리 집중도
-  const [topCat, topAmt]=curCatArr[0];
-  const topPct=Math.round(topAmt/totExp*100);
-  if(!early) out.push({ic:icon(topCat),tone: topPct>=40?"warn":"info",
-    t:`가장 큰 지출은 '${topCat}' · 전체의 ${topPct}%`,
-    b: topPct>=40
-      ? `이번 주기 지출이 '${topCat}'(${won(topAmt)})에 쏠려 있어요. 한 카테고리가 40%를 넘으면 예산이 흔들리기 쉬워요 — 이 항목부터 줄일 여지를 찾아보세요.`
-      : `'${topCat}'에 ${won(topAmt)}를 썼어요. 특정 항목에 과하게 몰리지 않은 건강한 분포예요.`});
-
-  // 2) 한도 초과 / 임박 (멤버 한도 기준) — '전체' 필터에선 가족 합산 지출을 한 멤버 한도와
-  //    비교하게 돼 거짓 경고가 뜨므로, 특정 멤버를 선택했을 때만 표시
-  const lim=(memberFilter!=="전체"&&mem&&LIMITS[mem])||{};
-  const limUsed=limitUsage(rowsByPeriod[rowsByPeriod.length-1]||[]);   // 홈·예산과 같은 기준(지출 − 정산·환불, catFlows)
-  const overs=[], nears=[];
-  Object.entries(lim).forEach(([c,l])=>{
-    if(!l) return; const used=limUsed[c]||0, pct=limPct(used,l), st=limState(used,l);
-    if(st==="over") overs.push({c,used,l,pct}); else if(st==="warn") nears.push({c,pct});
-  });
-  if(overs.length) out.push({ic:"🚨",tone:"warn",t:`한도 초과 ${overs.length}건`,
-    b: overs.map(o=>`'${o.c}' ${o.pct}% (${won(o.used-o.l)} 초과)`).join(" · ")+" — 다음 주기엔 이 카테고리를 가장 먼저 조여보세요."});
-  if(nears.length) out.push({ic:"⚠️",tone:"info",t:`한도 임박 ${nears.length}건`,
-    b: nears.map(o=>`'${o.c}' ${o.pct}%`).join(" · ")+" — 한도까지 여유가 얼마 없어요."});
-  if(early) return out;   // 이하 급증·절약 팁·고정비는 전부 비율 판정이다(위 주석)
-
-  // 3) 평소보다 급증한 카테고리 (이전 주기 평균 대비)
-  //    비교 대상(curCatArr)이 순액이므로 평소 값도 주기별 순액으로 — 한쪽만 총액이면 정산 입금만큼 '급증'이 가려진다
-  //    평소 값은 지난 주기의 '같은 날까지'(same) — 다 찬 주기와 비교하면 급증이 주기 말에만 잡힌다.
-  //    기록 시작 전 주기(0건)는 평균에서 뺀다
-  const prevIdx=rowsByPeriod.map((_,i)=>i).filter(i=>i<rowsByPeriod.length-1 && rowsByPeriod[i].length);
-  const prevCnt=Math.max(prevIdx.length,1);
-  const prevAvg={};
-  prevIdx.forEach(i=>Object.entries(netSplit(same[i]).exp).forEach(([c,a])=>prevAvg[c]=(prevAvg[c]||0)+a));
-  Object.keys(prevAvg).forEach(c=>prevAvg[c]/=prevCnt);
-  let surge=null;
-  curCatArr.forEach(([c,a])=>{
-    const base=prevAvg[c]||0;
-    if(base>=10000 && a>=base*1.3){ const up=Math.round((a-base)/base*100); if(!surge||up>surge.up) surge={c,up,a,base}; }
-  });
-  if(surge) out.push({ic:"📈",tone:"warn",t:`'${surge.c}' 지출이 평소보다 ${surge.up}% 늘었어요`,
-    b:`지난 주기 같은 날까지 평균 약 ${won(Math.round(surge.base))} → 이번 ${won(surge.a)}. 일시적인 지출인지, 새 습관이 생긴 건지 점검해보세요.`});
-
-  // 4) 절약 팁 — 조절 가능한 변동 지출 중 가장 큰 항목
-  const flexTop=curCatArr.find(([c])=>!FIXED_CATS.has(c));
-  if(flexTop){
-    const [c,a]=flexTop; const cut=Math.round(a*0.1/1000)*1000;
-    out.push({ic:"💡",tone:"tip",t:`절약은 '${c}'부터 시작하세요`,
-      b:`'${c}'는 줄이기 쉬운 변동 지출 중 가장 커요(${won(a)}). 여기서 10%만 아껴도 한 주기에 약 ${won(cut)}, 1년이면 ${won(cut*12)}을 모을 수 있어요.`});
-  }
-
-  // 5) 고정 vs 변동 비율
-  let fixed=0;
-  curCatArr.forEach(([c,a])=>{ if(FIXED_CATS.has(c)) fixed+=a; });
-  const flex=totExp-fixed;
-  if(fixed>0){
-    const fpct=Math.round(fixed/totExp*100);
-    out.push({ic:"⚖️",tone:"info",t:`고정 ${fpct}% · 변동 ${100-fpct}%`,
-      b: fpct>=60
-        ? `고정성 지출 비중이 높아요(${won(fixed)}). 통신·보험·구독은 한 번 줄이면 매 주기 자동으로 절약돼요 — 우선 점검 대상이에요.`
-        : `변동 지출이 ${won(flex)}로 더 많아요. 변동 지출은 습관만 바꿔도 가장 빠르게 줄일 수 있는 영역이에요.`});
-  }
-
-  return out;
+/* 가운데가 '지난 주기와 같음'. 오른쪽으로 갈수록 더, 왼쪽으로 갈수록 덜 썼다. 줄을 누르면 그 카테고리의 내역으로 */
+function diffList(x){
+  const top=x.rows.slice(0,DIFF_MAX), rest=x.rows.slice(DIFF_MAX), sum=rest.reduce((s,r)=>s+r.d,0), mx=Math.max(1,...top.map(r=>Math.abs(r.d)),Math.abs(sum));
+  const sign=d=>`${d>0?"+":d<0?"-":""}${won(Math.abs(d))}`;
+  const bar=d=>`<span class="df-x" aria-hidden="true"><i class="${d<0?"dn":"up"}" style="width:${(Math.abs(d)/mx*50).toFixed(1)}%"></i></span>`;
+  let h=`<div class="sec-t">어디서 달라졌나<small>${mixedPeriods()?"각자 오늘까지 비교":`${x.prog.day}일째까지 비교`}</small></div>`;
+  top.forEach(r=>h+=`<button type="button" class="df" onclick="diffDrill('${jsq(r.k)}')" aria-label="${esc(r.k)}, 지난 주기 이맘때 ${won(r.a)}, 이번 ${won(r.b)}, ${won(Math.abs(r.d))} ${r.d>0?"늘었어요":"줄었어요"}"><span class="df-n">${esc(r.k)}<small>${wonShort(r.a)} → ${wonShort(r.b)}</small></span>${bar(r.d)}<span class="df-d">${sign(r.d)}</span></button>`);
+  if(rest.length) h+=`<div class="df"><span class="df-n">그 밖에 ${rest.length}곳</span>${bar(sum)}<span class="df-d">${sign(sum)}</span></div>`;
+  return h;
 }
+// 이번 주기에 안 쓴 카테고리는 지난 주기를 연다 — 빈 목록으로 보내면 왜 줄었는지 알 수 없다
+function diffDrill(k){ scope="current"; periodOffset=periodRows(0).some(r=>r.category===k&&r.type==="지출")?0:-1; drillTo(k); }
 
-/* ── 차트 (도넛·막대·라인) ── */
-let _charts=[];
-function destroyCharts(){ _charts.forEach(c=>{try{c.destroy();}catch(e){}}); _charts=[]; }
-
-/* chart.js 지연 로드 — 분석 탭에서만 쓰는 72KB다.
-   <head>에 defer로 두면 DOMContentLoaded가 그걸 기다리므로 첫 DB 요청이 그만큼 늦는다
-   (2026-08-24 실측: DCL이 chart.js 실행 시점과 정확히 같았다). 여기서 받으면 크리티컬 패스 밖이다. */
-let _chartP = null;
-function ensureChart(){
-  if(window.Chart) return Promise.resolve(true);
-  if(!_chartP) _chartP = new Promise(res=>{
-    const s=document.createElement("script");
-    s.src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1";   // 버전 고정 — <head>의 supabase-js 주석 참조
-    s.onload =()=>res(true);
-    s.onerror=()=>{ _chartP=null; res(false); };   // 실패해도 앱은 살아야 한다(차트만 생략) + 다음에 재시도
-    document.head.appendChild(s);
-  });
-  return _chartP;
-}
-/* 라이브러리를 기다렸다 그린다. 기다리는 사이 화면이 바뀌었으면 그리지 않는다 —
-   안 그러면 없어진 캔버스에 그리거나, 새로 그려진 차트를 destroyCharts()가 지운다. */
-function drawWhenChartReady(fn){
-  if(window.Chart){ fn(); return; }
-  const seq=_renderSeq;
-  ensureChart().then(ok=>{ if(ok && seq===_renderSeq) fn(); });
-}
-/* OS 테마가 켜지고 꺼질 때 — CSS 토큰은 알아서 바뀌지만 캔버스는 이미 칠해진 픽셀이다.
-   분석 탭에 있을 때만 다시 그린다(render 가 destroyCharts 부터 하므로 인스턴스도 정리된다). */
-try {
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-    if(tab === "analysis") render();
-  });
-} catch(e) { /* addEventListener 미지원 구형 사파리 — 테마 전환 시 차트만 옛 색으로 남는다 */ }
-function drawAnalysisCharts(){
-  if(!_anStash || typeof Chart==="undefined") return;  // Chart.js CDN 실패 시 차트만 생략
-  destroyCharts();
-  // 색은 CSS 토큰에서 읽는다 — 하드코딩하면 OS 다크모드에서 축·격자가 옛 색으로 남는다
-  const tickC=cssVar("--ink-2"), gridC=cssVar("--line"), subC=cssVar("--ink-3"), surface=cssVar("--bg");
-  const axes={x:{ticks:{color:tickC,font:{size:11}},grid:{display:false}},y:{ticks:{color:subC,font:{size:10},maxTicksLimit:5,callback:v=>wonShort(v)},grid:{color:gridC}}};
-  // 마지막 주기는 진행 중이다 — 다 찬 주기처럼 그리면 '지출이 뚝 떨어졌다'로 읽힌다.
-  // 라벨에 진행 일수를 달고, 막대는 흐리게, 추이선의 마지막 구간은 점선으로.
-  const lastI = _anStash.labels.length-1, pg = _anStash.prog;
-  const xLabels = _anStash.labels.map((l,i) => i===lastI && pg ? [l, `진행 중 ${pg.day}/${pg.len}일`] : l);
-  const fade = c => /^#[0-9a-f]{6}$/i.test(c) ? c+"73" : c;   // 45% 알파 — 토큰 hex에 붙인다
-
-  // 카테고리 스택 막대 — 지출만, 축 하나.
-  // ⚠️ 수입을 오른쪽 보조축으로 되돌리지 말 것. 두 축은 배율을 임의로 정하는 순간
-  //    없는 상관관계를 만들어낸다(차트 실수 1순위). 수입은 아래 요약 스탯과 내역·계좌 탭에 있다.
-  const pc=$("chartPeriod");
-  if(pc && _anStash.stackSeries){
-    const ds=_anStash.stackSeries.map(s=>{ const c=catColor(s.cat);
-      return {type:"bar",label:s.cat,data:s.data,backgroundColor:s.data.map((_,i)=>i===lastI?fade(c):c),stack:"exp",borderRadius:3,borderSkipped:false,maxBarThickness:38,
-      borderColor:surface,borderWidth:{top:2,right:0,bottom:0,left:0}}; });  // 세그먼트 사이 2px 서피스 갭
-    _charts.push(new Chart(pc,{type:"bar",data:{labels:xLabels,datasets:ds},
-      options:{responsive:true,interaction:{mode:"index",intersect:false},
-        plugins:{legend:{labels:{color:tickC,font:{size:10},boxWidth:8,padding:6}},
-          tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${won(ctx.parsed.y)}`}}},
-        scales:{
-          x:{ticks:{color:tickC,font:{size:11}},grid:{display:false},stacked:true},
-          y:{stacked:true,beginAtZero:true,ticks:{color:subC,font:{size:10},callback:v=>wonShort(v)},grid:{color:gridC}}
-        }}}));
-  }
-
-  // 도넛: 카테고리별 지출 비중
-  const dc=$("chartDonut");
-  if(dc && _anStash.donut.length){
-    const labels=_anStash.donut.map(([c])=>c), data=_anStash.donut.map(([,a])=>a);
-    _charts.push(new Chart(dc,{type:"doughnut",data:{labels,datasets:[{data,backgroundColor:labels.map(catColor),borderColor:surface,borderWidth:2,hoverOffset:6}]},
-      options:{responsive:true,cutout:"64%",plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${won(ctx.parsed)} (${Math.round(ctx.parsed/_anStash.totExp*100)}%)`}}}}}));
-  }
-
-  // 라인: 카테고리별 추이
-  const tc=$("chartTrend");
-  if(tc && _anStash.trend.length){
-    _charts.push(new Chart(tc,{type:"line",data:{labels:xLabels,datasets:_anStash.trend.map(t=>({
-      label:t.cat,data:t.data,borderColor:catColor(t.cat),backgroundColor:catColor(t.cat),tension:.35,borderWidth:2,pointRadius:3,pointHoverRadius:5,fill:false,
-      segment:{borderDash:ctx=>ctx.p1DataIndex===lastI?[5,4]:undefined}}))},
-      options:{responsive:true,interaction:{mode:"index",intersect:false},plugins:{legend:{labels:{color:tickC,font:{size:10},boxWidth:8,padding:8}},tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${won(ctx.parsed.y)}`}}},scales:axes}}));
-  }
+/* ── 막대 그림 ── 색을 CSS 변수로 바로 써서 어두운 화면으로 바뀌면 저절로 따라간다(캔버스처럼 다시 그릴 필요가 없다) */
+const chartW = () => Math.max(240, ($("main").clientWidth||390)-40);
+// 바닥은 네모, 위쪽 끝만 4px 둥근 막대
+const colPath = (x,y,w,h) => { const r=Math.min(4,h), b=y+h; return `M${x} ${b}V${(y+r).toFixed(1)}Q${x} ${y.toFixed(1)} ${x+r} ${y.toFixed(1)}H${x+w-r}Q${x+w} ${y.toFixed(1)} ${x+w} ${(y+r).toFixed(1)}V${b}Z`; };
+/* 주기별 지출 — 값이 셋뿐이라 축 대신 막대 위에 금액을 적는다. 이번 주기는 아직 안 끝났으므로 빗금과 글자로 가른다
+   (다 찬 주기처럼 칠하면 '뚝 떨어졌다'로 읽힌다). 빗금은 SVG pattern 이다 — CSS 그라디언트는 디자인 규칙이 금지한다 */
+function periodBars(x){
+  const W=chartW(), H=178, B=26, T=26, bw=40, slot=W/AN_PERIODS, n=AN_PERIODS-1, mx=Math.max(1,...x.nets.map(v=>v.expTot)), ps=recentPeriods(AN_PERIODS, x.ref);
+  const items=x.nets.map((v,i)=>({v:v.expTot, none:i<n&&!x.by[i].some(r=>!isNeutral(r)), lb:i===n?"이번 (진행 중)":`${ps[i].start.getMonth()+1}/${ps[i].start.getDate()}부터`}));
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${items.map(t=>`${t.lb} ${t.none?"기록 없음":won(t.v)}`).join(", ")}">
+    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H6V6H0Z" fill="var(--fill-2)"/><path d="M1.5 0V6" stroke="var(--ink-2)" stroke-width="3"/></pattern></defs>
+    ${items.map((t,i)=>{ const cx=slot*(i+.5), h=t.v/mx*(H-B-T), y=H-B-h;
+      return `${t.v>0?`<path d="${colPath(Math.round(cx-bw/2), y, bw, h)}" fill="${i===n?"url(#hatch)":"var(--ink-2)"}"/>`:""}<text class="${t.none?"":"ch-me"}" x="${cx.toFixed(1)}" y="${(y-8).toFixed(1)}" text-anchor="middle">${t.none?"기록 없음":won(t.v)}</text><text x="${cx.toFixed(1)}" y="${H-7}" text-anchor="middle">${t.lb}</text>`; }).join("")}
+    <path d="M0 ${H-B}H${W}" stroke="var(--line-2)"/>
+  </svg>`;
 }
 
 /* ── 연말정산: 신용/체크/현금 사용 전략 ──
@@ -3650,17 +3261,6 @@ function tyNeed(kind, credit, thirty, salary){
   if(f(hi) < lim) return Infinity;
   for(let i=0;i<60;i++){ const mid=(lo+hi)/2; if(f(mid)>=lim) hi=mid; else lo=mid; }
   return Math.round(hi);
-}
-
-/* 지금 시점에서 '다음 1원'의 한계 공제율. 이 탭의 결론(뭘 쓸까)이 실제로 걸려 있는 값.
-   why: limit=한도소진 / below=문턱미달 / same=신용이 문턱 아래(둘 다 30%) / split=신용 초과(15% vs 30%) */
-function tyMarginal(credit, thirty, salary){
-  if(salary<=0) return {credit:0, thirty:0, why:"nosal"};
-  const th=salary*.25;
-  if(tyDeduct(credit,thirty,salary) >= TY_LIMIT(salary)-1) return {credit:0, thirty:0, why:"limit"};
-  if(credit+thirty < th)  return {credit:0, thirty:0, why:"below"};          // 문턱 소진 구간 — 어느 쪽도 공제 0
-  if(credit >= th)        return {credit:TY_RATE.credit, thirty:TY_RATE.check, why:"split"};
-  return {credit:TY_RATE.check, thirty:TY_RATE.check, why:"same"};           // 추가분이 문턱을 밀어내 둘 다 30%
 }
 
 /* 매핑 대상 목록. 설정(master_data)에 등록된 항목이 기준이고,
@@ -3699,13 +3299,13 @@ function tyAmounts(member, kind){
 function taxSelect(member, kind, value, cur){
   const opts = kind==="category" ? TY_CAT_KINDS : TY_KINDS;
   return `<select class="tym-sel${cur?'':' un'}" aria-label="${value?esc(value):'(미지정)'} 연말정산 구분" onchange="setTaxMap('${jsq(member)}','${kind}','${jsq(value)}',this.value)">
-      <option value=""${cur?'':' selected'}>미분류</option>
+      <option value=""${cur?'':' selected'}>안 고름</option>
       ${Object.keys(opts).map(k=>`<option value="${k}"${cur===k?' selected':''}>${opts[k]}</option>`).join("")}
     </select>`;
 }
 /* 매핑 행의 금액 캡션 — '집계 제외 중'은 금액이 있는데 미분류일 때만 (셋 다 같은 문구여야 함) */
 const tyAmtLabel = (a, isCat, cur) =>
-  `올해 ${a?won(a):(isCat?'입금 없음':'사용 없음')}${!cur&&a?' · 집계 제외 중':''}`;
+  `올해 ${a?won(a):(isCat?'입금 없음':'사용 없음')}${!cur&&a?', 연말정산에서 빠져 있어요':''}`;
 
 /* 이름 규칙 추천 — 순서 중요 ('우리 체크카드'는 체크가 '카드'보다 먼저 걸려야 함) */
 function suggestKind(method){
@@ -3780,7 +3380,7 @@ function taxCalc(member, now){
   const Cp=projK.credit, Dp=projK.check+projK.cash, Sp=Cp+Dp;
 
   // 남은 기간 시나리오 — 현재 페이스로 계속 쓴다고 보고, 그 돈을 어디로 돌릴지만 바꿔본다
-  const pace=S/elapsed*yearDays/12, future=S/elapsed*remainDays;   // pace = 월 환산
+  const future=S/elapsed*remainDays;
   const remainLabel = remainDays>=60 ? `약 ${Math.round(remainDays/yearDays*12)}개월` : `${remainDays}일`;
   return {
     year, m, asOf:`${m}/${now.getDate()}`, elapsed, yearDays, remainDays, remainLabel,
@@ -3789,7 +3389,7 @@ function taxCalc(member, now){
     th:salary*.25, limit:TY_LIMIT(salary), C, D, S, projK, Cp, Dp, Sp,
     ded:tyDeduct(Cp,Dp,salary),            // 현 추세 유지 시 연말 공제액
     dedNow:tyDeduct(C,D,salary),           // 지금까지 확정분
-    pace, future,
+    future,
     scCredit:tyDeduct(C+future, D, salary),      // 남은 기간 전부 신용
     scCheck :tyDeduct(C, D+future, salary),      // 남은 기간 전부 체크·현금
     // '제외'로 둔 금액을 공제 대상(30%)으로 봤다면 얼마였을지 — 제외가 결정적인지 보여주는 대조군
@@ -3800,56 +3400,53 @@ function taxCalc(member, now){
     toTh  :Math.max(0, salary*.25 - S),                         // 문턱까지 더 써야 할 금액
     need30:tyNeed("thirty", C, D, salary),                      // 체크·현금으로 한도를 채우려면
     need15:tyNeed("credit", C, D, salary),                      // 신용카드로만 채우려면
-    mrg   :tyMarginal(C, D, salary)                             // 다음 1원의 한계 공제율
   };
 }
 
-/* 상태별 핵심 조언 — 이 탭의 결론에 해당하는 한 문장 */
+/* 상태별 결론 한 문장 → {t 결론, b 이유, go 설정의 어느 화면에서 고르나}.
+   ⚠️ 순서를 바꾸지 말 것: 표 없음 → 지출 구분 안 함 → 급여 모름 → 한도 채움(확정) → 한도 채울 추세 → 기준선 못 넘음 → 신용이 기준선 아래 → 신용이 기준선 위.
+   앞의 셋은 '계산할 수 없음'이다. 그때 '공제 0원'이라고 하면 덜 쓴 탓으로 오해한다.
+   '한도'와 '기준선(총급여의 25%)'은 다른 개념이라 뭉뚱그리면 정반대 조언이 나온다(한도를 채움 = 더 써도 0 / 기준선 넘음 = 체크·현금이 2배) */
+const tyBroken = t => t.ytd.unmapped>0 && t.ytd.unmapped>=t.S;      // 구분 안 한 돈이 더 많으면 어떤 숫자도 믿을 수 없다
 function tyAdvice(t){
-  // 매핑이 안 된 지출이 매핑된 것보다 많으면 어떤 결론도 신뢰할 수 없다 —
-  // '공제 0원'이라고 단정하면 덜 쓴 탓으로 오해하게 되므로 매핑부터 안내한다
-  if(!TAX_READY) return {ic:"🛠️",tone:"warn",t:"연말정산 설정 테이블이 아직 없어요",
-    b:"Supabase에 tax_map 테이블을 만들어야 매핑을 저장할 수 있어요. 아래 '설치 안내'의 SQL을 실행해주세요. 그전까지는 모든 집계가 0원으로 나옵니다."};
-  if(t.ytd.unmapped>0 && t.ytd.unmapped>=t.S) return {ic:"🗂️",tone:"warn",t:"먼저 결제수단을 매핑해주세요",
-    b:`올해 지출 ${won(t.ytd.unmapped)}이 아직 공제 구분 없이 남아 있어 계산에 반영되지 않았어요. 아래 '결제수단 매핑'에서 지정하면 (또는 추천값 일괄 적용) 바로 결과가 나옵니다.`};
-  if(t.salary<=0) return {ic:"⚙️",tone:"warn",t:"소득 카테고리를 지정해주세요",
-    b:`어떤 입금을 급여로 볼지 정해야 총급여가 잡혀요. 아래 '소득 카테고리 매핑'에서 '월급' 같은 항목을 소득으로 지정하거나, 총급여를 직접 입력해주세요.${t.incUnmappedTot>0?` 올해 미지정 입금이 ${won(t.incUnmappedTot)} 있어요.`:``}`};
   const R=Math.round;
-  // 이하 순서 중요: 한도 소진(확정) → 한도 도달 추세 → 문턱 미달 → 신용이 문턱 아래 → 신용이 문턱 초과.
-  // '한도'와 '문턱'은 다른 개념이라, 둘을 뭉뚱그리면 정반대 조언이 나온다
-  // (한도 소진 = 더 써도 공제 0 → 신용 혜택 / 문턱 초과 = 체크·현금 2배).
-  if(t.dedNow>=t.limit-1) return {ic:"🏁",tone:"good",t:"공제 한도를 이미 다 채웠어요",
-    b:`지금까지 쓴 것만으로 한도 ${won(t.limit)}에 도달했어요. 앞으로는 신용이든 체크든 현금이든 무엇을 더 써도 공제액은 1원도 늘지 않습니다. 그러니 남은 기간은 공제를 신경 쓰지 말고 할인·적립 혜택이 가장 좋은 신용카드를 쓰는 게 이득이에요.`};
-  if(t.ded>=t.limit-1) return {ic:"🏁",tone:"good",t:`체크·현금으로 ${won(t.need30)}만 더 쓰면 한도 완성`,
-    b:`지금 페이스면 연말에 한도 ${won(t.limit)}를 채웁니다. 남은 공제 여력 ${won(R(t.room))}는 체크·현금 ${won(t.need30)}(신용카드로만 채우면 ${won(t.need15)})로 메워지고, 그 뒤부터는 뭘 써도 공제가 늘지 않으니 혜택 좋은 신용카드로 갈아타세요.`};
-  if(t.Sp<=t.th) return {ic:"💳",tone:"info",t:`아직 공제 0원 — 문턱까지 ${won(R(t.toTh))} 남았어요`,
-    b:`총급여의 25%(${won(R(t.th))})를 넘게 써야 공제가 시작돼요. 지금까지 ${won(t.S)}를 썼으니 ${won(R(t.toTh))}가 더 필요한데, 현 추세면 연말에도 ${won(R(t.Sp))}에 그쳐 문턱을 못 넘습니다. 어차피 공제가 안 되니 할인·적립 혜택이 좋은 신용카드를 쓰는 게 유리해요.`};
-  if(t.C<t.th) return {ic:"💳",tone:"tip",t:`신용카드로 ${won(R(t.th-t.C))} 더 채운 뒤 체크·현금으로`,
-    b:`문턱(${won(R(t.th))})은 공제율이 낮은 신용카드부터 소진돼요. 지금은 신용 사용액이 문턱 아래라 어디에 써도 한계 공제율이 30%로 같습니다 — 그러니 문턱까지는 혜택 좋은 신용카드로 채우고, 넘어선 뒤부터 체크·현금(30%)으로 갈아타는 게 최적이에요. 남은 공제 여력 ${won(R(t.room))}는 체크·현금 ${won(t.need30)}로 채워집니다.`};
-  return {ic:"✅",tone:"good",t:"지금부터는 체크·현금이 2배 유리해요",
-    b:`신용 사용액 ${won(t.C)}이 이미 문턱(${won(R(t.th))})을 넘겼어요. 여기서부터 신용은 15%, 체크·현금영수증은 30% 공제라 같은 금액을 써도 공제가 두 배입니다. 남은 공제 여력 ${won(R(t.room))}를 채우려면 체크·현금 ${won(t.need30)}면 되지만, 신용카드로만 쓰면 ${won(t.need15)}가 필요해요.`};
+  if(!TAX_READY) return {t:"연말정산을 쓰려면 표를 하나 만들어야 해요.",
+    b:"Supabase 대시보드의 SQL Editor에서 아래 내용을 한 번 실행해주세요. 그전까지는 신용인지 체크인지 고른 것을 저장할 수 없어요."};
+  if(tyBroken(t)) return {t:"먼저 결제수단이 신용인지 체크인지 골라주세요.", go:"methods",
+    b:`올해 쓴 돈 중 ${won(t.ytd.unmapped)}이 구분 없이 남아 있어서 아직 계산할 수 없어요.`};
+  if(t.salary<=0) return {t:"어떤 입금이 급여인지 골라주세요.", go:"categories",
+    b:`총급여를 알아야 공제가 얼마부터 시작되는지 나와요. 설정에서 급여 카테고리를 고르거나, 아래에 총급여를 적어주세요.${t.incUnmappedTot>0?` 아직 구분하지 않은 올해 입금이 ${won(t.incUnmappedTot)} 있어요.`:""}`};
+  if(t.dedNow>=t.limit-1) return {t:"공제 한도를 다 채웠어요. 이제 혜택 좋은 카드를 쓰세요.",
+    b:"올해는 무엇으로 더 써도 공제가 늘지 않아요. 할인이나 적립이 가장 좋은 카드가 이득이에요."};
+  if(t.ded>=t.limit-1) return {t:`체크카드·현금영수증으로 ${won(t.need30)}만 더 쓰면 공제 한도를 채워요.`,
+    b:"지금처럼 쓰면 연말까지 한도를 채워요. 그 뒤로는 무엇을 써도 공제가 늘지 않으니 혜택 좋은 신용카드로 바꾸세요."};
+  if(t.Sp<=t.th) return {t:"혜택 좋은 신용카드를 쓰세요. 올해는 공제가 시작되지 않을 것 같아요.",
+    b:`총급여의 25%인 ${won(R(t.th))}을 넘겨 써야 공제가 시작돼요. 지금까지 ${won(t.S)} 썼고, 이대로면 연말에도 ${won(R(t.Sp))}이라 못 미쳐요.`};
+  if(t.C<t.th) return {t:`신용카드로 ${won(R(t.th-t.C))} 더 쓴 뒤 체크카드로 바꾸세요.`,
+    b:`총급여의 25%인 ${won(R(t.th))}까지는 신용카드로 쓴 돈부터 채워져요. 그때까지는 무엇으로 써도 공제가 같으니 혜택 좋은 신용카드가 낫고, 넘긴 뒤에는 체크카드와 현금영수증이 두 배예요.`};
+  return {t:"지금부터는 체크카드를 쓰세요. 같은 돈을 써도 공제가 두 배예요.",
+    b:`신용카드로 쓴 돈이 총급여의 25%인 ${won(R(t.th))}을 이미 넘었어요. 여기서부터 신용카드는 15%, 체크카드와 현금영수증은 30%가 공제돼요.`};
 }
 
-/* 조언 아래 덧붙는 보조 진단 — 결론을 뒤집을 만한 요인을 놓치지 않게 */
+/* 결론을 뒤집을 만한 요인 — '주의할 점'에 접어 둔다 */
 function tyNotes(t){
   const out=[], R=Math.round;
-  // '제외' 금액이 크면 공제액이 낮은 진짜 원인이 소비 습관이 아니라 매핑일 수 있다
+  // '제외' 금액이 크면 공제액이 낮은 진짜 원인이 소비 습관이 아니라 구분일 수 있다
   if(t.ytd.none>0 && t.ded<t.limit-1 && t.dedIfNone>t.ded){
-    out.push({ic:"🚫",tone:"info",t:`'제외'로 둔 ${won(t.ytd.none)}이 결과를 좌우하고 있어요`,
-      b:`이 금액을 공제 대상으로 보면 연말 공제액이 ${won(R(t.ded))} → ${won(R(t.dedIfNone))}으로 바뀝니다. 이체·계좌출금은 원래 대상이 아니지만, 그중 현금영수증을 발행했거나 실제 카드 결제인 항목이 섞여 있다면 매핑을 고쳐주세요.`});
+    out.push({t:`'제외'로 둔 ${won(t.ytd.none)}이 결과를 좌우해요`,
+      b:`이 돈을 공제 대상으로 보면 연말 공제가 ${won(R(t.ded))}에서 ${won(R(t.dedIfNone))}으로 바뀌어요. 이체나 계좌 출금은 원래 대상이 아니지만, 현금영수증을 받았거나 실제로는 카드로 낸 것이 섞여 있다면 설정의 결제수단에서 고쳐주세요.`});
   }
-  // 영수증 없는 현금이 30%로 잡혀 있으면 공제액이 부푼다 — 이름이 '현금'인데 '현금영수증'으로 매핑된 결제수단
+  // 영수증 없는 현금이 30%로 잡혀 있으면 공제액이 부푼다 — 이름이 '현금'인데 '현금영수증'으로 고른 결제수단
   if(t.cashNoReceipt>0){
-    out.push({ic:"🧾",tone:"warn",t:`영수증 없는 현금 ${won(t.cashNoReceipt)}이 공제 대상으로 잡혀 있어요`,
-      b:`현금은 현금영수증을 받은 것만 30% 공제돼요. 이름이 '현금'인 결제수단이 '현금영수증'으로 매핑돼 있는데, 영수증을 안 받은 현금이라면 아래 결제수단 매핑에서 '제외'로 바꿔주세요.`});
+    out.push({t:`영수증 없는 현금 ${won(t.cashNoReceipt)}이 공제 대상으로 잡혀 있어요`,
+      b:`현금은 현금영수증을 받은 것만 공제돼요. 이름이 '현금'인 결제수단을 '현금영수증'으로 골라 두었는데, 영수증을 안 받은 돈이라면 설정의 결제수단에서 '제외'로 바꿔주세요.`});
   }
-  /* 총급여가 실수령 기준 자동 추정이면 문턱이 낮게 잡혀 공제액이 부푼다. 얼마나 흔들리는지 한 예로 보여준다.
+  /* 총급여가 실수령으로 어림한 값이면 기준선이 낮게 잡혀 공제액이 부푼다. 얼마나 흔들리는지 한 예로 보여준다.
      ⚠️ 15%는 세법 값이 아니라 '예시'다(4대보험+원천세가 보통 10~20%). 계산에 쓰지 말고 이 안내에만 쓸 것 */
   if(!t.manual && t.salary>0){
-    const g=t.salary*1.15, dg=tyDeduct(t.Cp,t.Dp,g);
-    const tier = t.salary<=70000000 && g>70000000;
-    out.push({ic:"💼",tone:"info",t:"총급여가 통장 입금액(실수령) 기준이에요",
-      b:`세법상 총급여는 세금·4대보험을 떼기 전 금액이라 입금액보다 보통 10~20% 많아요. 예를 들어 15% 많다면 25% 문턱이 ${won(R(t.th))} → ${won(R(g*.25))}로 올라가 연말 공제액이 ${won(R(t.ded))} → ${won(R(dg))}가 됩니다.${tier?' 7천만원 기준도 넘어가 공제 한도가 300만 → 250만원으로 줄어요.':''} 정확한 판단을 위해 총급여를 직접 입력해주세요.`});
+    const g=t.salary*1.15, dg=tyDeduct(t.Cp,t.Dp,g), tier=t.salary<=70000000 && g>70000000;
+    out.push({t:"총급여가 통장에 들어온 돈(실수령) 기준이에요",
+      b:`세법의 총급여는 세금과 4대보험을 떼기 전 금액이라 보통 10~20% 많아요. 예를 들어 15% 많다면 공제가 시작되는 금액이 ${won(R(t.th))}에서 ${won(R(g*.25))}으로 올라가고, 연말 공제는 ${R(t.ded)===R(dg)?`${won(R(dg))} 그대로예요`:`${won(R(t.ded))}에서 ${won(R(dg))}으로 줄어요`}.${tier?" 총급여가 7천만원을 넘어 한도도 300만원에서 250만원으로 줄어요.":""} 총급여를 직접 적으면 정확해져요.`});
   }
   return out;
 }
@@ -3902,12 +3499,12 @@ function toggleReport(ps){
   renderKeepScroll();
 }
 function viewReports(){
-  let h=`<div class="sec"><div class="ty-cap">결제 주기가 끝나고 이틀 뒤, Claude가 그 주기의 내역을 읽고 쓴 분석이에요. 금액은 지출분석과 같은 기준(같은 카테고리의 정산·환불 입금은 지출에서 차감, 계좌간 이동 제외)입니다.</div>`;
+  let h=`<div class="sec"><div class="ty-cap">결제 주기가 끝나고 이틀 뒤, Claude가 그 주기의 내역을 읽고 쓴 분석이에요. 금액은 분석의 지출과 같은 기준(같은 카테고리의 정산·환불 입금은 지출에서 차감, 계좌간 이동 제외)입니다.</div>`;
   if(!rpMember) return h+empty("👥","설정에서 멤버를 추가해주세요.")+`</div>`;
   if(REPORTS_STATE==="idle"||REPORTS_STATE==="loading")
     return h+`<div style="text-align:center;padding:30px 0"><div class="spin"></div></div></div>`;
   if(REPORTS_STATE==="missing"){
-    return h+`<div class="m-section">
+    return h+`<div>
       <div class="m-title">설치 안내 <span class="m-tag">한 번만</span></div>
       <div style="font-size:.8125rem;color:var(--ink-2);line-height:1.75;margin:12px 0">
         리포트를 저장할 <b>monthly_reports</b> 테이블이 아직 없어요. Supabase 대시보드 → SQL Editor에서 아래를 한 번 실행해주세요.
@@ -3939,259 +3536,83 @@ function viewReports(){
   return h+`</div>`;
 }
 
-let _tyStash=null;   // 차트용 데이터 보관 (viewTaxYear → drawTaxChart)
+/* ── 분석 › 연말정산 ── 결론 → 공제 채운 정도 → 남은 공제를 채우려면 → 총급여 → 접어 둔 근거.
+   신용·체크를 고르는 곳은 설정의 결제수단 한 곳이다. 같은 목록을 여기 다시 두지 말 것(2026-12-24까지 두 곳이었다) */
+const tyOpen = {};      // 펼쳐 둔 칸 — 다시 그려도 접히지 않게
+const tyMore = (k,title,body) => `<details class="more"${tyOpen[k]?" open":""} ontoggle="tyOpen.${k}=this.open"><summary>${title}</summary><div class="more-b">${body}</div></details>`;
+const kv = (k,v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
 
 function viewTaxYear(){
-  if(!tyMember) return `<div class="sec">${empty("👥","설정에서 멤버를 추가해주세요.")}</div>`;
-  const t=taxCalc(tyMember);
-  const adv=tyAdvice(t);
-  const unmapArr=Object.entries(t.unmapped).sort((a,b)=>b[1]-a[1]);
-  const R=Math.round;
+  if(!tyMember) return `<div class="sec">${empty("👥","설정에서 가족을 추가해주세요.")}</div>`;
+  const t=taxCalc(tyMember), adv=tyAdvice(t), R=Math.round, go=k=>`<button type="button" class="wc-btn" onclick="openSet('${k}','${jsq(tyMember)}')">설정에서 고르기</button>`;
+  let h=`<div class="sec"><h2 class="say">${esc(adv.t)}</h2><p class="h-s">${esc(adv.b)}</p>`;
+  // 표가 없으면 저장이 안 돼 모든 값이 0원이다 — 그 숫자를 보여주면 오해한다
+  if(!TAX_READY) return h+`<pre class="fx-sql">${esc(TAX_MAP_DDL)}</pre><button class="m-save" style="width:100%;margin-top:10px;padding:11px" onclick="copyTaxDDL()">SQL 복사</button></div>`;
+  if(adv.go) h+=go(adv.go);
+  else if(t.ytd.unmapped>0) h+=`<div class="nolim" style="margin:14px 0 0"><p class="h-s">신용인지 체크인지 안 고른 결제수단이 ${Object.keys(t.unmapped).length}개 있어요. 그걸로 쓴 ${won(t.ytd.unmapped)}은 계산에서 빠져 있어요.</p>${go("methods")}</div>`;
 
-  let h=`<div class="sec">`;
-  h+=`<div class="ty-cap">${t.year}년 1월~12월(역년) 기준 · 오늘(${t.asOf})까지 ${t.elapsed}일의 실적을 <b style="color:var(--ink-2)">연환산</b>해 연말을 예측합니다. 결제주기와 무관해요.</div>`;
-
-  // 0) 테이블 미설치 안내 — 이게 없으면 매핑이 저장되지 않아 모든 집계가 0원이 된다
-  if(!TAX_READY){
-    h+=`<div class="m-section" style="border-color:color-mix(in srgb,var(--exp) 30%,transparent)">
-      <div class="m-title">설치 안내 <span class="m-tag" style="color:var(--exp);font-weight:700">필수</span></div>
-      <div style="font-size:.8rem;color:var(--ink-2);line-height:1.75;margin-bottom:12px">
-        <b style="color:var(--exp)">tax_map 테이블이 없어 매핑을 저장할 수 없습니다.</b> 그래서 지금은 모든 집계가 0원으로 나와요.<br>
-        Supabase 대시보드 → SQL Editor에서 아래를 한 번 실행해주세요.
-      </div>
-      <pre style="background:var(--fill);border:1px solid var(--line);border-radius:11px;padding:12px;overflow-x:auto;font-size:.68rem;line-height:1.6;color:var(--ink-2)">${esc(TAX_MAP_DDL)}</pre>
-      <button class="m-save" style="width:100%;margin-top:10px;padding:11px" onclick="copyTaxDDL()">📋 SQL 복사</button>
-    </div></div>`;
-    return h;   // 설정 전에는 0원짜리 계산 화면을 보여주지 않는다 (오해의 소지)
+  const ready=t.salary>0&&!tyBroken(t);
+  if(ready){
+    // '앞으로 얼마'는 오늘까지 실제로 쓴 돈에서 잰다. 연말 어림을 섞으면 이미 쓴 셈 친 돈만큼 적게 나온다
+    h+=`<div class="sec-t">공제 채운 정도<small>한도 ${won(t.limit)}</small></div><div style="padding-top:14px">${limBar(limPct(t.dedNow,t.limit),"ok",null)}</div>
+      <p class="h-p">지금까지 <b>${won(R(t.dedNow))}</b> ${R(t.room)>0?`채웠고 ${won(R(t.room))} 남았어요`:"채웠어요"}.</p>
+      <p class="h-s">${t.toTh>0?`총급여의 25%까지 ${won(R(t.toTh))}을 더 써야 공제가 시작돼요. `:""}${t.remainDays>0?`이대로 쓰면 연말에는 ${won(R(t.ded))}이에요.`:""}</p>`;
+    if(t.dedNow<t.limit-1) h+=`<div class="sec-t">남은 공제를 채우려면</div>${kv("체크카드, 현금영수증",`${won(t.need30)} 더`)}${kv("신용카드로만",`${won(t.need15)} 더`)}`;
   }
 
-  // 1) 총급여 — 자동 추정이 기본, 어긋나면 수동 입력이 우선
-  h+=`<div class="m-section">
-    <div class="m-title">총급여 (연봉)</div>
-    <div class="ty-sal">
-      <span class="ty-sal-v">${t.salary>0?won(t.salary):"미설정"}</span>
-      <span class="ty-bdg ${t.manual?'man':'auto'}">${t.manual?'수동 입력':'자동 추정 · 실수령'}</span>
-    </div>
-    <div style="font-size:.74rem;color:var(--ink-3);line-height:1.7;margin-bottom:12px">
-      ${t.salaryCnt
-        ? `소득으로 지정한 카테고리의 올해 입금 <b style="color:var(--ink-2)">${t.salaryCnt}건 ${won(t.salaryRaw)}</b>을 입금이 있던 ${t.incMonths}개월로 나눠 ×12 → 추정 ${won(t.autoSalary)}`
-        : `소득으로 지정된 카테고리가 없어 자동 추정이 불가능해요. 아래 '소득 카테고리 매핑'에서 지정해주세요.`}
-      ${t.manual?`<br>수동값 <b style="color:var(--ink)">${won(t.manual)}</b>이 적용 중입니다.`:``}
-    </div>
-    ${!t.manual&&t.salaryCnt>0
-      ? `<div class="alert" style="margin-bottom:12px">⚠️ 통장에 들어온 <b>실수령액</b> 기준이라, 세금·4대보험을 떼기 전 금액인 세법상 총급여보다 낮게 잡혀요. 그만큼 25% 문턱이 낮아져 공제액이 실제보다 크게 나옵니다 — 원천징수영수증·급여명세서의 연간 총급여를 직접 입력해주세요.${t.missingMonths>0?`<br>지난 ${t.m-1}개월 중 ${t.missingMonths}개월은 소득 입금 기록이 없어, 기록된 달의 평균으로 어림했어요.`:``}</div>`
-      : ``}
-    <div class="m-add">
-      <input id="ty_sal" aria-label="총급여 직접 입력" inputmode="numeric" placeholder="총급여 직접 입력 (비우면 추정값)"
-        value="${t.manual?comma(t.manual):''}" oninput="fmtNum(this)">
-      <button onclick="saveTySalary('${jsq(tyMember)}')">저장</button>
-    </div>
-    ${t.manual?`<button class="m-save" style="width:100%;margin-top:9px;padding:9px" onclick="resetTySalary('${jsq(tyMember)}')">↩︎ 자동 추정값으로 되돌리기</button>`:``}`;
-  if(t.salary>0){
-    h+=`<div class="ty-facts">
-      <div class="ty-fact"><div class="ty-fact-l">25% 문턱</div><div class="ty-fact-v" style="color:var(--warn)">${won(R(t.th))}</div></div>
-      <div class="ty-fact"><div class="ty-fact-l">공제 한도</div><div class="ty-fact-v">${won(t.limit)}</div></div>
-    </div>`;
-  }
-  h+=`</div>`;
+  h+=`<div class="sec-t">총급여<small>${t.manual?"직접 적은 금액":t.salary>0?"통장 입금으로 어림":""}</small></div>
+    ${t.salary>0?`<p class="h-p" style="padding-top:12px"><b>${won(t.salary)}</b></p>`:""}
+    <p class="h-s">${t.manual?`직접 적은 금액으로 계산하고 있어요. <button type="button" class="sec-a" onclick="resetTySalary('${jsq(tyMember)}')">입금으로 어림하기</button>`
+      :t.salaryCnt?`급여로 고른 입금 ${t.salaryCnt}건(${won(t.salaryRaw)})을 ${t.incMonths}개월로 나눠 12를 곱했어요. 통장에 들어온 돈은 세금을 떼고 난 금액이라 실제 총급여보다 적어요. 원천징수영수증의 총급여를 적으면 정확해져요.${t.missingMonths>0?` 급여 기록이 없는 달이 ${t.missingMonths}개월 있어요.`:""}`
+      :"원천징수영수증이나 급여명세서의 1년 총급여를 적어주세요."}</p>
+    <div class="m-add" style="margin-top:12px"><input id="ty_sal" aria-label="총급여" inputmode="numeric" autocomplete="off" placeholder="총급여 (비우면 어림값)" value="${t.manual?comma(t.manual):""}" oninput="fmtNum(this)"><button onclick="saveTySalary('${jsq(tyMember)}')">저장</button></div>`;
 
-  // 2) 사용액 진행 — 3색 스택 + 문턱 마커
-  // 문턱 마커 라벨이 오른쪽 끝에서 잘리지 않도록 눈금 최대치에 여유를 둔다 (사용액 0일 때 마커가 100%로 붙음)
-  const scaleMax=Math.max(t.Sp*1.06, t.th*1.3, 1);
-  const wpc=x=>Math.max(0,x/scaleMax*100);
-  // 수단별 실제 사용액은 세로 리스트로 — 큰 숫자는 '지금까지', 아래 작은 글씨가 연환산 예측
-  const lg=(k,lb)=>`<div class="tyu-i">
-      <span class="tyu-d" style="background:${tyColor(k)}"></span>
-      <span class="tyu-n">${lb}</span>
-      <span class="tyu-r">공제 ${R(TY_RATE[k]*100)}%</span>
-      <span class="tyu-x"><span class="tyu-v">${won(t.ytd[k])}</span>
-        <div class="tyu-s">연환산 ${won(R(t.projK[k]))}</div></span></div>`;
-  h+=`<div class="panel">
-    <div class="p-t">올해 사용액<span class="p-sub">${t.asOf}까지 → 연환산</span></div>
-    <div class="tybar-o">
-      <div class="tybar-w">
-        <div class="tybar-s" style="width:${wpc(t.projK.credit)}%;background:${tyColor("credit")}"></div>
-        <div class="tybar-s" style="width:${wpc(t.projK.check)}%;background:${tyColor("check")}"></div>
-        <div class="tybar-s" style="width:${wpc(t.projK.cash)}%;background:${tyColor("cash")}"></div>
-      </div>
-      ${t.th>0&&t.th<scaleMax?`<div class="tymk" style="left:${t.th/scaleMax*100}%" data-l="25% 문턱"></div>`:``}
-    </div>
-    <div class="tyu">
-      ${lg("credit","신용카드")}${lg("check","체크카드")}${lg("cash","현금영수증")}
-      <div class="tyu-i tot"><span class="tyu-n">공제 대상 합계</span>
-        <span class="tyu-x"><span class="tyu-v">${won(t.S)}</span>
-          <div class="tyu-s">연환산 ${won(R(t.Sp))}</div></span></div>
-    </div>
-    <div style="font-size:.75rem;color:var(--ink-3);margin-top:9px;line-height:1.65">
-      큰 숫자는 ${t.asOf}까지 실제 사용액, 아래는 이 추세의 연말 예상치 · 막대는 연환산 기준${t.ytd.none>0?` · 공제 제외 ${won(t.ytd.none)}`:``}
-    </div>`;
-  if(unmapArr.length){
-    h+=`<div class="alert" style="margin-top:12px">⚠️ 미분류 결제수단 <b>${won(t.ytd.unmapped)}</b> (${unmapArr.length}종) — 아래에서 매핑해야 집계에 반영됩니다.</div>`;
-  }
-  h+=`</div>`;
-
-  /* 3) 남은 공제 여력 — 이 탭의 실질적 답. 문턱·한도는 연환산 총급여로 정해지지만,
-        '앞으로 얼마'는 오늘까지의 실제 사용액에서 재므로 연환산을 섞지 않는다.
-        매핑이 대부분 안 된 상태에선 숫자가 무의미해 아예 숨긴다 (조언 패널이 매핑을 먼저 안내). */
-  const mapBroken = t.ytd.unmapped>0 && t.ytd.unmapped>=t.S;
-  if(t.salary>0 && !mapBroken){
-    const mr=t.mrg, pc=v=>R(v*100)+"%";
-    const nCard=(nm,rate,need,col,on)=>`<div class="tyn-i${on?' on':''}">
-      ${on?`<div class="tyn-tag">유리</div>`:``}
-      <div class="tyn-l"><span class="tyu-d" style="background:${col}"></span>${nm}</div>
-      <div class="tyn-v" style="color:${rate>0?col:'var(--ink-3)'}">${pc(rate)}</div>
-      <div class="tyn-s">${t.room<=0 ? '더 써도 공제 증가 없음'
-        : `한도까지 <b>${won(need)}</b> 더 쓰면 완성`}</div></div>`;
-    const whyTxt={
-      limit:`공제 한도 ${won(t.limit)}를 이미 채웠어요. 지금부터는 신용·체크·현금 무엇을 더 써도 공제액이 늘지 않으니, 할인·적립 혜택이 가장 좋은 신용카드를 쓰는 게 이득이에요.`,
-      below:`아직 25% 문턱(${won(R(t.th))}) 아래예요. 문턱은 공제율이 낮은 신용카드부터 소진되고 그 구간의 공제는 0원이라, 여기까진 혜택 좋은 신용카드로 채우는 게 유리해요.`,
-      same :`신용 사용액 ${won(t.C)}이 아직 문턱(${won(R(t.th))}) 아래라, 지금 더 쓰는 돈은 어디에 쓰든 한계 공제율이 30%로 같아요. 신용으로 ${won(R(t.th-t.C))}를 더 채워 문턱을 넘긴 뒤부터 체크·현금으로 갈아타는 게 최적이에요.`,
-      split:`신용 사용액이 문턱을 넘겨서, 같은 100만원을 써도 신용은 15만원·체크·현금은 30만원 공제로 정확히 2배 차이가 나요. 지금부터는 체크카드나 현금영수증을 쓰세요.`
-    }[mr.why]||"";
-    h+=`<div class="panel"><div class="p-t">남은 공제 여력<span class="p-sub">연환산 총급여 기준</span></div>
-      <div class="tyrm-l"><span>지금까지 확정 <b>${won(R(t.dedNow))}</b></span><span>한도 <b>${won(t.limit)}</b></span></div>
-      <div class="tyrm-bw"><div class="tyrm-b" style="width:${Math.min(100,t.dedNow/t.limit*100)}%"></div></div>
-      <div style="font-size:.73rem;color:var(--ink-2);margin-top:10px;line-height:1.7">
-        남은 공제 여력 <b style="color:var(--inc)">${won(R(t.room))}</b>${t.toTh>0
-          ? ` · 그전에 25% 문턱까지 <b style="color:var(--warn)">${won(R(t.toTh))}</b>를 더 써야 공제가 시작돼요`:``}
-      </div>
-      <div style="font-size:.6875rem;font-weight:700;color:var(--ink-3);margin:15px 0 -5px;letter-spacing:.3px">지금부터 1원의 공제 효과</div>
-      <div class="tyn">
-        ${nCard("신용카드", mr.credit, t.need15, tyColor("credit"), mr.credit>mr.thirty)}
-        ${nCard("체크·현금", mr.thirty, t.need30, tyColor("check"), mr.thirty>mr.credit)}
-      </div>
-      <div style="font-size:.75rem;color:var(--ink-2);margin-top:13px;line-height:1.7;padding-top:12px;border-top:1px solid var(--line)">${whyTxt}</div>
-    </div>`;
-  }
-
-  // 4) 핵심 조언 + 연말 예상 공제액
-  h+=`<div class="panel"><div class="p-t">앞으로 뭘 쓸까<span class="p-sub">현 추세 기준</span></div>
-    ${[adv,...tyNotes(t)].map(x=>`<div class="ins ${x.tone}"><div class="ins-ic">${x.ic}</div>
-      <div class="ins-bd"><div class="ins-t">${esc(x.t)}</div><div class="ins-b">${esc(x.b)}</div></div></div>`).join("")}`;
-  if(t.salary>0){
-    h+=`<div class="ty-facts" style="margin-top:13px">
-      <div class="ty-fact"><div class="ty-fact-l">연말 예상 공제액</div><div class="ty-fact-v" style="color:var(--inc)">${won(R(t.ded))}</div></div>
-      <div class="ty-fact"><div class="ty-fact-l">지금까지 확정</div><div class="ty-fact-v">${won(R(t.dedNow))}</div></div>
-    </div>`;
-  }
-  h+=`</div>`;
-
-  // 4) 남은 기간 시나리오 비교 — 이 탭의 '비교 분석' 본체
-  if(t.salary>0 && t.remainDays>0 && t.future>0){
-    const mx=Math.max(t.scCredit,t.scCheck,1);
-    const gap=R(t.scCheck-t.scCredit);
-    const bar=(nm,v,col)=>`<div class="tysc-r">
-      <div class="tysc-t"><span class="tysc-n">${nm}</span><span class="tysc-v" style="color:${col}">${won(R(v))}</span></div>
-      <div class="tysc-bw"><div class="tysc-b" style="width:${Math.max(2,v/mx*100)}%;background:${col}"></div></div></div>`;
-    h+=`<div class="panel"><div class="p-t">남은 ${t.remainLabel} 비교<span class="p-sub">연말 공제액</span></div>
-      <div style="font-size:.75rem;color:var(--ink-3);line-height:1.7;margin:10px 0 13px">
-        지금 페이스(월 ${wonShort(R(t.pace))})로 남은 ${t.remainLabel} 동안 ${won(R(t.future))}를 더 쓴다고 볼 때
-      </div>
-      <div class="tysc">
-        ${bar("전부 체크·현금으로", t.scCheck, tyColor("check"))}
-        ${bar("전부 신용카드로", t.scCredit, tyColor("credit"))}
-      </div>
-      <div style="font-size:.78rem;color:var(--ink-2);margin-top:13px;line-height:1.7;padding-top:12px;border-top:1px solid var(--line)">
-        ${gap>0
-          ? `체크·현금으로 돌리면 공제가 <b style="color:var(--inc)">${won(gap)}</b> 더 늘어요.`
-          : `지금 상황에선 어느 쪽을 써도 공제 차이가 없어요 — ${
-              t.ded>=t.limit-1 ? '이미 공제 한도를 채우기 때문'
-              : t.Sp<=t.th     ? '연말까지 써도 25% 문턱에 못 미치기 때문'
-              /* 신용이 문턱 아래면 추가 지출은 어디에 쓰든 문턱을 밀어낼 뿐이라 한계 공제율이 30%로 같다 */
-              : `신용 사용액이 문턱(${won(Math.round(t.th))}) 아래라 어디에 써도 한계 공제율이 30%로 같기 때문`}.`}
-      </div></div>`;
-  }
-
-  // 5) 월별 사용 추이
-  const hasSpend=t.ytd.credit+t.ytd.check+t.ytd.cash>0;
-  if(hasSpend){
-    _tyStash={
-      labels:Array.from({length:t.m},(_,i)=>`${i+1}월`),
-      credit:t.byMonth.credit.slice(0,t.m),
-      check :t.byMonth.check.slice(0,t.m),
-      cash  :t.byMonth.cash.slice(0,t.m),
-      pace  :t.salary>0 ? t.th/12 : 0
-    };
-    h+=`<div class="panel"><div class="p-t">월별 사용 추이<span class="p-sub">신용·체크·현금</span></div>
-      <canvas id="chartTyMonth" height="200"></canvas>
-      ${t.salary>0?`<div style="font-size:.75rem;color:var(--ink-3);margin-top:10px;line-height:1.6">점선 = 문턱을 12개월로 나눈 월 적정 페이스 ${won(R(t.th/12))}</div>`:``}
-    </div>`;
-  } else { _tyStash=null; }
-
-  // 6) 소득 카테고리 매핑 · 7) 결제수단 매핑 (설정 탭과 동일한 컨트롤, 여기선 미등록 항목까지 포함)
-  h+=taxMapSection(tyMember,"category",t)+taxMapSection(tyMember,"method",t);
-
+  _tyStash = t.S>0 ? {months:Array.from({length:t.m},(_,i)=>["credit","check","cash"].map(k=>t.byMonth[k][i])), pace:t.salary>0?t.th/12:0} : null;
+  if(!_tyStash||_tyStash.months.length<=tyMon) tyMon=null;
+  const notes=ready?tyNotes(t):[];
+  h+=`<div style="margin-top:22px;border-top:1px solid var(--line-2)">`+tyMore("how","계산 과정 보기", tyHow(t, ready))
+    +(_tyStash?tyMore("mon","월별로 쓴 돈",monthBars()):"")
+    +(notes.length?tyMore("note",`주의할 점 ${notes.length}가지`, notes.map(n=>`<p class="h-p"><b>${esc(n.t)}</b></p><p class="h-s" style="margin-bottom:14px">${esc(n.b)}</p>`).join("")):"")+`</div>`;
   return h+`</div>`;
 }
-
-/* 매핑 섹션 빌더 — 소득(카테고리)·지출(결제수단) 공용.
-   설정에 등록된 항목이 기준이고, 거래에만 있는 값은 '미등록'으로 분리해 매핑을 유도한다. */
-function taxMapSection(member, kind, t){
-  const isCat = kind==="category";
-  let {registered, unregistered} = tyItems(member, kind);
-  const bag  = (isCat?CTMAP:MTMAP)[member]||{};
-
-  const amt=tyAmounts(member, kind);   // 올해 금액 (소득=입금, 지출=지출)
-  // 카테고리는 대부분 지출용이라 전부 늘어놓으면 소득과 무관한 행이 대다수가 된다
-  // → 입금이 있었거나 이미 지정된 것만. (결제수단은 전부 분류 대상이라 그대로 둔다)
-  if(isCat) registered = registered.filter(v=>(amt[v]||0)>0 || bag[v]);
-  const nUnmapped = [...registered,...unregistered].filter(v=>!bag[v] && (amt[v]||0)>0).length;
-
-  const row = (v,isReg) => {
-    const cur=bag[v]||"", a=amt[v]||0;
-    return `<div class="tym">
-      <div class="tym-bd">
-        <div class="tym-nm">${v?esc(v):'<span style="color:var(--ink-3)">(미지정)</span>'}${isReg?'':' <span class="tym-tag">미등록</span>'}</div>
-        <div class="tym-a">${tyAmtLabel(a,isCat,cur)}</div>
-      </div>
-      ${taxSelect(member,kind,v,cur)}</div>`;
-  };
-
-  let h=`<div class="m-section">
-    <div class="m-title">${isCat?'소득 카테고리 매핑':'결제수단 매핑'} <span class="m-tag">${esc(member)}</span></div>
-    <div style="font-size:.75rem;color:var(--ink-2);line-height:1.75;margin-bottom:12px">
-      ${isCat
-        ? `어떤 입금을 <b style="color:var(--ink)">급여(총급여)</b>로 볼지 지정합니다. 여기서 소득으로 지정한 카테고리만 25% 문턱 계산에 들어가요.`
-        : `'~~카드'만으로는 신용인지 체크인지 알 수 없어서, 수단마다 공제 구분을 지정해야 집계됩니다. <b style="color:var(--ink)">현금</b>은 현금영수증을 발행한 금액만 공제 대상이에요.`}
-      <br><span style="color:var(--ink-3)">설정 탭 → ${isCat?'카테고리':'결제수단'} 관리에서도 같은 값을 바꿀 수 있어요.</span>
-    </div>`;
-  if(nUnmapped){
-    h+=`<button class="m-save" style="width:100%;padding:11px;margin-bottom:12px" onclick="applyTaxSuggest('${jsq(member)}','${kind}')">✨ 미분류 ${nUnmapped}개 추천값으로 일괄 분류</button>`;
-  }
-  if(!registered.length && !unregistered.length){
-    h+=`<div class="m-empty">${isCat?'입금 카테고리가 없어요.':'결제수단이 없어요. 설정 탭에서 추가해주세요.'}</div>`;
-  } else {
-    h+=`<div class="m-list" style="background:none;border:none;padding:0">`;
-    h+=registered.map(v=>row(v,true)).join("");
-    if(unregistered.length){
-      h+=`<div class="tym-grp">⚠️ 설정에 없는 ${isCat?'카테고리':'결제수단'} — 거래엔 쓰였어요</div>`;
-      h+=unregistered.map(v=>row(v,false)).join("");
-    }
-    h+=`</div>`;
-  }
-  return h+`</div>`;
+function tyHow(t, ready){
+  const R=Math.round, y=t.ytd;
+  let h=kv(`신용카드 <small>공제 15%</small>`,won(y.credit))+kv(`체크카드 <small>공제 30%</small>`,won(y.check))+kv(`현금영수증 <small>공제 30%</small>`,won(y.cash))
+    +(y.none?kv("제외",won(y.none)):"")+(y.unmapped?kv("안 고름",won(y.unmapped)):"");
+  if(!ready) return h+`<p class="h-s">${t.year}년 1월 1일부터 ${t.asOf}까지 쓴 돈이에요. 결제 주기와 상관없이 달력의 1년으로 계산해요.</p>`;
+  const over=t.C-t.th, raw=over>=0?over*TY_RATE.credit+t.D*TY_RATE.check:(t.S-t.th)*TY_RATE.check;
+  const cap=raw>t.limit?`${won(R(raw))}인데, 한도인 ${won(t.limit)}까지만 인정돼요.`:`${won(R(raw))}이에요.`;
+  h+=`<p class="h-s">${t.year}년 1월 1일부터 ${t.asOf}까지 쓴 돈이에요. 총급여 ${won(t.salary)}의 25%인 ${won(R(t.th))}까지는 공제가 없어요. ${
+    t.S<=t.th?`다 더한 ${won(t.S)}이 아직 거기에 못 미쳐서 공제는 0원이에요.`
+    :over>=0?`신용카드 중 넘은 ${won(R(over))}의 15%와 체크카드·현금영수증 ${won(t.D)}의 30%를 더해 ${cap}`
+    :`다 더한 ${won(t.S)}에서 그만큼을 뺀 ${won(R(t.S-t.th))}의 30%라서 ${cap}`}</p>`;
+  if(t.remainDays>0) h+=`<p class="h-s">지금처럼 쓰면 연말에는 신용카드 ${won(R(t.Cp))}, 체크카드·현금영수증 ${won(R(t.Dp))}이 될 것으로 어림했어요.${
+    t.future>0&&R(t.scCheck)!==R(t.scCredit)?` 남은 ${t.remainLabel} 동안 ${won(R(t.future))}을 더 쓴다면 공제는 전부 체크카드·현금영수증일 때 ${won(R(t.scCheck))}, 전부 신용카드일 때 ${won(R(t.scCredit))}이에요.`:""}</p>`;
+  return h+`<p class="h-s">전통시장, 대중교통, 도서·공연의 추가 공제는 넣지 않았어요. 실제 공제는 이보다 많을 수 있어요.</p>`;
 }
-
-/* 월별 스택 막대 + 월 적정 페이스 점선 */
-function drawTaxChart(){
-  if(!_tyStash || typeof Chart==="undefined") return;
-  destroyCharts();
-  const c=$("chartTyMonth"); if(!c) return;
-  const tickC=cssVar("--ink-2"), gridC=cssVar("--line"), subC=cssVar("--ink-3"), surface=cssVar("--bg");
-  const ds=[["credit","신용"],["check","체크"],["cash","현금"]].map(([k,lb])=>({
-    type:"bar", label:lb, data:_tyStash[k], backgroundColor:tyColor(k),
-    stack:"use", borderRadius:3, borderSkipped:false, maxBarThickness:30,
-    borderColor:surface, borderWidth:{top:2,right:0,bottom:0,left:0}
-  }));
-  if(_tyStash.pace>0) ds.push({type:"line", label:"월 적정 페이스",
-    data:_tyStash.labels.map(()=>_tyStash.pace), borderColor:cssVar("--ink"), borderDash:[5,4],
-    borderWidth:1.5, pointRadius:0, fill:false});
-  _charts.push(new Chart(c,{type:"bar",data:{labels:_tyStash.labels,datasets:ds},
-    options:{responsive:true,interaction:{mode:"index",intersect:false},
-      plugins:{legend:{labels:{color:tickC,font:{size:10},boxWidth:8,padding:6}},
-        tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${won(Math.round(ctx.parsed.y))}`}}},
-      scales:{x:{ticks:{color:tickC,font:{size:10}},grid:{display:false},stacked:true},
-        y:{beginAtZero:true,stacked:true,ticks:{color:subC,font:{size:10},callback:v=>wonShort(v)},grid:{color:gridC}}}}}));
+/* 월별 막대 — 신용·체크·현금영수증을 쌓는다. 달마다 투명한 버튼을 덮어, 누르면 아래에 그 달의 수단별 금액이 나온다.
+   이름과 금액을 늘 글자로 같이 둔다(색만으로 가르지 않게). 누를 때 막대를 다시 그리지 않아 키보드 위치가 그대로 남는다 */
+const TY_BARS=[["credit","신용카드"],["check","체크카드"],["cash","현금영수증"]];
+let _tyStash=null, tyMon=null;   // {months:[[신용,체크,현금영수증]…], pace} · 고른 달(0부터, null = 이번 달)
+function pickMonth(i){
+  tyMon=i; $("tyMonth").innerHTML=monthLegend();
+  document.querySelectorAll(".mo button").forEach((b,k)=>{ b.classList.toggle("on",k===i); b.setAttribute("aria-pressed",k===i); });
+}
+const monOn = () => tyMon==null?_tyStash.months.length-1:tyMon;
+const monthLegend = () => `<b>${monOn()+1}월</b>${TY_BARS.map(([k,nm],i)=>`<span><i style="background:${tyColor(k)}"></i>${nm} ${won(_tyStash.months[monOn()][i])}</span>`).join("")}`;
+function monthBars(){
+  const {months,pace}=_tyStash, n=months.length, on=monOn(), sum=m=>m[0]+m[1]+m[2];
+  const W=chartW(), H=176, B=24, T=22, slot=W/n, bw=Math.min(24,Math.floor(slot*.66)), mx=Math.max(1,pace,...months.map(sum)), y=v=>H-B-v/mx*(H-B-T);
+  const cols=months.map((m,i)=>{
+    const x=Math.round(slot*(i+.5)-bw/2), last=m.reduce((s,v,k)=>v>0?k:s,-1); let base=0;
+    return m.map((v,k)=>{ if(!(v>0)) return ""; const top=y(base+v), h=y(base)-top-(base?2:0); base+=v;      // 조각 사이 2px 틈
+      return h<=0?"":`<path d="${k===last?colPath(x,top,bw,h):`M${x} ${top.toFixed(1)}h${bw}v${h.toFixed(1)}h-${bw}Z`}" fill="${tyColor(TY_BARS[k][0])}"/>`; }).join("");
+  }).join("");
+  return `<div class="mo"><svg class="ch" viewBox="0 0 ${W} ${H}" height="${H}" aria-hidden="true"><path d="M0 ${H-B}H${W}" stroke="var(--line-2)"/>${cols}${
+    pace>0?`<path d="M0 ${y(pace).toFixed(1)}H${W}" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="0" y="${(y(pace)-6).toFixed(1)}">한 달 ${wonShort(Math.round(pace))}원</text>`:""}</svg>
+      <div>${months.map((m,i)=>`<button type="button" class="${i===on?"on":""}" aria-pressed="${i===on}" aria-label="${i+1}월 ${won(sum(m))}" onclick="pickMonth(${i})">${i+1}</button>`).join("")}</div></div>
+    <div class="lg" id="tyMonth">${monthLegend()}</div>
+    <p class="h-s">달을 누르면 그 달의 금액이 나와요.${pace>0?" 점선은 총급여의 25%를 12로 나눈 금액이에요. 한 달에 이만큼은 넘게 써야 공제가 시작돼요.":""}</p>`;
 }
 
 /* ── 연말정산 설정 CRUD ──
@@ -4224,17 +3645,17 @@ async function applyTaxSuggest(member, type){
   const {registered,unregistered}=tyItems(member,type);
   // 올해 실제 활동이 있는 항목만 — 활동 없는 카테고리까지 'none'으로 저장하면
   // 그게 '매핑됨'이 되어 소득 목록에 도로 나타난다(화면 노이즈 복귀).
-  // 집계는 tyAmounts를 재사용한다 — 화면(taxMapSection)이 '미분류 N개'를 세는 기준과
+  // 집계는 tyAmounts를 재사용한다 — 화면(viewItems)이 '안 고른 N개'를 세는 기준과
   // 여기서 실제로 저장하는 기준이 갈라지면, 버튼 숫자와 결과 건수가 어긋난다
   const amt=tyAmounts(member, type);
   const rows=[...registered,...unregistered].filter(v=>!bag[v] && (amt[v]||0)>0)
     .map(v=>({member,type,value:v,kind:isCat?suggestCatKind(v):suggestKind(v)}));
-  if(!rows.length){ toast("미분류 항목이 없어요"); return; }
+  if(!rows.length){ toast("안 고른 항목이 없어요"); return; }
   const res=await sb.from("tax_map").upsert(rows,{onConflict:"member,type,value"});
   if(dbErr(res,"매핑 저장 오류")) return;
   patchTaxMap(member, type, rows.map(r=>[r.value, r.kind]));
   renderKeepScroll();
-  toast(`${rows.length}개 항목을 분류했어요`);
+  toast(`${rows.length}개를 채웠어요. 맞는지 한번 봐주세요`);
   syncInBackground();
 }
 function copyTaxDDL(){
@@ -4250,7 +3671,7 @@ async function saveTySalary(member){
   if(dbErr(res,"총급여 저장 오류")) return;
   if(v>0) TY_SALARY[member]=v; else delete TY_SALARY[member];   // applyLoad와 같은 규칙(0 이하는 '추정값')
   renderKeepScroll();
-  toast(v>0?`총급여 ${won(v)}로 저장했어요`:"자동 추정값으로 되돌렸어요");
+  toast(v>0?`총급여 ${won(v)}로 저장했어요`:"입금으로 어림한 값으로 되돌렸어요");
   syncInBackground();
 }
 async function resetTySalary(member){
@@ -4258,7 +3679,7 @@ async function resetTySalary(member){
   if(dbErr(res,"총급여 초기화 오류")) return;
   delete TY_SALARY[member];
   renderKeepScroll();
-  toast("자동 추정값으로 되돌렸어요");
+  toast("입금으로 어림한 값으로 되돌렸어요");
   syncInBackground();
 }
 
@@ -4314,166 +3735,65 @@ function viewAccount(){
   return h+`</div>`;
 }
 
-/* ── 설정 탭 ── */
+/* ── 설정 ── 목록에서 고르면 하위 화면(setView)이 열린다. 시트나 한 번에 끝나는 일은 목록에서 바로 한다 */
+const SET_VIEWS = {family:"가족", cycle:"결제 주기", categories:"카테고리", methods:"결제수단", accounts:"계좌", warn:"한도 경고"};
+function openSet(k, m){ if(m) masterMember=m; goTab("master", false, k); }
+/* 하위 화면 → 목록. 목록에서 들어왔으면 뒤로가기와 똑같이 기록을 되돌린다 —
+   새로 쌓으면 그다음 뒤로가기가 방금 나온 화면으로 되돌아간다. 연말정산에서 바로 왔으면 이 자리를 목록으로 바꿔 놓는다 */
+function setUp(){
+  try{ if(history.state&&history.state.up){ if(!_backing){ _backing=true; history.back(); } return; } }catch(e){}   // back 은 늦게 끝난다 — 두 번 누르면 두 칸 간다
+  setView=null; try{ history.replaceState(navState(), ""); }catch(e){}
+  render(); window.scrollTo(0,0);
+}
 function viewMaster(){
-  // (섹션 제목의 이모지는 제거됐다 — 카테고리 아이콘은 사용자 데이터라 목록 안에 그대로 있다)
-  const mdata=MASTER[masterMember]||{categories:[],methods:[],accounts:[]};
-  let h=`<div class="sec" style="padding-top:14px">`;
-
-  // 멤버 관리 섹션
-  h+=`<div class="m-section">
-    <div class="m-title">멤버 관리</div>
-    <div class="m-list">`;
-  if(MEMBERS.length){
-    MEMBERS.forEach(m=>h+=`<div class="m-item"><span class="m-nm">👤 ${esc(m)}</span><button class="m-del" onclick="delMember('${jsq(m)}')">삭제</button></div>`);
-  } else {
-    h+=`<div class="m-empty">멤버가 없어요. 아래에서 추가해주세요.</div>`;
-  }
-  h+=`</div>
-    <div class="m-add">
-      <input id="m_input_member" aria-label="새 멤버 이름" placeholder="새 멤버 이름" onkeydown="if(event.key==='Enter')addMember()">
-      <button onclick="addMember()">추가</button>
-    </div>
+  if(setView) return viewSet();
+  const m=masterMember, md=MASTER[m]||{}, n=k=>m?`${(md[k]||[]).length}개`:"", day=x=>BILLING_STARTS[x]||25;
+  const row=(nm,go,v="")=>`<button type="button" class="set-row" onclick="${go}"><span class="set-nm">${nm}</span><span class="set-v">${esc(v)}</span>${GO_IC}</button>`;
+  const sub=(k,v)=>row(SET_VIEWS[k],`openSet('${k}')`,v), grp=(t,who="")=>`<div class="sec-t">${t}<small>${esc(who)}</small></div>`;
+  return `<div class="sec">${grp("이 폰과 가족")}
+    ${row("사용자","openDeviceUser()",DEVICE_USER||"공용")}${sub("family",`${MEMBERS.length}명`)}${sub("cycle",new Set(MEMBERS.map(day)).size===1?`매월 ${day(m)}일부터`:MEMBERS.map(x=>`${x} ${day(x)}일`).join(", "))}
+    ${grp("입력 항목",MEMBERS.length>1?m:"")}
+    ${sub("categories",n("categories"))}${sub("methods",n("methods"))}${sub("accounts",n("accounts"))}${row("고정 지출",`openFix('${jsq(m||"")}')`,m&&FIXED_READY?`${FIXED.filter(f=>f.member===m).length}개`:"")}
+    ${grp("알림 기준")}
+    ${sub("warn",`${WARN_TH}%부터`)}
+    ${grp("데이터와 계정")}
+    ${row("엑셀로 내보내기","exportCSV()",ROWS_PARTIAL?"불러오는 중":`${comma(ROWS.length)}건`)}${row("비밀번호 바꾸기","openPwChange()")}${row("다시 불러오기","refreshData()","평소엔 저절로 받아요")}${row("로그아웃","doLogout()")}
   </div>`;
-
-  // 이 기기 사용자 (localStorage 기반, 멤버별 기본값)
-  h+=`<div class="m-section">
-    <div class="m-title">이 기기 사용자</div>
-    <div style="font-size:.8rem;color:var(--ink-2);margin-bottom:12px;line-height:1.7">
-      이 기기에서 입력·필터의 <b style="color:var(--ink)">기본 사용자</b>입니다. 각자 폰에서 한 번만 선택하면 돼요.
-    </div>
-    <div class="seg">
-      ${segBtns(MEMBERS, DEVICE_USER, "setDeviceUser")}
-      <button class="${!DEVICE_USER?'on':''}" onclick="setDeviceUser('')">공용</button>
-    </div>
-    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
-      <span style="font-size:.78rem;color:var(--ink-3)">가족 공용 계정으로 로그인됨</span>
-      <span style="display:flex;gap:8px">
-        <button class="picker-cl" onclick="openPwChange()">비밀번호 변경</button>
-        <button class="m-del" onclick="doLogout()">로그아웃</button>
-      </span>
-    </div>
-  </div>`;
-
-  // 앱 설정 (전역 — app_settings)
-  h+=`<div class="m-section">
-    <div class="m-title">앱 설정 <span class="m-tag">전체 공통</span></div>
-    <div class="set-row">
-      <div style="flex:1;min-width:0">
-        <div class="set-nm">한도 경고 임계값</div>
-        <div class="set-ds">한도 사용률이 이 값(%)을 넘으면 주황 경고 (50~99)</div>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-        <input class="set-in" id="set_warn" aria-label="한도 경고 임계값(%)" type="number" min="50" max="99" inputmode="numeric" value="${WARN_TH}">
-        <button class="m-save" onclick="saveAppSetting('warn_threshold','set_warn',50,99,80,'%')">저장</button>
-      </div>
-    </div>
-    <div class="set-row">
-      <div style="flex:1;min-width:0">
-        <div class="set-nm">분석 표시 주기 수</div>
-        <div class="set-ds">분석 탭에서 보여줄 최근 주기 개수 (2~6)</div>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-        <input class="set-in" id="set_periods" aria-label="분석 표시 주기 수" type="number" min="2" max="6" inputmode="numeric" value="${AN_PERIODS}">
-        <button class="m-save" onclick="saveAppSetting('analysis_periods','set_periods',2,6,3,'주기')">저장</button>
-      </div>
-    </div>
-    <div class="set-row">
-      <div style="flex:1;min-width:0">
-        <div class="set-nm">최신 내역 받기</div>
-        <div class="set-ds">앱으로 돌아올 때마다 알아서 받아요. 바로 받고 싶을 때만 누르세요</div>
-      </div>
-      <button class="m-save" style="flex-shrink:0" onclick="refreshData()">지금 다시 불러오기</button>
-    </div>
-  </div>`;
-
-  // 데이터 내보내기 (전역)
-  h+=`<div class="m-section">
-    <div class="m-title">데이터 내보내기</div>
-    <div style="font-size:.8rem;color:var(--ink-2);margin-bottom:12px;line-height:1.7">
-      전체 거래내역 <b style="color:var(--ink)">${ROWS_PARTIAL?"(불러오는 중)":ROWS.length+"건"}</b>을 CSV 파일로 저장합니다. 엑셀·구글시트에서 바로 열 수 있어요.
-    </div>
-    <button class="m-save" style="width:100%;padding:12px" onclick="exportCSV()">📥 CSV 다운로드</button>
-  </div>`;
-
-  if(!masterMember){
-    return h+`</div>`;
-  }
-
-  // 멤버별 항목 — 여기부터 아래 섹션은 전부 고른 멤버의 것이다.
-  // ⚠️ 옛 구조는 10.4px 라벨이 위 CSV 버튼에 바싹 붙어 있어 내보내기의 일부처럼 보였고, 그 아래 회색 상자
-  //    ("정우의 항목을 관리합니다")는 바로 위 세그먼트와 같은 말을 반복했다(radius 14px 도 시트 전용 규칙 위반).
-  //    → 다른 섹션과 같은 룰선 제목으로 끊고, 아래 섹션 제목마다 멤버 꼬리표(.m-tag)를 단다 — 스크롤해도 누구 것인지 보이게
-  h+=`<div class="m-section">
-    <div class="m-title">멤버별 항목 <span class="m-tag">아래 설정은 고른 멤버에게만 적용</span></div>
-    <div class="seg" style="margin-top:12px">${segBtns(MEMBERS, masterMember, "setMasterMember")}</div>
-  </div>`;
-  const who = `<span class="m-tag">${esc(masterMember)}</span>`;
-
-  // 결제 주기 설정 (멤버별)
-  const _bs=BILLING_STARTS[masterMember]||25;
-  const _edTxt=_bs>1?`다음달 <b style="color:var(--ink)">${_bs-1}일</b>`:`<b style="color:var(--ink)">말일</b>`;
-  h+=`<div class="m-section">
-    <div class="m-title">결제 주기 설정 ${who}</div>
-    <div style="font-size:.82rem;color:var(--ink-2);margin-bottom:14px;line-height:1.8">
-      <b style="color:var(--ink)">${esc(masterMember)}</b> 현재: 매월 <b style="color:var(--ink)">${_bs}일</b> ~ ${_edTxt}
-    </div>
-    <div class="m-add">
-      <input id="m_billing_start_${esc(masterMember)}" aria-label="결제 주기 시작일" type="number" min="1" max="28" inputmode="numeric"
-        value="${_bs}" placeholder="1~28" style="max-width:90px;text-align:center">
-      <button onclick="saveBillingStart('${jsq(masterMember)}')">일로 변경</button>
-    </div>
-    <div style="font-size:.72rem;color:var(--ink-3);margin-top:10px">※ 1~28일 입력 (2월 최소일수 기준)</div>
-  </div>`;
-
-  // 카테고리 / 결제수단 / 계좌 관리 (카테고리는 아이콘 편집 지원)
-  Object.entries(MASTER_KEYS).forEach(([key,label])=>{
-    const items=mdata[key]||[];
-    // 연말정산 매핑을 여기서도 관리 (categories=소득 여부, methods=공제 구분)
-    const tKind = key==="categories" ? "category" : key==="methods" ? "method" : null;
-    const tBag  = tKind ? ((tKind==="category"?CTMAP:MTMAP)[masterMember]||{}) : {};
-    h+=`<div class="m-section"><div class="m-title">${label} 관리 ${who}</div>`;
-    if(key==="categories") h+=`<div style="font-size:.75rem;color:var(--ink-3);margin:8px 0 4px;line-height:1.6">💡 아이콘을 누르면 이모지를 바꿀 수 있어요 (모든 멤버 공통 적용)<br>💵 오른쪽 선택은 <b style="color:var(--ink-2)">연말정산에서 이 카테고리 입금을 소득으로 볼지</b>입니다</div>`;
-    if(key==="methods")    h+=`<div style="font-size:.75rem;color:var(--ink-3);margin:8px 0 4px;line-height:1.6">💳 오른쪽 선택은 <b style="color:var(--ink-2)">연말정산 공제 구분</b>입니다 (신용 15% · 체크/현금 30% · 제외)</div>`;
-    h+=`<div class="m-list">`;
-    if(items.length) items.forEach(v=>{
-      const ico=key==="categories"?`<button class="m-ico" onclick="openIconPicker('${jsq(v)}')" aria-label="아이콘 변경">${icon(v)}</button>`:"";
-      const sel = tKind ? taxSelect(masterMember, tKind, v, tBag[v]||"") : "";
-      h+=`<div class="m-item"><div style="display:flex;align-items:center;gap:10px;min-width:0">${ico}<span class="m-nm">${esc(v)}</span></div><div style="display:flex;align-items:center;gap:8px;flex-shrink:0">${sel}<button class="m-del" onclick="delMaster('${key}','${jsq(v)}')">삭제</button></div></div>`;
-    });
-    else h+=`<div class="m-empty">아래에서 항목을 추가해주세요.</div>`;
-    h+=`</div>`;
-
-    /* 설정 목록엔 없는데 거래엔 쓰인 값 — 여기 안 띄우면 매핑할 방법이 연말정산 화면뿐이라
-       `제일은행카드`(1,140만)처럼 금액이 큰 항목이 설정에서 통째로 안 보인다.
-       master_data 행이 없으니 삭제 버튼은 없고, 매핑 셀렉트만 연말정산 화면과 동일하게 준다. */
-    if(tKind){
-      const unreg = tyItems(masterMember, tKind).unregistered;
-      if(unreg.length){
-        const tAmt = tyAmounts(masterMember, tKind);
-        h+=`<div class="tym-grp">⚠️ 설정 목록엔 없지만 거래에 쓰인 ${label}</div>
-          <div style="font-size:.72rem;color:var(--ink-3);margin:6px 0 4px;line-height:1.6">
-            아래에서 바로 구분을 지정할 수 있어요. 계속 쓸 항목이면 이름 그대로 위에 추가해두면 목록이 정리됩니다.</div>
-          <div class="m-list">`;
-        unreg.forEach(v=>{
-          const cur=tBag[v]||"", a=tAmt[v]||0;
-          h+=`<div class="m-item">
-            <div style="min-width:0">
-              <div style="display:flex;align-items:center;gap:6px;min-width:0">
-                <span class="m-nm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v?esc(v):'(미지정)'}</span>
-                <span class="tym-tag">미등록</span>
-              </div>
-              <div class="tym-a">${tyAmtLabel(a, tKind==="category", cur)}</div>
-            </div>
-            ${taxSelect(masterMember, tKind, v, cur)}</div>`;
-        });
-        h+=`</div>`;
-      }
-    }
-    h+=`<div class="m-add"><input id="m_input_${key}" aria-label="${label} 추가" placeholder="${label} 추가" onkeydown="if(event.key==='Enter')addMaster('${key}')"><button onclick="addMaster('${key}')">추가</button></div></div>`;
-  });
-
+}
+function viewSet(){
+  let h=`<div class="sec"><button type="button" class="s-back" onclick="setUp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>설정</button><h2 class="say">${SET_VIEWS[setView]}</h2>`;
+  if(setView==="family"){
+    h+=`<p class="h-s">내역이 있는 사람은 지울 수 없어요.</p><div class="m-list">${MEMBERS.map(m=>`<div class="m-item"><span class="m-nm">${esc(m)}</span><button class="m-del" onclick="delMember('${jsq(m)}')">삭제</button></div>`).join("")}</div>
+      <div class="m-add"><input id="m_input_member" aria-label="새 가족 이름" placeholder="새 가족 이름" onkeydown="if(event.key==='Enter')addMember()"><button onclick="addMember()">추가</button></div>`;
+  } else if(setView==="cycle"){
+    h+=`<p class="h-s">카드값이 나가는 날에 맞추면 편해요. 1일부터 28일까지 정할 수 있어요.</p>`;
+    MEMBERS.forEach(m=>{ const d=BILLING_STARTS[m]||25;
+      h+=`<div class="sec-t">${esc(m)}<small>매월 ${d}일 ~ ${d>1?`다음 달 ${d-1}일`:"말일"}</small></div>
+        <div class="fx-day" style="padding-top:12px"><span>매월</span><input class="inp" id="m_billing_start_${esc(m)}" aria-label="${esc(m)} 주기 시작일" type="number" min="1" max="28" inputmode="numeric" value="${d}"><span>일부터</span><button class="m-save" onclick="saveBillingStart('${jsq(m)}')">저장</button></div>`; });
+  } else if(setView==="warn"){
+    h+=`<p class="h-s">한도를 이만큼 쓰면 홈의 챙길 것에 나오고 예산에서 주황색으로 보여요. 가족 모두에게 똑같이 적용돼요.</p>
+      <div class="fx-day" style="padding-top:16px"><span>한도의</span><input class="inp" id="set_warn" aria-label="한도 경고 기준(%)" type="number" min="50" max="99" inputmode="numeric" value="${WARN_TH}"><span>%부터</span><button class="m-save" onclick="saveAppSetting('warn_threshold','set_warn',50,99,80,'%')">저장</button></div>
+      <p class="h-s" style="margin-top:8px">50에서 99까지 정할 수 있어요.</p>`;
+  } else h+=viewItems(setView);
   return h+`</div>`;
+}
+/* 카테고리·결제수단·계좌. 연말정산 구분(급여인지, 신용인지 체크인지)을 고르는 곳은 여기 하나다.
+   목록에 없는데 내역에 쓰인 이름도 보여준다 — 빼면 그 금액이 연말정산에서 통째로 빠진 채 고칠 방법이 없다 */
+function viewItems(key){
+  const m=masterMember, label=MASTER_KEYS[key]; if(!m) return `<p class="h-s">가족을 먼저 추가해주세요.</p>`;
+  const kind=!TAX_READY?null:key==="categories"?"category":key==="methods"?"method":null, isCat=kind==="category";
+  const items=(MASTER[m]||{})[key]||[], bag=kind?(isCat?CTMAP:MTMAP)[m]||{}:{}, amt=kind?tyAmounts(m,kind):{}, extra=kind?tyItems(m,kind).unregistered:[];
+  const asks=v=>kind&&(!isCat||amt[v]>0||bag[v]);                 // 돈이 들어온 적 없는 카테고리에 급여냐고 묻지 않는다
+  const todo=[...items,...extra].filter(v=>asks(v)&&!bag[v]&&amt[v]>0).length;     // applyTaxSuggest 가 저장하는 것과 같은 기준
+  const row=(v,reg)=>`<div class="m-item">${key==="categories"?`<button class="m-ico" onclick="openIconPicker('${jsq(v)}')" aria-label="${esc(v)} 아이콘 바꾸기">${icon(v)}</button>`:""}<div class="m-bd"><div class="m-nm">${v?esc(v):"(결제수단 없음)"}</div>${asks(v)?`<div class="tym-a">${tyAmtLabel(amt[v]||0,isCat,bag[v])}</div>`:""}</div>${asks(v)?taxSelect(m,kind,v,bag[v]||""):""}${reg?`<button class="m-del" aria-label="${esc(v)} 삭제" onclick="delMaster('${key}','${jsq(v)}')">삭제</button>`:""}</div>`;
+  let h=MEMBERS.length>1?`<div class="seg" style="margin:12px 0 10px">${segBtns(MEMBERS, m, "setMasterMember")}</div>`:"";
+  if(isCat) h+=`<p class="h-s">아이콘을 누르면 그림을 바꿀 수 있어요. 돈이 들어온 카테고리는 급여인지 골라두면 연말정산을 계산해요.</p>`;
+  if(kind==="method") h+=`<p class="h-s">신용인지 체크인지 골라두면 연말정산을 계산해요. 현금은 현금영수증을 받은 것만 공제돼요.</p>`;
+  if(todo) h+=`<button class="b-go" onclick="applyTaxSuggest('${jsq(m)}','${kind}')">안 고른 ${todo}개를 이름 보고 채우기</button>`;
+  h+=`<div class="m-list">${items.length?items.map(v=>row(v,true)).join(""):`<div class="m-empty">아직 없어요. 아래에서 추가해주세요.</div>`}</div>
+    <div class="m-add"><input id="m_input_${key}" aria-label="새 ${label}" placeholder="새 ${label}" onkeydown="if(event.key==='Enter')addMaster('${key}')"><button onclick="addMaster('${key}')">추가</button></div>`;
+  if(extra.length) h+=`<div class="sec-t">목록에 없지만 내역에 있는 ${label}</div><p class="h-s">계속 쓸 것이면 같은 이름으로 위에 추가해주세요.</p><div class="m-list">${extra.map(v=>row(v,false)).join("")}</div>`;
+  return h;
 }
 
 /* ── 입력 시트 ── */

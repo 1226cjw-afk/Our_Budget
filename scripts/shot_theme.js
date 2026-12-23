@@ -1,6 +1,7 @@
 // 라이트/다크 × 6탭을 실제로 렌더해 캡처하고, 같은 세션에서 대비를 실측한다.
 //
-//   node C:/Users/1226c/Projects/Our_Budget/scripts/shot_theme.js [--out <폴더>] [--only <탭>]
+//   node C:/Users/1226c/Projects/Our_Budget/scripts/shot_theme.js [--out <폴더>] [--only <탭>] [--theme light|dark]
+//   라이트와 다크를 따로 띄우면 동시에 돌릴 수 있다(포트·프로필이 갈린다) — 다 찍는 데 1분 남짓
 //
 // check_theme.js 는 '규칙'을 보고, 이 스크립트는 '실제로 어떻게 보이는가'를 본다.
 // 검사기는 레이아웃 깨짐·글자 겹침·가로 넘침을 못 잡는다 — 그래서 PNG 를 남긴다.
@@ -24,23 +25,26 @@ const argv = process.argv.slice(2);
 const argOf = n => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
 const OUTDIR = argOf("--out") || path.join(os.tmpdir(), "ourbudget-shots");
 const ONLY = argOf("--only");
+const THEME = argOf("--theme");
 
-const PORT = 9414;
+const PORT = 9414 + (THEME === "dark" ? 40 : 0);
 // BROWSER 로 다른 크로뮴을 줄 수 있다(클라우드 리눅스: /opt/pw-browsers/chromium/chrome-linux/chrome 등)
 const EDGE = process.env.BROWSER || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const XARGS = process.platform === "linux" ? ["--no-sandbox"] : [];   // root 로 도는 컨테이너에선 샌드박스가 못 뜬다
-const PROFILE = path.join(os.tmpdir(), "ourbudget-shot-theme");
+const PROFILE = path.join(os.tmpdir(), `ourbudget-shot-theme${THEME || ""}`);
 
 // "탭" 또는 "탭:세그먼트". 연말정산은 분석 탭 안의 세그먼트라 따로 찍지 않으면
 // tyColor 8곳이 아예 렌더되지 않는다.
 const SHOTS = [
   ["home", "홈"], ["list", "내역"], ["budget", "예산"],
-  ["analysis", "지출분석"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
+  ["analysis", "지출"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
   ["acct", "계좌"], ["master", "설정"],
   ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:picker", "피커"],
   ["list:trfedit", "이동 수정"], ["list:undo", "되돌리기 안내"], ["acct:bal", "잔액 맞추기"],
   ["home:nolim", "홈(한도 없음)"], ["budget:open", "예산 펼침"], ["budget:method", "예산 결제수단별"], ["budget:sug", "한도 제안"],
   ["home:fix", "고정 지출"], ["home:fixadd", "고정 지출 추가"], ["home:fixedit", "고정 지출 고치기"], ["home:fixnone", "고정 지출 표 없음"], ["home:fixzero", "고정 지출 비어 있음"],
+  ["analysis:early", "지출(주기 초반)"], ["analysis:taxopen", "연말정산(다 펼침)"], ["analysis:taxun", "연말정산(안 고름)"],
+  ["master:family", "설정 가족"], ["master:cycle", "설정 결제 주기"], ["master:categories", "설정 카테고리"], ["master:methods", "설정 결제수단"], ["master:accounts", "설정 계좌"], ["master:warn", "설정 한도 경고"],
 ];
 
 const { MOCK } = require(require("path").join(__dirname, "lib_mock.js"));
@@ -74,7 +78,7 @@ const EXPECT = {
   // mock 을 <head> 맨 앞(문자셋 다음)에 동기 삽입한 사본
   let html = fs.readFileSync(SRC, "utf8");
   html = html.replace("</head>", "<script>" + MOCK + "</script>\n</head>");
-  const tmp = path.join(os.tmpdir(), "ourbudget-mock-render.html");
+  const tmp = path.join(os.tmpdir(), `ourbudget-mock-render${THEME || ""}.html`);
   fs.writeFileSync(tmp, html, "utf8");
   const TARGET = "file:///" + tmp.replace(/\\/g, "/");
 
@@ -99,19 +103,30 @@ const EXPECT = {
   await send("Page.enable", {});
   await send("Runtime.enable", {});
   await send("Network.enable", {});
-  // ⚠️ 진짜 supabase-js 만 차단한다. jsdelivr 전체를 막으면 Pretendard 와 chart.js 까지 날아간다.
+  // ⚠️ 진짜 supabase-js 만 차단한다. jsdelivr 전체를 막으면 Pretendard 까지 날아간다.
   await send("Network.setBlockedURLs", { urls: ["*@supabase/supabase-js*"] });
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
+  // 새 화면이 다 그려질 때까지 — 앞 화면을 새 화면으로 착각하지 않게 표시를 남기고 옮긴다
+  const go = async () => {
+    await send("Runtime.evaluate", { expression: "window.__old=1" });
+    await send("Page.navigate", { url: TARGET });
+    for (let i = 0; i < 80; i++) {
+      await sleep(100);
+      const r = await send("Runtime.evaluate", { returnByValue: true, expression: "!window.__old && typeof ROWS!=='undefined' && ROWS.length>0 && !ROWS_PARTIAL && !!document.querySelector('#main .sec')" });
+      if (r && r.result && r.result.value === true) return;
+    }
+    throw new Error("화면이 8초 안에 안 떴다");
+  };
   const problems = [];
   for (const dark of [false, true]) {
     const mode = dark ? "dark" : "light";
+    if (THEME && THEME !== mode) continue;
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: mode }] });
 
     for (const [tabKey, tabName] of SHOTS) {
       if (ONLY && ONLY !== tabKey) continue;
-      await send("Page.navigate", { url: TARGET });
-      await sleep(2400);
+      await go();
       await send("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
       // 기기사용자 모달이 떠 있으면 닫고(이미 localStorage 로 정했지만 방어), 탭 전환
       const [tab, seg] = tabKey.split(":");
@@ -124,12 +139,15 @@ const EXPECT = {
                  : seg === "undo" ? "toastUndo('삭제했어요', function(){});"
                  : seg === "bal" ? "openBal('정우','국민은행');"
                  : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
+                 : tab === "master" && seg ? `openSet(${JSON.stringify(seg)});`
+                 : seg === "early" ? "periodProgress=function(){return {day:3,len:30}}; render();"
+                 : seg === "taxopen" ? "tyOpen.how=tyOpen.mon=tyOpen.note=true; setAnView('tax');" : seg === "taxun" ? "MTMAP={}; setAnView('tax');"
                  : seg ? `setAnView(${JSON.stringify(seg)});` : "";
       await send("Runtime.evaluate", {
         expression: `(function(){try{closeDeviceUser&&closeDeviceUser();}catch(e){}
           goTab(${JSON.stringify(tab)}); ${open}})()`,
       });
-      await sleep(tab === "analysis" ? 2600 : 700);   // 분석 탭은 chart.js 지연 로드를 기다린다
+      await sleep(700);
 
       const probe = await send("Runtime.evaluate", {
         returnByValue: true,

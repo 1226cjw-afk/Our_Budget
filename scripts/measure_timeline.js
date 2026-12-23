@@ -110,9 +110,6 @@ async function realSession() {
         get(){ return _sb; },
         set(v){ _sb = v; mark("supabaseReady"); },
       });
-      let _ch; Object.defineProperty(window, "Chart", {
-        configurable: true, get(){ return _ch; }, set(v){ _ch = v; mark("chartReady"); },
-      });
       // 첫 렌더: #main에 내용이 들어오는 순간
       new MutationObserver(() => {
         const m = document.getElementById("main");
@@ -153,7 +150,6 @@ async function realSession() {
   const row = (k, v) => console.log(`  ${k.padEnd(34)} ${v == null ? "-" : String(Math.round(v)) + "ms"}`);
   row("HTML 도착 완료", rel(list.find(r => r.url === TARGET)?.end ?? base));
   row("supabase-js 실행됨", M.supabaseReady);
-  row("chart.js 실행됨", M.chartReady);
   row("DOMContentLoaded (앱 시작)", M.dcl ?? nav?.domContentLoadedEventEnd);
   row("FCP (첫 픽셀)", fcp);
   row("첫 DB 요청 발사", dbStart);

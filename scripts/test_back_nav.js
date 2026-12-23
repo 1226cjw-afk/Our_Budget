@@ -66,6 +66,40 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await back(); ok("설정에서 뒤로 → 내역", (await st()).tab === "list", (await st()).tab);
   await back();
 
+  // ①-3 설정의 하위 화면 — 뒤로가기, '‹ 설정', 헤더 버튼이 모두 목록으로 돌아온다
+  const press = async (sel, wait = 350) => {
+    const p = JSON.parse(await ev("(function(){var e=" + sel + "; e.scrollIntoView({block:'center'}); var r=e.getBoundingClientRect(); return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()"));
+    await tap(p.x, p.y); await sleep(wait);
+  };
+  const row = nm => "[...document.querySelectorAll('.set-row')].find(function(e){return e.querySelector('.set-nm').textContent==='" + nm + "'})";
+  const set = async () => JSON.parse(await ev("JSON.stringify({tab, set:setView, anView, len:history.length, list:document.querySelectorAll('.set-row').length})"));
+  await press("document.getElementById('hdSet')"); await press(row("결제수단"));
+  let g2 = await set(); ok("설정에서 결제수단을 누르면 그 화면", g2.set === "methods" && g2.list === 0, JSON.stringify(g2));
+  await back(); g2 = await set(); ok("뒤로 → 설정 목록", g2.tab === "master" && !g2.set && g2.list === 12, JSON.stringify(g2));
+  await press(row("계좌")); const l3 = (await set()).len;
+  await press("document.querySelector('.s-back')"); g2 = await set();
+  ok("'‹ 설정' → 목록, 기록은 안 늘어난다", g2.tab === "master" && !g2.set && g2.len === l3, JSON.stringify(g2));
+  await back(); ok("그다음 뒤로 → 설정 전에 보던 화면(방금 나온 화면으로 되돌아가지 않는다)", (await set()).tab === "home", JSON.stringify(await set()));
+  await press("document.getElementById('hdSet')"); await press(row("카테고리"));
+  await ev("(function(){var b=document.querySelector('.s-back'); b.click(); b.click();})()"); await sleep(400);
+  g2 = await set(); ok("'‹ 설정'을 빠르게 두 번 눌러도 한 칸만", g2.tab === "master" && !g2.set, JSON.stringify(g2));
+  await press(row("카테고리")); await press("document.getElementById('hdSet')"); g2 = await set();
+  ok("하위 화면에서 헤더 설정 버튼 → 목록", g2.tab === "master" && !g2.set, JSON.stringify(g2));
+  await press(row("카테고리")); await press("document.querySelector('.m-ico')");
+  ok("(전제) 아이콘 고르기가 열렸다", (await st()).picker);
+  await back(); g2 = await set(); ok("하위 화면에서 연 피커 → 뒤로 → 피커만 닫힌다", !(await st()).picker && g2.set === "categories", JSON.stringify(g2));
+  await back(); g2 = await set(); ok("한 번 더 뒤로 → 목록", g2.tab === "master" && !g2.set, JSON.stringify(g2));
+  await back();
+  // 연말정산에서 바로 간 하위 화면은 연말정산으로 돌아온다
+  await tapTab("분석"); await ev("MTMAP={}; setAnView('tax'); 1"); await sleep(200);
+  await press("document.querySelector('.wc-btn')"); g2 = await set();
+  ok("연말정산의 '설정에서 고르기' → 결제수단", g2.tab === "master" && g2.set === "methods", JSON.stringify(g2));
+  await back(); g2 = await set(); ok("뒤로 → 연말정산", g2.tab === "analysis" && g2.anView === "tax", JSON.stringify(g2));
+  await press("document.querySelector('.wc-btn')"); await press("document.querySelector('.s-back')"); g2 = await set();
+  ok("거기서 '‹ 설정' → 설정 목록", g2.tab === "master" && !g2.set && g2.list === 12, JSON.stringify(g2));
+  await back(); ok("그다음 뒤로 → 연말정산", (await set()).tab === "analysis", JSON.stringify(await set()));
+  await ev("setAnView('spend'); 1"); await back();
+
   // ② 같은 탭 재탭은 기록을 안 쌓는다
   const l0 = (await st()).len; await tapTab("홈"); await tapTab("홈");
   ok("같은 탭을 다시 눌러도 기록이 안 쌓인다", (await st()).len === l0, `${l0} → ${(await st()).len}`);

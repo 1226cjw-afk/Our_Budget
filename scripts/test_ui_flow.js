@@ -212,20 +212,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await press("#moreBtn"); await sleep(250);
   ok("저장 건수가 떠도 제목줄 높이가 그대로(아래 버튼이 안 밀린다)", (await ev("document.querySelector('.s-top').offsetHeight")) === headH);
   ok("저장 뒤 금액 칸에 커서가 있다", (await ev("document.activeElement.id")) === "fAmount");
-  const seq0 = await ev("_renderSeq");
+  await ev("(function(){var r=render; window.__renders=0; render=function(){ window.__renders++; return r(); }})(); 1");      // 뒤 화면을 몇 번 그렸나
   taps = 0;
   await type("4500"); await press("#fCategoryChips .opt:nth-child(3)"); await press("#fMemo"); await type("둘째 건"); await press("#moreBtn"); await sleep(250);
   const s6 = JSON.parse(await ev("JSON.stringify({ins:__ins, open:document.getElementById('overlay').classList.contains('open'), done:document.getElementById('sheetDone').textContent, y:(()=>{const d=new Date();d.setDate(d.getDate()-1);return ymd(d)})()})"));
   // 적는 동안 뒤 화면을 다시 그리면(스크롤 복원 포함) 폰에서 키보드·화면이 흔들린다 → 닫을 때 한 번만
-  const seq1 = await ev("_renderSeq");
-  ok("시트가 열려 있는 동안 뒤 화면을 다시 그리지 않는다", seq1 === seq0, `${seq1 - seq0}번 그렸다`);
+  const seq1 = await ev("__renders");
+  ok("시트가 열려 있는 동안 뒤 화면을 다시 그리지 않는다", seq1 === 0, `${seq1}번 그렸다`);
   const [a1, b1] = s6.ins;
   ok("이어 적을 때 세 번 누르면 한 건이 끝난다", taps === 3 && s6.ins.length === 2 && b1.amount === 4500 && b1.memo === "둘째 건" && s6.open, JSON.stringify(s6));
   ok("날짜·결제수단이 이어지고 카테고리는 새로 고른 것", !!b1 && a1.date === s6.y && b1.date === s6.y && !!b1.method && b1.method === a1.method && b1.category !== a1.category);
   ok("2건 저장, 합계가 보인다", /^2건 저장, 합계 16,500원/.test(s6.done), s6.done);
 
   await ev("closeSheet(); 1");
-  ok("시트를 닫으면 그때 한 번 그린다", (await ev("_renderSeq")) === seq1 + 1 && (await ev("ROWS.filter(r=>/^new[12]$/.test(r.id)).length")) === 2);
+  ok("시트를 닫으면 그때 한 번 그린다", (await ev("__renders")) === 1 && (await ev("ROWS.filter(r=>/^new[12]$/.test(r.id)).length")) === 2);
 
   // ⑦ 안내가 시트 위에 보인다
   const seen = "(()=>{const t=document.getElementById('toast');t.style.pointerEvents='auto';const r=t.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);t.style.pointerEvents='';return JSON.stringify({text:t.textContent,on:t.classList.contains('show'),hit:e&&e.id})})()";
@@ -245,6 +245,29 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await ev("delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); 1"); await sleep(150);
   const s8b = JSON.parse(await ev(box));
   ok("키보드가 내려가면 제자리로", Math.abs(s8b.foot.b - s8b.vh) <= 1, JSON.stringify(s8b));
+
+  // ⑨ 분석 — 달라진 줄 → 내역, 월별 막대의 달 누르기, 펼친 칸은 다시 그려도 그대로
+  await ev("closeSheet(); memberFilter='정우'; periodProgress=function(){return {day:15,len:30}}; setAnView('spend'); goTab('analysis'); 1"); await sleep(400);
+  const nm9 = await ev("document.querySelector('.df-n').firstChild.textContent");
+  await press(".df"); await sleep(300);
+  ok("분석에서 달라진 줄을 누르면 그 카테고리 내역", (await ev("tab")) === "list" && (await ev("searchQ")) === nm9 && (await ev("document.querySelectorAll('#listResults .item').length")) > 0, nm9);
+  await ev("searchQ=''; goTab('analysis'); setAnView('tax'); 1"); await sleep(300);
+  await press(".more:nth-of-type(2) summary"); await sleep(200);
+  const mo = "document.querySelector('.more:nth-of-type(2)')";
+  ok("월별로 쓴 돈이 펼쳐진다", await ev(mo + ".open"));
+  const i9 = await ev("_tyStash.months.length") - 2;
+  await press(".mo button:nth-child(" + (i9 + 1) + ")"); await sleep(150);
+  const s9 = JSON.parse(await ev("JSON.stringify({b:document.querySelector('#tyMonth b').textContent, on:[...document.querySelectorAll('.mo button')].findIndex(function(b){return b.classList.contains('on')}), t:document.getElementById('tyMonth').textContent, want:won(_tyStash.months[" + i9 + "][2])})"));
+  ok("달을 누르면 그 달의 금액이 나온다", s9.b === (i9 + 1) + "월" && s9.on === i9 && s9.t.includes(s9.want), JSON.stringify(s9));
+  await ev("renderKeepScroll(); 1"); await sleep(150);
+  ok("다시 그려도 펼친 칸과 고른 달이 그대로", (await ev(mo + ".open")) && (await ev("document.querySelector('#tyMonth b').textContent")) === s9.b);
+
+  // ⑩ 설정 — 구분을 고르면 그 자리에서 바뀌고(가짜 DB), 삭제 버튼은 옆 칸과 안 겹친다
+  await ev("openSet('methods','정우'); 1"); await sleep(300);
+  await ev("(function(){var s=document.querySelector('.tym-sel'); s.value='check'; s.dispatchEvent(new Event('change'));})(); 1"); await sleep(300);
+  ok("결제수단 구분을 바꾸면 바로 반영된다", (await ev("MTMAP['정우'][MASTER['정우'].methods[0]]")) === "check" && (await ev("document.querySelector('.tym-sel').value")) === "check" && (await ev("setView")) === "methods");
+  const gap = await ev("(function(){var r=document.querySelector('.m-item'), a=r.querySelector('.tym-sel').getBoundingClientRect(), b=r.querySelector('.m-del').getBoundingClientRect(); return b.left-a.right})()");
+  ok("고르는 칸과 삭제 버튼 사이가 8px 이상", gap >= 8, String(gap));
 
   ws.close(); edge.kill();
   console.log(bad ? `\n${bad} FAILED` : "\nALL PASS");

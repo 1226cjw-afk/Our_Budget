@@ -40,7 +40,7 @@ function makeEnv() {
     addEventListener(){}, removeEventListener(){},
   };
   const win = {
-    Chart: undefined, addEventListener(){}, removeEventListener(){},
+    addEventListener(){}, removeEventListener(){},
     matchMedia: () => ({ matches:false, addEventListener(){} }),
     requestIdleCallback: null, scrollTo(){}, scrollY: 0,
     location:{ reload(){}, href:"" },
@@ -53,7 +53,7 @@ function makeEnv() {
                     setItem: (k,v)=>{store.set(k,String(v));}, removeItem: k=>{store.delete(k);}, _store: store },
     supabase: { createClient: () => ({ auth:{ getSession: async()=>({data:{session:null}}), onAuthStateChange(){} } }) },
     getComputedStyle: win.getComputedStyle,
-    Chart: undefined, setTimeout, clearTimeout, console, Intl, Date, Math, JSON,
+    setTimeout, clearTimeout, console, Intl, Date, Math, JSON,
     navigator:{ userAgent:"node" }, fetch: async()=>({ok:true,json:async()=>({})}),
     IntersectionObserver: win.IntersectionObserver,
     __T: {},

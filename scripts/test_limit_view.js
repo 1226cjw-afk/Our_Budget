@@ -31,7 +31,7 @@ function boot() {
                 querySelector: () => null, querySelectorAll: () => [], addEventListener(){} };
   const env = {
     document: doc, window: { addEventListener(){}, matchMedia: () => ({ addEventListener(){} }), scrollTo(){}, scrollY: 0 },
-    localStorage: { getItem: () => null, setItem(){}, removeItem(){} }, supabase: { createClient: () => ({}) }, Chart: undefined,
+    localStorage: { getItem: () => null, setItem(){}, removeItem(){} }, supabase: { createClient: () => ({}) },
     setTimeout, clearTimeout, console, Intl, Date, Math, JSON, navigator: {}, fetch: async () => ({}),
     IntersectionObserver: function(){ this.observe = () => {}; this.disconnect = () => {}; },
     getComputedStyle: () => ({ getPropertyValue: () => "" }), confirm: () => true, alert(){}, innerHeight: 800, __T: {},
@@ -123,7 +123,7 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
   ev("tab='acct'; render()");
   ok("탭을 바꾸면 다시 모션", main.classList.contains("anim"));
   ok("CSS 모션이 .anim 아래에만 걸려 있다",
-     !/(^|\n)\.panel,\.cards \.card[^{]*\{\s*animation:riseIn/.test(html) && /\.anim \.panel[^{]*\{\s*animation:riseIn/.test(html));
+     [...html.matchAll(/\n([^\n{}]*)\{\s*animation:riseIn/g)].every(m => m[1].split(",").every(x => x.trim().startsWith(".anim "))) && /\.anim \.hero[^{]*\{\s*animation:riseIn/.test(html));
 }
 
 console.log(fails ? `\n${fails}건 FAIL` : "\nALL PASS");

@@ -258,7 +258,7 @@ function base() {
         .forEach(([type, amount, date, memo]) => ["정우", "지현"].forEach(member =>
           db.transactions.push(norm({ id: uuid(), date, amount, type, category: ADJ, member, account: member === "정우" ? "국민" : "신한", memo, created_at: T0 }))));
       const A = boot(db); await A.ev("loadAll()");
-      A.ev("memberFilter='전체'; scope='current'; anView='spend'; destroyCharts=()=>{}");
+      A.ev("memberFilter='전체'; scope='current'; anView='spend'");
       const out = {};
       for (const [k, x] of Object.entries({
         "지출 합계": "expOf(ROWS)", "수입 합계": "incOf(ROWS)", "카테고리별": "aggCat(ROWS)", "결제수단별": "aggCat(ROWS,'method')",

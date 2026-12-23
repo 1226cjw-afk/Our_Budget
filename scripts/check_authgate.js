@@ -22,7 +22,7 @@ const must = [
   ["스냅샷은 전량일 때만 저장",     /saveSnapshot[\s\S]{0,700}?res\.lim\.error\s*\|\|\s*res\.mst\.error/],
   ["로그인 폼 비밀번호 필드",      /id="authPw"[\s\S]{0,80}?autocomplete="current-password"/],
   ["비밀번호 관리자용 username",  /autocomplete="username"/],
-  ["로그아웃 버튼",               /onclick="doLogout\(\)"/],
+  ["로그아웃 버튼",               /row\("로그아웃","doLogout\(\)"\)/],
 ];
 
 const forbid = [

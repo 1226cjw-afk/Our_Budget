@@ -28,7 +28,7 @@ const URL_TARGET = args.find(a => /^https?:\/\//.test(a)) || "https://ourbudget.
 // 여기를 고칠 땐 CLAUDE.md 표도 같이 고칠 것.
 // ⚠️ 시간 검사는 '거친 backstop'일 뿐이다 — 콜드 CDN 스파이크 하나로 데스크톱 DCL이 1,595ms까지 튄 적이 있다
 //    (같은 배포본, 같은 세션). 한 번 FAIL이 났다고 회귀로 단정하지 말고 다시 돌려볼 것.
-//    진짜 회귀 감지는 아래 '구조' 검사들과 test_lazy_chart.js의 배선 검사가 한다.
+//    진짜 회귀 감지는 아래 '구조' 검사들과 test_head.js의 배선 검사가 한다.
 const BASE = {
   desktop: { dcl: 477, fcp: 268 },
   "4g":     { dcl: 781, fcp: 572 },
@@ -121,18 +121,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       "static(통파일) 경로가 잡혔다 — weight마다 한글 전체를 받는다");
     chk("Google Fonts 미사용", !urls.some(u => /fonts\.googleapis\.com/.test(u)),
       "@font-face 496개짜리 렌더블로킹 CSS가 되살아났다");
-    // chart.js는 분석 탭 전용이다. <head>에 defer로 두면 DOMContentLoaded가 그걸 기다리므로
-    // 첫 DB 요청이 72KB 뒤에 줄을 선다(2026-08-24 실측: DCL이 chart.js 실행 시점과 정확히 일치).
-    chk("초기 로딩에 chart.js 없음", !urls.some(u => /npm\/chart\.js/.test(u)),
-      "chart.js가 다시 크리티컬 패스에 올라왔다 — 지연 로드는 ensureChart()");
+    // 앱이 쓰는 라이브러리는 supabase-js 하나다. <head>에 defer로 하나 더 두면 DOMContentLoaded가 그걸 기다려
+    // 첫 DB 요청이 그 뒤에 줄을 선다(2026-08-24 에 차트 라이브러리 72KB가 그랬다)
+    const libs = urls.filter(u => /cdn\.jsdelivr\.net\/npm\//.test(u) && /\.js(\?|$)|\/npm\/[^.]*@[\d.]+$/.test(u) && !/supabase-js/.test(u));
+    chk("초기 로딩의 라이브러리는 supabase-js 하나", libs.length === 0, libs.join(" ") + " 가 첫 DB 요청 앞에 선다");
     // ⚠️ '기준선의 N배' 로 두지 말 것 — 기준선이 내려갈수록 검사가 조여져 거짓 경보만 늘어난다.
     //    2026-08-30 에 실제로 그랬다: 기준선을 730→477ms 로 갱신하자마자 정상 배포본이 FAIL 했다
     //    (DCL 1,727ms · 그런데 FCP 는 316ms 로 멀쩡 — supabase-js 하나만 늦게 온 CDN 스파이크였다).
-    //    시간은 파국적 회귀(폰트 통파일 3.15MB, chart.js 부활 같은)만 잡으면 된다 → 절대 상한.
-    //    정밀한 감지는 위 구조 검사들과 test_lazy_chart.js 의 배선 검사가 한다.
+    //    시간은 파국적 회귀(폰트 통파일 3.15MB, 라이브러리 추가 같은)만 잡으면 된다 → 절대 상한.
+    //    정밀한 감지는 위 구조 검사들과 test_head.js 의 배선 검사가 한다.
     const CEIL = mode === "desktop" ? 2500 : 4000;
     chk(`DCL이 상한(${CEIL}ms) 이내`, dcl <= CEIL,
-      `${dcl}ms — 파국적 회귀만 잡는 느슨한 상한이다. 이걸 넘으면 폰트·chart.js·시작점을 볼 것 ` +
+      `${dcl}ms — 파국적 회귀만 잡는 느슨한 상한이다. 이걸 넘으면 폰트·라이브러리·시작점을 볼 것 ` +
       `(기준선 중앙값은 ${BASE[mode].dcl}ms)`);
   }
   console.log(bad ? `\n${bad} FAILED` : "\nALL PASS");

@@ -44,7 +44,7 @@ function boot() {
   const env = {
     document: doc, window: { addEventListener(){}, matchMedia: () => ({ addEventListener(){} }), scrollTo(){}, scrollY: 0 },
     localStorage: { getItem: () => null, setItem(){}, removeItem(){} },
-    supabase: { createClient: () => ({}) }, Chart: undefined, setTimeout, clearTimeout, console, Intl, Date, Math, JSON,
+    supabase: { createClient: () => ({}) }, setTimeout, clearTimeout, console, Intl, Date, Math, JSON,
     navigator: {}, fetch: async () => ({}), IntersectionObserver: function(){ this.observe = () => {}; this.disconnect = () => {}; },
     getComputedStyle: () => ({ getPropertyValue: () => "" }), confirm: () => true, alert(){}, innerHeight: 800, __T: {},
     Option: function(t, v){ this.text = t; this.value = v; },
@@ -238,7 +238,7 @@ const chips = (A, id) => [...A.$(id + "Chips").innerHTML.matchAll(/<button[^>]*c
     const f = m && m[2].match(/font-size:([\d.]+)(rem|px)/);
     return f ? (f[2] === "rem" ? +f[1] * 16 : +f[1]) : null;
   };
-  for (const sel of [".inp", ".search-inp", ".l-edit input", ".m-add input", ".set-in", ".auth-pw"]) {
+  for (const sel of [".inp", ".search-inp", ".l-edit input", ".m-add input", ".auth-pw"]) {
     const px = sizeOf(sel);
     ok(`${sel} 글자 ≥ 16px (${px}px)`, px != null && px >= 16, "iOS가 포커스 때 화면을 확대한다");
   }

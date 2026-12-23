@@ -46,7 +46,7 @@ function makeEnv() {
     addEventListener(){}, removeEventListener(){},
   };
   const win = {
-    Chart: undefined, addEventListener(){}, removeEventListener(){},
+    addEventListener(){}, removeEventListener(){},
     matchMedia: () => ({ matches: false, addEventListener(){} }),
     requestIdleCallback: null, scrollTo(){}, scrollY: 0,
     location: { reload(){}, href: "" },
@@ -62,7 +62,7 @@ function makeEnv() {
     },
     supabase: { createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }),
                                                onAuthStateChange(){} } }) },
-    Chart: undefined,
+   
     setTimeout, clearTimeout, console, Intl, Date, Math, JSON,
     navigator: { userAgent: "node" }, fetch: async () => ({ ok: true, json: async () => ({}) }),
     IntersectionObserver: win.IntersectionObserver,
@@ -94,7 +94,7 @@ const payload = () => ({
   cfg: { data: [{ key:"billing_start_정우", value:"25" },
                 { key:"billing_start_지현", value:"21" },
                 { key:"warn_threshold",     value:"85" },
-                { key:"analysis_periods",   value:"4"  },
+                { key:"analysis_periods",   value:"4"  },      // 2026-12-24 부터 안 읽는 옛 값 — 남아 있어도 탈이 없어야 한다
                 { key:"ty_salary_정우",     value:"52000000" },
                 { key:"cat_icon_식비",      value:"🍚" }], error: null },
   mtm: { data: [{ member:"정우", type:"method",   value:"신용", kind:"credit" },
@@ -105,7 +105,7 @@ const payload = () => ({
 
 // applyLoad 가 만들어내는 전역 전부 — 하나라도 빠지면 캐시 화면이 조용히 달라진다
 const GLOBALS = "JSON.stringify({MEMBERS,ROWS,LIMITS,MASTER,BILLING_STARTS,USER_ICONS," +
-                "WARN_TH,AN_PERIODS,MTMAP,CTMAP,TAX_READY,TY_SALARY,FIXED,FIXED_READY,loadWarn})";
+                "WARN_TH,MTMAP,CTMAP,TAX_READY,TY_SALARY,FIXED,FIXED_READY,loadWarn})";
 
 // ── 1. 소스 구조 ───────────────────────────────────────────
 ok("applyLoad 가 분리돼 있다", /function applyLoad\s*\(/.test(code),
@@ -176,7 +176,7 @@ function fnBody(s, anchor){
   // 실제로 값이 들어 있는지도 확인 (둘 다 빈 값이면 위 비교는 무의미하게 통과한다)
   const g = JSON.parse(direct);
   ok("파생이 실제로 채워졌다", g.MEMBERS.length === 2 && g.ROWS.length === 2 &&
-     g.BILLING_STARTS["지현"] === 21 && g.WARN_TH === 85 && g.AN_PERIODS === 4 &&
+     g.BILLING_STARTS["지현"] === 21 && g.WARN_TH === 85 &&
      g.USER_ICONS["식비"] === "🍚" && g.TAX_READY === true);
 }
 
@@ -267,7 +267,7 @@ function fnBody(s, anchor){
     ["list",     "all",      0, true ],   // 전체 범위
     ["list",     "current", -1, true ],   // 지난 주기 탐색
     ["budget",   "current", -2, true ],
-    ["analysis", "current",  0, true ],   // 최근 N주기 · 연말정산 역년
+    ["analysis", "current",  0, true ],   // 최근 세 주기 · 연말정산 역년
     ["acct",     "current",  0, true ],   // 전기간 잔액
   ];
   let allOk = true, detail = [];
