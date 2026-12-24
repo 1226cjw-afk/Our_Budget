@@ -72,7 +72,7 @@ const ratio = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); ret
 /* 스펙 §3 의 기대값 — 여기서 벗어나면 토큰이 바뀐 것이다 */
 const EXPECT = {
   light: { ink: 18.11, "ink-2": 6.35, "ink-3": 4.64, exp: 5.44, inc: 6.49, warn: 5.41 },
-  dark:  { ink: 15.71, "ink-2": 9.60, "ink-3": 6.77, exp: 7.37, inc: 9.22, warn: 8.14 },
+  dark:  { ink: 15.71, "ink-2": 9.60, "ink-3": 6.77, exp: 7.37, inc: 9.22, warn: 8.14, num: 12.44 },
 };
 
 (async () => {
@@ -160,8 +160,16 @@ const EXPECT = {
           var wide=[].slice.call(document.querySelectorAll('*')).filter(function(el){
             return el.getBoundingClientRect().right > de.clientWidth + 1;
           }).slice(0,5).map(function(el){return el.className||el.tagName;});
-          return JSON.stringify({
-            bg:t('--bg'), ink:t('--ink'), ink2:t('--ink-2'), ink3:t('--ink-3'),
+          // 다크의 흰 글씨는 굵기 600 까지, 금액은 --num 색(어두운 바탕의 굵은 흰 글씨는 번져 보인다)
+          var rgb=function(h){h=h.replace('#','');return 'rgb('+[0,2,4].map(function(i){return parseInt(h.substr(i,2),16)}).join(', ')+')'}, heavy=[], white=rgb(t('--ink')), num=t('--num')&&rgb(t('--num'));
+          if(num) [].slice.call(document.querySelectorAll('body *')).forEach(function(el){
+            var own=el.tagName==='INPUT'?el.value||el.placeholder:[].slice.call(el.childNodes).filter(function(n){return n.nodeType===3}).map(function(n){return n.data}).join('').trim();
+            if(!own||!el.getClientRects().length) return;
+            var c=getComputedStyle(el), col=el.ownerSVGElement?c.fill:c.color, w=+c.fontWeight;
+            if((col===white||col===num)&&w>600||col===white&&w>=600&&/^[+-]?[\\d,.]+만?원/.test(own)) heavy.push((el.getAttribute('class')||el.id||el.tagName)+' '+w+" '"+own.slice(0,14)+"'");
+          });
+          return JSON.stringify({ heavy:heavy.filter(function(x,i,a){return a.indexOf(x)===i}).slice(0,6),
+            bg:t('--bg'), ink:t('--ink'), num:t('--num'), ink2:t('--ink-2'), ink3:t('--ink-3'),
             exp:t('--exp'), inc:t('--inc'), warn:t('--warn'),
             overflow: de.scrollWidth > de.clientWidth, wide:wide,
             rows: (document.querySelectorAll('.item, .ccard, .lcard, .acard, .m-item').length),
@@ -174,10 +182,12 @@ const EXPECT = {
       if (p.err) problems.push(`${mode}/${tabKey}: 데이터 연결 오류 카드가 떴다`);
       if (p.overflow) problems.push(`${mode}/${tabKey}: 가로 넘침 — ${p.wide.join(", ")}`);
 
+      if (p.heavy.length) problems.push(`${mode}/${tabKey}: 굵은 흰 글씨 — ${p.heavy.join(", ")}`);
+
       // 대비 실측 (탭마다 같지만, 테마가 실제로 적용됐는지 확인용)
       if (tabKey === SHOTS[0][0]) {
         const got = { ink: ratio(p.ink, p.bg), "ink-2": ratio(p.ink2, p.bg), "ink-3": ratio(p.ink3, p.bg),
-                      exp: ratio(p.exp, p.bg), inc: ratio(p.inc, p.bg), warn: ratio(p.warn, p.bg) };
+                      exp: ratio(p.exp, p.bg), inc: ratio(p.inc, p.bg), warn: ratio(p.warn, p.bg), ...(dark ? { num: ratio(p.num, p.bg) } : {}) };
         console.log("\n[" + mode + "]  bg " + p.bg);
         for (const k of Object.keys(got)) {
           const want = EXPECT[mode][k];

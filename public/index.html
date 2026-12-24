@@ -97,6 +97,7 @@ const FAMILY_EMAIL  = "1226cjw@gmail.com";
     --fill-2:#353A42;
     --seg:#424851;
     --ink:#E9EBEE;
+    --num:#CDD3DA;       /* 다크의 금액·결론 문장 — 맨 아래 '다크의 굵은 글씨' */
     --ink-2:#B4BAC2;
     --ink-3:#959CA5;
     --dim:#6A717B;
@@ -684,6 +685,20 @@ button.fx-m:active{opacity:.55}
    매핑 셀렉트만 좁은 행에 있어 데스크톱·안드로이드에선 작게 두고 iOS 에서만 키운다
    (-webkit-touch-callout 은 iOS WebKit 만 지원 — 흔한 iOS 판별 관용구). */
 @supports (-webkit-touch-callout:none){ .tym-sel{font-size:16px} }
+
+/* ── 다크의 굵은 글씨 ──
+   어두운 바탕의 굵은 흰 글씨는 번져 보여 숫자를 읽기 어렵다(2026-12-24 사용자 지적).
+   그래서 다크에서만 금액은 굵기를 빼고 색을 한 단계 누르고, 나머지 흰 글씨도 600 을 넘기지 않는다.
+   빨강·초록 금액은 굵기만 뺀다. ⚠️ 새로 만든 굵은 글씨는 여기에도 넣을 것 — shot_theme.js 가 600 넘는 흰 글씨를 잡는다 */
+@media (prefers-color-scheme:dark){
+  .h-v:not(.r),.i-amt:not(.r):not(.g),.b-amt,.a-bal,.df-d,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,#balBody b,.amtw input,.say{color:var(--num)}
+  .ch .ch-me{fill:var(--num)}
+  .h-v,.amtw input{font-weight:560;letter-spacing:-.03em}
+  .h-v small,.i-amt,.b-amt,.a-bal,.df-d,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,#balBody b,.ch .ch-me{font-weight:500}
+  .say,.two b{font-weight:560}
+  .hd-t,.s-t,.picker-t,.auth-t,.sec-t,.dhead,.tab.on,.rp-hl,.rp-h,.wc-b b,.wc-row b,.picker-opt.on,.mo button.on{font-weight:600}
+  .pnav-t,.date-disp,.s-x,.picker-cl,.b-go,.a-fit,.fx-b,.m-add button,.m-save,.s-btn:not(.main){font-weight:560}
+}
 
 /* ── 진입 모션 (탭에 들어올 때 한 번) ──
    ⚠️ #main.anim 일 때만 돈다 — render()가 탭(·세그먼트)이 바뀐 렌더에만 붙인다.
