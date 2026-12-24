@@ -69,7 +69,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const trf = await J("ROWS.filter(isTransfer).map(function(r){return r.id})");
   ok("이동 두 행이 한 줄로 보인다", (await ev(`[${trf.map(rowOf)}].filter(Boolean).length`)) === 1);
   await ev("closeSheet(); 1"); await tapEl(`(${rowOf(trf[0])}||${rowOf(trf[1])})`);
-  const t3 = await J("({t:document.getElementById('sheetTitle').textContent, from:$('fFromAccount').value, to:$('fToAccount').value, types:[...document.querySelectorAll('.s-who .tg')].filter(function(e){return e.offsetWidth}).length})");
+  const t3 = await J("({t:document.getElementById('sheetTitle').textContent, from:$('fFromAccount').value, to:$('fToAccount').value, types:[$('tgExp'),$('tgInc'),$('tgTrf')].filter(function(e){return e.offsetWidth}).length})");
   ok("이동을 누르면 두 계좌가 골라진 수정 시트", t3.t === "이동 수정" && t3.from === "국민은행" && t3.to === "현대카드" && t3.types === 1, JSON.stringify(t3));
   await ev("closeSheet(); 1");
 
@@ -94,7 +94,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const aid = await ev("ROWS.find(isAdjust).id");
   await tapEl(rowOf(aid));
   ok("맞춘 기록을 누르면 안내와 삭제만", (await ev("$('balBody').innerText")).includes("국민은행") && (await ev("$('balForm').offsetHeight")) === 0);
-  await tapEl("document.querySelector('#balBody .s-btn.del')");
+  await tapEl("$('balDel')");
   ok("거기서 삭제하면 닫히고 기록이 사라진다", !(await ev("ROWS.some(isAdjust)")) && !(await ev("document.getElementById('balOv').classList.contains('open')")));
   await ev("setSearch(''); toast(''); 1");
 
@@ -112,7 +112,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok("한도 칸을 눌러도 접히지 않고 커서가 간다", (await ev("document.activeElement.id")) === "budLim" && (await ev("budOpen")) === "식비");
   await ev("$('budLim').value=''; 1"); await send("Input.insertText", { text: "345000" });
   await tapEl("document.querySelector('.l-edit button')");
-  ok("저장하면 접히고 새 한도로 보인다", (await ev("budOpen")) === null && (await ev("LIMITS['정우']['식비']")) === 345000 && (await ev("$('main').innerText")).includes("345,000원"));
+  ok("저장하면 접히고 새 한도로 보인다", (await ev("budOpen")) === null && (await ev("LIMITS['정우']['식비']")) === 345000 && (await ev("$('main').innerText")).includes("/ 34.5만원"));
 
   // ③-3 홈: 선을 짚으면 그날 값, 챙길 것을 누르면 그 카테고리로
   await ev("goTab('home'); 1"); await sleep(300);
@@ -158,19 +158,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await ev("Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>innerHeight-300}); visualViewport.dispatchEvent(new Event('resize')); 1"); await sleep(400);
   await tapEl("$('fxAmt')"); await send("Input.insertText", { text: "35000" });
   await tapEl("$('fxDay')"); await send("Input.insertText", { text: "31" });
-  const f5 = await J("(function(){var q=function(e){var r=e.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)]};return {day:q($('fxDay')),btn:q(document.querySelector('#fixFoot .main')),hd:q(document.querySelector('#fixOv .picker-hd')),vh:innerHeight,amt:$('fxAmt').value}})()");
+  const f5 = await J("(function(){var q=function(e){var r=e.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)]};return {day:q($('fxDay')),btn:q(document.querySelector('#fixFoot .main')),hd:q(document.querySelector('#fixOv .s-top')),vh:innerHeight,amt:$('fxAmt').value}})()");
   ok("키보드가 떠도 적는 칸과 추가 버튼이 보인다", f5.btn[1] <= f5.vh - 300 && f5.day[1] <= f5.btn[0] && f5.day[0] >= f5.hd[1] && f5.hd[0] >= 0 && f5.amt === "35,000", JSON.stringify(f5));
   await ev("delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); 1"); await sleep(300);
   await ev("$('fixBody').scrollTop=0; 1");
-  await tap(195, 20); await sleep(200);
-  ok("바깥을 눌러도 적던 것이 안 사라진다", (await fixOn()) && (await ev("$('fxName').value")) === "가스비");
+  await tap(195, 700); await sleep(200);
+  ok("빈 곳을 눌러도 적던 것이 안 사라진다", (await fixOn()) && (await ev("$('fxName').value")) === "가스비");
   await tap(...await mid("#fixFoot .main")); await sleep(300);
   ok("빠진 칸을 알려준다", /카테고리/.test(await ev("$('toast').innerText")) && (await ev("document.activeElement.id")) === "fxCat");
   await ev("$('fxCat').value='공과금'; $('fxAcc').value='국민은행'; 1");
   await tap(...await mid("#fixFoot .main")); await sleep(400);
   ok("추가하면 목록에 보인다", (await ev("FIXED.some(function(f){return f.name==='가스비'&&f.method===null&&f.due_day===31})")) && (await ev("$('fixBody').innerText")).includes("가스비"));
-  await tap(195, 20); await sleep(300);
-  ok("목록에서 바깥을 누르면 닫힌다", !(await fixOn()) && !(await ev("document.body.classList.contains('sheet-open')")));
+  await tap(...await mid("#fixX")); await sleep(300);
+  ok("목록에서 '닫기'를 누르면 닫힌다", !(await fixOn()) && !(await ev("document.body.classList.contains('sheet-open')")));
 
   // ④ 스크롤 없이 금액·카테고리·메모가 제목줄과 바닥 버튼 사이에 다 보이고, 저장 버튼이 눌린다
   const box = "(function(){var q=function(s){var r=document.querySelector(s).getBoundingClientRect();return {t:Math.round(r.top),b:Math.round(r.bottom)}};" +
@@ -188,7 +188,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   // 금액 칸 '원' 단위가 입력과 겹치지 않는다
   const t6 = JSON.parse(await ev("(function(){var i=document.getElementById('fAmount'); i.value='1,234,567,890'; var u=document.querySelector('#overlay .amt-u').getBoundingClientRect(), r=i.getBoundingClientRect(); var cs=getComputedStyle(i); return JSON.stringify({fs:cs.fontSize, padR:cs.paddingRight, uLeft:Math.round(u.left), contentRight:Math.round(r.right-parseFloat(cs.paddingRight))})})()"));
-  ok("금액 글자 22px · '원'이 입력 영역 밖(오른쪽 여백)에 있다", t6.fs === "22px" && t6.uLeft >= t6.contentRight, JSON.stringify(t6));
+  ok("금액 글자 34px, '원'이 입력 영역 밖(오른쪽)에 있다", t6.fs === "34px" && t6.uLeft >= t6.contentRight, JSON.stringify(t6));
 
 
   // ⑥ 이어 적기 — 실제로 눌러서. 저장은 메모리에만 남는 가짜 insert 로 바꾼다

@@ -24,11 +24,13 @@ const { spawn } = require("child_process");
 const argv = process.argv.slice(2);
 const VERBOSE = argv.includes("--verbose");
 const SRC = argv.find(a => !a.startsWith("--")) || path.join(__dirname, "..", "public", "index.html");
-const PORT = 9415;
+// --part=1/3 = 화면을 셋으로 나눈 첫째 묶음만. 나눠서 동시에 돌리면 그만큼 빨리 끝난다
+const [PART, PARTS] = ((argv.find(a => a.startsWith("--part=")) || "--part=1/1").slice(7)).split("/").map(Number);
+const PORT = 9415 + (PART - 1) * 100;
 // BROWSER 로 다른 크로뮴을 줄 수 있다(클라우드 리눅스: /opt/pw-browsers/chromium/chrome-linux/chrome 등)
 const EDGE = process.env.BROWSER || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const XARGS = process.platform === "linux" ? ["--no-sandbox"] : [];   // root 로 도는 컨테이너에선 샌드박스가 못 뜬다
-const PROFILE = path.join(os.tmpdir(), "ourbudget-audit-ux");
+const PROFILE = path.join(os.tmpdir(), "ourbudget-audit-ux" + (PART > 1 ? PART : ""));
 const { MOCK } = require(path.join(__dirname, "lib_mock.js"));
 
 const SHOTS = [
@@ -41,7 +43,7 @@ const SHOTS = [
   ["home:fix", "고정 지출"], ["home:fixadd", "고정 지출 추가"], ["home:fixedit", "고정 지출 고치기"], ["home:fixnone", "고정 지출 표 없음"], ["home:fixzero", "고정 지출 비어 있음"],
   ["analysis:early", "지출(주기 초반)"], ["analysis:taxopen", "연말정산(다 펼침)"], ["analysis:taxun", "연말정산(안 고름)"],
   ["master:family", "설정 가족"], ["master:cycle", "설정 결제 주기"], ["master:categories", "설정 카테고리"], ["master:methods", "설정 결제수단"], ["master:accounts", "설정 계좌"], ["master:warn", "설정 한도 경고"],
-];
+].filter((_, i) => i % PARTS === PART - 1);
 
 const get = p => new Promise((res, rej) => {
   http.get({ host: "127.0.0.1", port: PORT, path: p }, r => {
@@ -65,7 +67,7 @@ const PROBE = function () {
     return el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : "") + (t ? " '" + t + "'" : "");
   }
   // 오버레이가 열려 있으면 맨 위 것만 본다(뒤 화면은 가려져 누를 수 없다). 피커(z 60)가 입력 시트(z 50) 위다
-  var root = document.querySelector(".picker-ov.open") || document.querySelector(".overlay.open") || document;
+  var root = document.querySelector(".picker-ov.open") || document.querySelector(".fs.open") || document.querySelector(".overlay.open") || document;
   // 실제 반응 영역 — 중심에서 상하좌우로 elementFromPoint 를 찍어 '이 요소가 받는' 범위를 잰다.
   // 겉보기 박스가 아니라 손가락이 닿는 영역이다(::after 로 넓힌 것·이웃에 가려진 것까지 반영된다)
   function hitBox(el) {
@@ -156,7 +158,7 @@ const PROBE = function () {
 (async () => {
   let html = fs.readFileSync(SRC, "utf8");
   html = html.replace("</head>", "<script>" + MOCK + "</script>\n</head>");
-  const tmp = path.join(os.tmpdir(), "ourbudget-audit-ux.html");
+  const tmp = path.join(os.tmpdir(), `ourbudget-audit-ux${PART}.html`);
   fs.writeFileSync(tmp, html, "utf8");
   const TARGET = "file:///" + tmp.replace(/\\/g, "/");
 

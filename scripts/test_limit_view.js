@@ -78,7 +78,7 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
   const h = ev("viewBudget()");
   const expectWarn = pace >= 0.25 && 90000 / pace > 300000;
   ok(`주기 ${Math.round(pace*100)}% 경과 · 30% 사용 → 경고 ${expectWarn ? "있음" : "없음"}`,
-     /이대로면 주기 끝에/.test(h) === expectWarn);
+     /지금 속도면/.test(h) === expectWarn);
 
   // 경고 '임박'(80%) 아래인데 속도가 빠른 경우 — 이게 이 기능이 새로 잡는 상태다
   if (pace >= 0.25 && pace < 0.79) {
@@ -86,13 +86,13 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
     setup(C.ev, startLate, [row(today, 237000, "식비")]);       // 79% 사용
     const hc = C.ev("viewBudget()");
     ok(`주기 ${Math.round(pace*100)}% 경과 · 79% 사용 → 주기 말 초과 예상 경고`,
-       /식비[\s\S]*?b-sub pace">이대로면 주기 끝에 약 [\d,]+원이에요/.test(hc));
+       /식비[\s\S]*?b-sub pace">지금 속도면 [\d,.]+만?원쯤 넘어요/.test(hc));
   } else console.log("     (경과율이 범위 밖이라 '빠른 속도' 경우를 건너뜀)");
 
   if (startFirstDay) {
     const B = boot();
     setup(B.ev, startFirstDay, [row(today, 90000, "식비")]);
-    ok("주기 첫날엔 어림 경고를 안 띄운다(1/4 전)", !/이대로면 주기 끝에/.test(B.ev("viewBudget()")),
+    ok("주기 첫날엔 어림 경고를 안 띄운다(1/4 전)", !/지금 속도면/.test(B.ev("viewBudget()")),
        "첫날 사용액을 30배 하면 늘 '한도 초과 예상'이 뜬다");
   } else console.log("     (오늘이 29~31일이라 '첫날' 경우를 만들 수 없다 — 건너뜀)");
 }
@@ -103,7 +103,7 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
   setup(ev, startLate, [row(today, 20000, "교통")]);
   const h0 = ev("viewBudget()");
   ok("기본 상태엔 한도 입력칸이 하나도 없다", !/id="budLim"/.test(h0));
-  ok("한도 없는 카테고리는 따로 모인다", h0.indexOf("한도 없는 카테고리") > h0.indexOf(">카페<") && h0.indexOf(">교통<") > h0.indexOf("한도 없는 카테고리"));
+  ok("한도 없는 카테고리는 한도 있는 것들 아래에 온다", h0.indexOf(">교통<") > Math.max(...["식비", "카페"].map(k => h0.indexOf(`>${k}<`))) && h0.indexOf(">카페<") > 0);
   ok("아직 안 쓴 카테고리에도 한도를 정할 수 있다", /아직 안 쓴 카테고리[\s\S]*toggleBud\('의료'\)/.test(h0));
   for (const [k, what] of [["교통", "쓴 카테고리"], ["의료", "안 쓴 카테고리"]]) {
     ev(`budOpen='${k}'`);

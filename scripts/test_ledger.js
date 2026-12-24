@@ -233,13 +233,13 @@ function base() {
     fit(A, "정우", "국민", "1,000,000"); await A.ev("saveBal()");
     const id = db.transactions.find(r => r.category === ADJ).id;
     A.ev(`editEntry('${id}')`);
-    ok("맞춘 기록은 수정 시트가 아니라 안내가 열린다", A.ev("editId") === null && /국민/.test(A.$("balBody").innerHTML) && /삭제/.test(A.$("balBody").innerHTML));
+    ok("맞춘 기록은 수정 시트가 아니라 안내가 열린다", A.ev("editId") === null && /국민/.test(A.$("balBody").innerHTML) && A.$("balForm").style.display === "none" && A.$("balDel").style.display === "" && !!A.$("balDel").onclick);
     await A.ev(`delEntry('${id}')`);
     ok("지우면 잔액이 돌아온다", !db.transactions.some(r => r.category === ADJ));
     await A.ev("runUndo()");
     ok("그것도 되돌릴 수 있다", A.ev("balOf('정우','국민')") === 1000000);
     const h = A.ev("memberFilter='정우'; viewAccount()");
-    ok("계좌에 마지막으로 맞춘 날이 보인다", new RegExp(`${Number(db.today.slice(5, 7))}월 ${Number(db.today.slice(8))}일에 맞췄어요`).test(h));
+    ok("계좌에 마지막으로 맞춘 날이 보인다", new RegExp(`>${Number(db.today.slice(5, 7))}/${Number(db.today.slice(8))}에 맞췄어요`).test(h));
     ok("내역이 없는 등록 계좌도 보인다(처음 잔액을 넣을 수 있게)", /비상금/.test(h) && /openBal\('정우','비상금'\)/.test(h));
     const all = A.ev("memberFilter='전체'; viewAccount()");
     ok("'전체'에서는 누구 계좌인지 보인다", /openBal\('지현','신한'\)/.test(all) && /지현/.test(all.slice(all.indexOf("acard"))));
@@ -269,7 +269,7 @@ function base() {
         "홈 화면": "viewHome().split('최근 내역')[0]", "예산 화면": "viewBudget()",
         "예산 화면(한 사람)": "(memberFilter='정우',viewBudget())", "예산 화면(결제수단별)": "(memberFilter='전체',catBy='method',viewBudget())",
         "한도 제안": "(catBy='category',suggestLimits('정우'))", "분석 화면": "viewAnalysis()", "연말정산 화면": "viewTaxYear()",
-        "계좌 화면의 총수입·총지출": "viewAccount().match(/am-v[^>]*>[^<]*/g)",
+        "내역의 지출·수입 두 칸": "(memberFilter='전체',scope='all',tab='list',listResultsHtml().match(/class=\"two\"[\\s\\S]*?<\\/b><\\/div><\\/div>/)[0])",
       })) out[k] = A.ev(`JSON.stringify(${x})`);
       out.rows = A.ev("ROWS.length"); out.bal = A.ev("balOf('정우','국민')");
       return out;

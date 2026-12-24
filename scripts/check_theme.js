@@ -55,8 +55,8 @@ const stripComments = s => s.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /* ══════ 1. :root 에 라이트 토큰이 정의됐는가 ══════ */
 const LIGHT = {
-  "--bg": "#FFFFFF", "--fill": "#F4F4F2", "--fill-2": "#EAEAE7",
-  "--ink": "#14161A", "--ink-2": "#5A6068", "--ink-3": "#8A9099",
+  "--bg": "#FFFFFF", "--fill": "#F4F4F2", "--fill-2": "#EAEAE7", "--seg": "#FFFFFF",
+  "--ink": "#14161A", "--ink-2": "#5A6068", "--ink-3": "#6F757E", "--dim": "#B3B6BB",
   "--line": "#E4E5E7", "--line-2": "#CFD2D6",
   "--exp": "#C0392B", "--inc": "#0F6B4F", "--warn": "#9A5B14", "--on-ink": "#FFFFFF",
 };
@@ -69,7 +69,7 @@ const hasVar = (block, k, v) =>
   new RegExp("\\" + k + "\\s*:\\s*" + v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[;}]", "i").test(block);
 
 const missLight = Object.entries(LIGHT).filter(([k, v]) => !hasVar(rootBlock, k, v)).map(([k]) => k);
-check("라이트 토큰 12개가 :root 에 있다", missLight.length === 0,
+check("라이트 토큰 14개가 :root 에 있다", missLight.length === 0,
   "누락/불일치: " + (missLight.join(", ") || "(:root 블록을 못 찾음)"));
 
 const missCl = Object.entries(CHART_LIGHT).filter(([k, v]) => !hasVar(rootBlock, k, v)).map(([k]) => k);
@@ -77,9 +77,9 @@ check("차트 색 3개(라이트)가 :root 에 있다", missCl.length === 0, "�
 
 /* ══════ 2. 다크는 prefers-color-scheme 안에만 ══════ */
 const DARK = {
-  "--bg": "#101215", "--fill": "#1E2126", "--fill-2": "#262A30",
-  "--ink": "#E9EBEE", "--ink-2": "#A2A8B0", "--ink-3": "#767D86",
-  "--line": "#272B31", "--line-2": "#373C44",
+  "--bg": "#101215", "--fill": "#22262C", "--fill-2": "#353A42", "--seg": "#424851",
+  "--ink": "#E9EBEE", "--ink-2": "#B4BAC2", "--ink-3": "#959CA5", "--dim": "#6A717B",
+  "--line": "#30353C", "--line-2": "#525964",
   "--exp": "#FF7A6B", "--inc": "#4FCB96", "--warn": "#D9A054", "--on-ink": "#101215",
 };
 const CHART_DARK = {
@@ -89,7 +89,7 @@ const darkIdx = style.search(/@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)
 const darkBlock = darkIdx < 0 ? "" : stripComments(blockAt(style, darkIdx));
 
 const missDark = Object.entries(DARK).filter(([k, v]) => !hasVar(darkBlock, k, v)).map(([k]) => k);
-check("다크 토큰 12개가 미디어쿼리 안에 있다", missDark.length === 0,
+check("다크 토큰 14개가 미디어쿼리 안에 있다", missDark.length === 0,
   "누락/불일치: " + (missDark.join(", ") || "(다크 미디어쿼리를 못 찾음)"));
 
 const missCd = Object.entries(CHART_DARK).filter(([k, v]) => !hasVar(darkBlock, k, v)).map(([k]) => k);

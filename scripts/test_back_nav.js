@@ -83,9 +83,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await press("document.getElementById('hdSet')"); await press(row("카테고리"));
   await ev("(function(){var b=document.querySelector('.s-back'); b.click(); b.click();})()"); await sleep(400);
   g2 = await set(); ok("'‹ 설정'을 빠르게 두 번 눌러도 한 칸만", g2.tab === "master" && !g2.set, JSON.stringify(g2));
-  await press(row("카테고리")); await press("document.getElementById('hdSet')"); g2 = await set();
-  ok("하위 화면에서 헤더 설정 버튼 → 목록", g2.tab === "master" && !g2.set, JSON.stringify(g2));
-  await press(row("카테고리")); await press("document.querySelector('.m-ico')");
+  // 헤더의 X — 하위 화면에 있어도 설정을 열기 전 화면으로 한 번에 돌아가고, 그 뒤 뒤로가기가 설정을 다시 열지 않는다
+  await press("document.getElementById('hdSet')"); ok("목록에서 X → 설정 전에 보던 화면", (await set()).tab === "home", JSON.stringify(await set()));
+  await tapTab("내역"); await press("document.getElementById('hdSet')"); await press(row("카테고리")); await press("document.getElementById('hdSet')"); g2 = await set();
+  ok("하위 화면에서 X → 설정 전에 보던 화면", g2.tab === "list" && !g2.set && !(await ev("document.getElementById('hdSet').classList.contains('on')")), JSON.stringify(g2));
+  await back(); g2 = await set(); ok("그다음 뒤로 → 설정이 다시 열리지 않는다", g2.tab === "home", JSON.stringify(g2));
+  await press("document.getElementById('hdSet')"); await press(row("카테고리")); await press("document.querySelector('.m-ico')");
   ok("(전제) 아이콘 고르기가 열렸다", (await st()).picker);
   await back(); g2 = await set(); ok("하위 화면에서 연 피커 → 뒤로 → 피커만 닫힌다", !(await st()).picker && g2.set === "categories", JSON.stringify(g2));
   await back(); g2 = await set(); ok("한 번 더 뒤로 → 목록", g2.tab === "master" && !g2.set, JSON.stringify(g2));

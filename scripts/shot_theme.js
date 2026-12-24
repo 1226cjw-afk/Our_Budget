@@ -27,11 +27,14 @@ const OUTDIR = argOf("--out") || path.join(os.tmpdir(), "ourbudget-shots");
 const ONLY = argOf("--only");
 const THEME = argOf("--theme");
 
-const PORT = 9414 + (THEME === "dark" ? 40 : 0);
+// --part 1/3 = 화면을 셋으로 나눈 첫째 묶음만. 나눠서 동시에 돌리면 그만큼 빨리 끝난다
+const [PART, PARTS] = (argOf("--part") || "1/1").split("/").map(Number);
+
+const PORT = 9414 + (THEME === "dark" ? 40 : 0) + (PART - 1) * 100;
 // BROWSER 로 다른 크로뮴을 줄 수 있다(클라우드 리눅스: /opt/pw-browsers/chromium/chrome-linux/chrome 등)
 const EDGE = process.env.BROWSER || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const XARGS = process.platform === "linux" ? ["--no-sandbox"] : [];   // root 로 도는 컨테이너에선 샌드박스가 못 뜬다
-const PROFILE = path.join(os.tmpdir(), `ourbudget-shot-theme${THEME || ""}`);
+const PROFILE = path.join(os.tmpdir(), `ourbudget-shot-theme${THEME || ""}${PART > 1 ? PART : ""}`);
 
 // "탭" 또는 "탭:세그먼트". 연말정산은 분석 탭 안의 세그먼트라 따로 찍지 않으면
 // tyColor 8곳이 아예 렌더되지 않는다.
@@ -45,7 +48,7 @@ const SHOTS = [
   ["home:fix", "고정 지출"], ["home:fixadd", "고정 지출 추가"], ["home:fixedit", "고정 지출 고치기"], ["home:fixnone", "고정 지출 표 없음"], ["home:fixzero", "고정 지출 비어 있음"],
   ["analysis:early", "지출(주기 초반)"], ["analysis:taxopen", "연말정산(다 펼침)"], ["analysis:taxun", "연말정산(안 고름)"],
   ["master:family", "설정 가족"], ["master:cycle", "설정 결제 주기"], ["master:categories", "설정 카테고리"], ["master:methods", "설정 결제수단"], ["master:accounts", "설정 계좌"], ["master:warn", "설정 한도 경고"],
-];
+].filter((_, i) => i % PARTS === PART - 1);
 
 const { MOCK } = require(require("path").join(__dirname, "lib_mock.js"));
 
@@ -68,8 +71,8 @@ const ratio = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); ret
 
 /* 스펙 §3 의 기대값 — 여기서 벗어나면 토큰이 바뀐 것이다 */
 const EXPECT = {
-  light: { ink: 18.11, "ink-2": 6.35, "ink-3": 3.22, exp: 5.44, inc: 6.49, warn: 5.41 },
-  dark:  { ink: 15.71, "ink-2": 7.83, "ink-3": 4.51, exp: 7.37, inc: 9.22, warn: 8.14 },
+  light: { ink: 18.11, "ink-2": 6.35, "ink-3": 4.64, exp: 5.44, inc: 6.49, warn: 5.41 },
+  dark:  { ink: 15.71, "ink-2": 9.60, "ink-3": 6.77, exp: 7.37, inc: 9.22, warn: 8.14 },
 };
 
 (async () => {
@@ -78,7 +81,7 @@ const EXPECT = {
   // mock 을 <head> 맨 앞(문자셋 다음)에 동기 삽입한 사본
   let html = fs.readFileSync(SRC, "utf8");
   html = html.replace("</head>", "<script>" + MOCK + "</script>\n</head>");
-  const tmp = path.join(os.tmpdir(), `ourbudget-mock-render${THEME || ""}.html`);
+  const tmp = path.join(os.tmpdir(), `ourbudget-mock-render${THEME || ""}${PART}.html`);
   fs.writeFileSync(tmp, html, "utf8");
   const TARGET = "file:///" + tmp.replace(/\\/g, "/");
 

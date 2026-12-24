@@ -234,11 +234,12 @@ const chips = (A, id) => [...A.$(id + "Chips").innerHTML.matchAll(/<button[^>]*c
 // ── ⑧ iOS 확대 방지: 입력칸 16px 이상 ──────────────────────
 {
   const sizeOf = sel => {
-    const m = css.match(new RegExp("(^|\\n)" + sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}"));
-    const f = m && m[2].match(/font-size:([\d.]+)(rem|px)/);
-    return f ? (f[2] === "rem" ? +f[1] * 16 : +f[1]) : null;
+    // 여러 칸을 한 규칙에 묶어 적어도 찾는다. 글자 크기를 정한 규칙이 여럿이면 가장 작은 것으로 본다
+    const px = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1].split(",").some(x => x.trim() === sel))
+      .map(m => m[2].match(/font-size:([\d.]+)(rem|px)/)).filter(Boolean).map(f => f[2] === "rem" ? +f[1] * 16 : +f[1]);
+    return px.length ? Math.min(...px) : null;
   };
-  for (const sel of [".inp", ".search-inp", ".l-edit input", ".m-add input", ".auth-pw"]) {
+  for (const sel of [".inp", ".search-inp", ".l-edit input", ".m-add input", ".auth-pw", ".amtw input"]) {
     const px = sizeOf(sel);
     ok(`${sel} 글자 ≥ 16px (${px}px)`, px != null && px >= 16, "iOS가 포커스 때 화면을 확대한다");
   }

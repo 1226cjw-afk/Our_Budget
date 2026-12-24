@@ -128,7 +128,7 @@ function makeEnv() {
     getComputedStyle: () => ({ getPropertyValue: () => "" }),
     confirm: () => true, alert(){}, innerHeight: 800,
     // 뒤로가기 기록 — n 은 쌓은 횟수, backs 는 되돌아간 횟수(popstate 는 부르는 쪽이 onNavBack 으로 흉내 낸다)
-    history: { state: null, n: 0, backs: 0, pushState(x){ this.state = x; this.n++; }, replaceState(x){ this.state = x; }, back(){ this.backs++; } },
+    history: { state: null, n: 0, backs: 0, went: 0, pushState(x){ this.state = x; this.n++; }, replaceState(x){ this.state = x; }, back(){ this.backs++; }, go(k){ this.went = k; } },
     __T: {}, Option: function(t, v){ this.text = t; this.value = v; },
   };
 }

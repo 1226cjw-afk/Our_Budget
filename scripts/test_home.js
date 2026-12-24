@@ -38,7 +38,7 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     ok("하루 금액은 오늘 포함 남은 날로 나눠 100원 단위 내림", b.days === p.len - p.day + 1 && b.daily === Math.floor(260000 / b.days / 100) * 100, JSON.stringify([b, p]));
     const h = A.ev("viewHome()");
     ok("홈 맨 위에 그 금액이 나온다", h.includes("더 쓸 수 있는 돈") && h.includes("260,000"));
-    ok("한도가 없는 곳에 쓴 돈은 빠졌다고 적는다", h.includes("한도가 없는 곳에 쓴 77,777원"));
+    ok("무엇에서 무엇을 뺀 금액인지 적는다(한도 없는 곳에 쓴 돈은 안 섞는다)", h.includes("한도 40만원에서 쓴 돈 14만원을 뺀 금액"));
     ok("한도가 0원인 카테고리로 겁주지 않는다", !A.ev("homeTodos()").some(x => x.cat === "교통"));
     A.ev("LIMITS['정우']['식비']=50000");
     const c = A.ev("budgetOf('정우')");
@@ -172,9 +172,9 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     ok("수입만 있는 카테고리를 '안 쓴 카테고리'에 넣지 않는다", h.includes("아직 안 쓴 카테고리") && !h.split("아직 안 쓴 카테고리")[1].split("들어온 돈")[0].includes("월급"));
     ok("펼치기 전에는 한도 입력칸이 없다", !h.includes("budLim"));
     A.ev("budOpen='식비'"); h = A.ev("viewBudget()");
-    ok("펼치면 최근 3주기 금액과 한도 입력, 내역 보기", h.includes("123,000원") && (h.match(/id="budLim"/g) || []).length === 1 && h.includes("budDrill('식비')"));
+    ok("펼치면 최근 3주기 금액과 한도 입력, 내역 보기", h.includes(">12.3만원<") && (h.match(/id="budLim"/g) || []).length === 1 && h.includes("budDrill('식비')"));
     A.ev("ROWS_PARTIAL=true");
-    ok("전체 내역이 오기 전에는 지난 주기 금액을 안 그린다", A.ev("viewBudget()").includes("불러오는 중") && !A.ev("viewBudget()").includes("123,000원"));
+    ok("전체 내역이 오기 전에는 지난 주기 금액을 안 그린다", A.ev("viewBudget()").includes("불러오는 중") && !A.ev("viewBudget()").includes("12.3만원"));
     A.ev("ROWS_PARTIAL=false; periodOffset=-1"); h = A.ev("viewBudget()");
     ok("지난 주기는 지금 한도 기준이라고 적고 입력을 감춘다", h.includes("지금 한도 기준") && !h.includes("budLim") && h.includes("23,000원 넘었어요"), h.slice(0, 600));
     ok("지난 주기에는 오늘 눈금이 없다", !h.includes("l-pace"));
@@ -182,7 +182,7 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     ok("결제수단별은 막대 없이 금액", h.includes("현대카드") && h.includes("40,000원") && !h.includes("l-pace"));
     ok("환불을 빼기 전 금액이라고 적는다", h.includes("환불"));
     A.ev("catBy='category'; memberFilter='전체'"); h = A.ev("viewBudget()");
-    ok("전체에서는 사람별 금액", /정우 35,000원, 지현 9,000원/.test(h));
+    ok("전체에서는 사람별 금액", /정우 3.5만원, 지현 9,000원/.test(h));
     ok("전체에서는 한도를 안 고친다", (A.ev("budOpen='식비'"), !A.ev("viewBudget()").includes("budLim")));
     A.ev("memberFilter='정우'; budDrill('식비')");
     ok("내역 보기는 주기와 사람을 지킨다", A.ev("tab") === "list" && A.ev("searchQ") === "식비" && A.ev("memberFilter") === "정우" && A.ev("scope") === "current");
