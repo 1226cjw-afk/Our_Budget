@@ -95,10 +95,12 @@ check("다크 토큰 15개가 미디어쿼리 안에 있다", missDark.length ==
 const missCd = Object.entries(CHART_DARK).filter(([k, v]) => !hasVar(darkBlock, k, v)).map(([k]) => k);
 check("차트 색 3개(다크)가 미디어쿼리 안에 있다", missCd.length === 0, "누락/불일치: " + missCd.join(", "));
 
-// 요청이 "OS 가 다크일 때만" 이었다 — 수동 토글을 만들면 그 계약이 깨진다
-check("수동 테마 토글이 없다",
-  !/\[data-theme|data-theme\s*=|ourbudget\.theme|["']theme["']\s*\)/.test(html),
-  "data-theme 속성 또는 theme 저장 흔적이 있다");
+// 화면 색 고르기(설정)는 위 @media 의 조건만 바꾼다. 속성으로 가르면 다크 색이 두 벌이 되어 한쪽만 고치게 된다
+check("다크 색은 한 벌이다 (data-theme 없음)", !/\[data-theme|data-theme\s*=/.test(html), "data-theme 속성으로 색을 가른 흔적이 있다");
+// 자체 다크가 있다고 알리지 않으면 브라우저가 라이트 화면을 멋대로 어둡게 칠한다(2026-12-24 삼성 인터넷)
+check("자체 다크가 있다고 브라우저에 알린다", /<meta name="color-scheme" content="light dark">/.test(html) && /color-scheme:\s*light dark\s*;/.test(rootBlock), "meta 와 :root 의 color-scheme 이 'light dark' 여야 한다");
+check("화면 색은 본문을 그리기 전에 정한다", html.indexOf("applyLook(localStorage") > 0 && html.indexOf("applyLook(localStorage") < html.indexOf("<body"), "<head> 에서 applyLook 을 부르지 않으면 밝은 화면이 번쩍한다");
+check("SVG 글자에 바탕색 테두리를 두르지 않는다", !/paint-order/.test(stripComments(style)), "강제 다크에서 테두리만 하얗게 남는다");
 
 /* ══════ 3. 금지 패턴 ══════ */
 const styleNC = stripComments(style);

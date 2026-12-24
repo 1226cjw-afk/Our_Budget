@@ -75,7 +75,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const set = async () => JSON.parse(await ev("JSON.stringify({tab, set:setView, anView, len:history.length, list:document.querySelectorAll('.set-row').length})"));
   await press("document.getElementById('hdSet')"); await press(row("결제수단"));
   let g2 = await set(); ok("설정에서 결제수단을 누르면 그 화면", g2.set === "methods" && g2.list === 0, JSON.stringify(g2));
-  await back(); g2 = await set(); ok("뒤로 → 설정 목록", g2.tab === "master" && !g2.set && g2.list === 12, JSON.stringify(g2));
+  await back(); g2 = await set(); ok("뒤로 → 설정 목록", g2.tab === "master" && !g2.set && g2.list === 13, JSON.stringify(g2));
   await press(row("계좌")); const l3 = (await set()).len;
   await press("document.querySelector('.s-back')"); g2 = await set();
   ok("'‹ 설정' → 목록, 기록은 안 늘어난다", g2.tab === "master" && !g2.set && g2.len === l3, JSON.stringify(g2));
@@ -99,7 +99,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok("연말정산의 '설정에서 고르기' → 결제수단", g2.tab === "master" && g2.set === "methods", JSON.stringify(g2));
   await back(); g2 = await set(); ok("뒤로 → 연말정산", g2.tab === "analysis" && g2.anView === "tax", JSON.stringify(g2));
   await press("document.querySelector('.wc-btn')"); await press("document.querySelector('.s-back')"); g2 = await set();
-  ok("거기서 '‹ 설정' → 설정 목록", g2.tab === "master" && !g2.set && g2.list === 12, JSON.stringify(g2));
+  ok("거기서 '‹ 설정' → 설정 목록", g2.tab === "master" && !g2.set && g2.list === 13, JSON.stringify(g2));
   await back(); ok("그다음 뒤로 → 연말정산", (await set()).tab === "analysis", JSON.stringify(await set()));
   await ev("setAnView('spend'); 1"); await back();
 

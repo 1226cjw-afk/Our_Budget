@@ -183,13 +183,19 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d">(
     const db = taxDb(12e6, 4e6, [tx({ method: "삼성페이", amount: 70000, date: jan(1) })]);
     const A = await load(db); A.ev("tab='master'; masterMember='정우'; DEVICE_USER='정우'");
     const list = A.ev("viewMaster()"), t = text(list), names = [...list.matchAll(/class="set-nm">([^<]*)/g)].map(m => m[1]);
-    const want = ["사용자", "가족", "결제 주기", "카테고리", "결제수단", "계좌", "고정 지출", "한도 경고", "엑셀로 내보내기", "비밀번호 바꾸기", "다시 불러오기", "로그아웃"];
-    ok("목록에 열두 항목이 순서대로 있다", names.join() === want.join(), names.join());
+    const want = ["사용자", "화면 색", "가족", "결제 주기", "카테고리", "결제수단", "계좌", "고정 지출", "한도 경고", "엑셀로 내보내기", "비밀번호 바꾸기", "다시 불러오기", "로그아웃"];
+    ok("목록에 열세 항목이 순서대로 있다", names.join() === want.join(), names.join());
     ok("지금 값이 같이 보인다", /사용자 정우/.test(t) && /가족 2명/.test(t) && /80%부터/.test(t) && /정우 \d+일, 지현 \d+일/.test(t));
     ok("목록에는 입력칸이 없다", !/<input|<select/.test(list));
     const ids = { family: ["m_input_member"], cycle: ["m_billing_start_정우", "m_billing_start_지현"], categories: ["m_input_categories"], methods: ["m_input_methods"], accounts: ["m_input_accounts"], warn: ["set_warn"] };
     for (const k of Object.keys(ids)) { const v = A.ev(`(setView='${k}',viewMaster())`);
       ok(`하위 화면 ${k}: 입력칸과 돌아가는 버튼`, ids[k].every(id => v.includes(`id="${id}"`)) && /onclick="setUp\(\)"/.test(v) && v.includes(`<h2 class="say">${A.ev(`SET_VIEWS['${k}']`)}`)); }
+    const look = () => A.ev("(setView='look',viewMaster())"), on = h => (h.match(/class="on"[^>]*>([^<]*)/) || [])[1];
+    ok("화면 색은 자동이 기본이고 셋 중 하나다", on(look()) === "자동" && (look().match(/setLook\('/g) || []).length === 3);
+    A.ev("localStorage.setItem('ourbudget.look','dark')");
+    ok("고른 화면 색이 목록에도 보인다", on(look()) === "어둡게" && /화면 색 어둡게/.test(text(A.ev("(setView=null,viewMaster())"))));
+    A.ev("localStorage.setItem('ourbudget.look','이상한 값')");
+    ok("모르는 값이 저장돼 있으면 자동으로 본다", on(look()) === "자동");
     const met = A.ev("(setView='methods',viewMaster())"), mt = text(met);
     ok("결제수단마다 신용·체크를 고르고 올해 쓴 돈이 보인다", (met.match(/setTaxMap\('정우','method'/g) || []).length === 3 && mt.includes("12,000,000원"));
     ok("목록에 없지만 내역에 있는 결제수단도 고를 수 있다", /삼성페이/.test(mt) && !/delMaster\('methods','삼성페이'\)/.test(met));

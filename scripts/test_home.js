@@ -269,6 +269,27 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     ok("지난 주기·분석·계좌는 기다린다", f("list", -1) && f("budget", -1) && f("analysis") && f("acct"));
   }
 
+  // ── 누적 선의 이름표 — 글자에 바탕색 테두리를 두르지 않으므로(강제 다크에서 하얗게 남는다) 선이 글자를 지나면 안 된다 ──
+  {
+    const A = await load(base()); let seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const curve = (n, total) => { const w = Array.from({ length: n }, () => rnd() < .45 ? 0 : rnd() < .12 ? rnd() * 8 : rnd()), sum = w.reduce((x, y) => x + y, 0) || 1; let c = 0; return w.map(x => Math.round((c += x) / sum * total)); };
+    const N = 3000, bad = { "선이 글자를 지난다": 0, "이름표끼리 겹친다": 0, "그림 밖으로 나간다": 0 }; let first = "";
+    for (let t = 0; t < N; t++) {
+      const len = 28 + Math.floor(rnd() * 4), plen = 28 + Math.floor(rnd() * 4), day = 1 + Math.floor(rnd() * len), W = [280, 350, 391][t % 3], total = 2e5 + rnd() * 3e6;
+      const cur = { from: 1 - day, end: len - day, v: curve(day, total * (.15 + rnd() * 2)) }, prev = { from: 1 - day, end: plen - day, v: curve(Math.max(plen, day), total) };
+      const h = A.ev(`($("main").clientWidth=${W + 40}, homeChart(${JSON.stringify(cur)}, ${JSON.stringify(prev)}, true, ""))`);
+      const paths = [...h.matchAll(/<path d="(M[^"]*L[^"]*)"/g)].map(m => m[1].match(/-?[\d.]+ -?[\d.]+/g).map(p => p.split(" ").map(Number)));
+      const box = (re, w) => { const m = h.match(re), x = +m[1], y = +m[2]; return m[3] === "end" ? [x - w, y - 10, x, y + 2] : [x, y - 10, x + w, y + 2]; };
+      const pv = box(/<text x="([\d.]+)" y="([-\d.]+)" text-anchor="(end)">지난 주기/, 102), me = box(/class="ch-me" x="([\d.]+)" y="([-\d.]+)" text-anchor="(\w+)"/, 80);
+      const cross = b => paths.some(p => p.some((q, i) => { if (!i) return false; const o = p[i - 1]; for (let k = 0; k <= 12; k++) { const x = o[0] + (q[0] - o[0]) * k / 12, y = o[1] + (q[1] - o[1]) * k / 12; if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return true; } return false; }));
+      const no = k => { bad[k]++; if (!first) first = `${k}: 폭 ${W}, ${day}/${len}일째, ${JSON.stringify({ me, pv })}`; };
+      if (cross(pv) || cross(me)) no("선이 글자를 지난다");
+      if (pv[0] < me[2] && me[0] < pv[2] && pv[1] < me[3] && me[1] < pv[3]) no("이름표끼리 겹친다");
+      if ([pv, me].some(b => b[0] < 0 || b[2] > W || b[1] < 0 || b[3] > 144)) no("그림 밖으로 나간다");
+    }
+    for (const k of Object.keys(bad)) ok(`누적 선 ${N}가지에서 — ${k}: 없음`, bad[k] === 0, `${bad[k]}건. ${first}`);
+  }
+
   console.log(fails ? `\n${fails}건 FAIL` : "\nALL PASS");
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

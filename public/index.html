@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>우리집 가계부</title>
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101215" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -69,7 +70,7 @@ const FAMILY_EMAIL  = "1226cjw@gmail.com";
       한도 막대가 무엇을 뜻하는지 알 수 없어진다.
    ══════════════════════════════════════════════════════════════ */
 :root{
-  color-scheme:light;
+  color-scheme:light dark;   /* 자체 다크가 있다고 알린다 — 'light' 만 적으면 다크가 없는 줄 알고 브라우저가 멋대로 어둡게 칠한다 */
   --bg:#FFFFFF;
   --fill:#F4F4F2;      /* 아이콘 바탕·상자·토글 판 */
   --fill-2:#EAEAE7;    /* 막대 바탕·눌림 */
@@ -268,7 +269,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 
 /* ── 홈 누적 지출 선 ── 옆으로 문지르면 그날 값, 위아래는 화면 스크롤 */
 .ch{display:block;width:100%;margin-top:12px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
-.ch text{font-size:12px;fill:var(--ink-2);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.ch text{font-size:12px;fill:var(--ink-2)}   /* ⚠️ 바탕색 테두리를 두르지 말 것 — 브라우저가 강제로 어둡게 칠하면 테두리만 하얗게 남는다. 글자는 선을 피해 놓는다(homeChart) */
 .ch .ch-me{fill:var(--ink);font-weight:660}
 .ch .ch-n{font-size:13px;font-weight:640}
 .ch .ch-x{font-size:12.5px}
@@ -711,6 +712,23 @@ button.fx-m:active{opacity:.55}
   .anim .two,.anim .say,.anim .hero{animation:none}
 }
 </style>
+<script>
+/* 화면 색 — body 를 그리기 전에 정해야 밝은 화면이 번쩍하지 않는다.
+   삼성 인터넷은 폰이 다크여도 prefers-color-scheme 을 light 로 알리고 라이트 화면을 제 방식대로 어둡게 칠한다
+   (2026-12-24 사용자 폰 사진으로 확인). 그러면 위의 다크 색이 한 번도 안 쓰이고 앱이 알아챌 방법도 없어서 설정에서 고르게 했다.
+   ⚠️ 다크 색을 두 벌로 만들지 말 것 — @media 의 조건만 바꿔 같은 규칙을 켜고 끈다 */
+const applyLook=(()=>{
+  const rules=[...document.querySelector("style").sheet.cssRules].filter(r=>r.media&&/prefers-color-scheme/.test(r.media.mediaText));
+  const bars=[...document.querySelectorAll('meta[name="theme-color"]')], own=bars.map(b=>b.content);   // [밝을 때, 어두울 때]
+  return v=>{
+    rules.forEach(r=>{ r.media.mediaText = v==="dark"?"all":v==="light"?"not all":"(prefers-color-scheme:dark)"; });
+    bars.forEach((b,i)=>{ b.content = own[v==="dark"?1:v==="light"?0:i]; });
+    // only = 브라우저가 덧칠하지 말라는 표시. 빼면 고른 버튼과 + 버튼이 다시 어둡게 칠해진다(test_look.js)
+    document.documentElement.style.colorScheme = v==="dark"?"only dark":v==="light"?"only light":"";
+  };
+})();
+try{ applyLook(localStorage.getItem("ourbudget.look")); }catch(e){}
+</script>
 </head>
 <body>
 
@@ -2874,15 +2892,18 @@ function homeChart(cur, prev, has, tip){
   const from=Math.min(cur.from,prev.from), to=Math.max(cur.end,prev.end,1), top=Math.max(1,...cur.v,...(has?prev.v:[]))*1.04;
   const W=chartW(), H=168, B=24;
   const x=k=>2+(k-from)/(to-from)*(W-4), nx=x(0), right=nx>W*.42, lastX=x(prev.from+prev.v.length-1);
-  const near=has && right && nx>lastX-124, T=near?42:26, y=v=>H-B-v/top*(H-B-T);     // 주기 끝 무렵엔 이름표 둘을 쌓을 자리를 위에 비운다
+  const T=has?42:26, y=v=>H-B-v/top*(H-B-T);     // 이름표 둘을 쌓을 자리를 위에 비운다
   const path=c=>c.v.map((v,i)=>`${i?"L":"M"}${x(c.from+i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
   const a=cur.v[-cur.from], b=prev.v[-prev.from], last=prev.v[prev.v.length-1];
   _ch={cur, prev, has, tip, from, to, x, y};
-  let py=y(last)-9;
-  // 쓴 돈은 늘기만 하니 점의 왼쪽 위와 오른쪽 아래가 늘 비어 있다 — 이름표는 그 두 곳에만 둔다. 지난 주기 이름표가 점이나 이번 이름표에 닿으면 둘 다 점 위로 쌓는다
-  let ly=y(a)+(right?-11:20);
-  if(near && py-ly>-17 && py-ly<30){ py=Math.min(py, ly); ly=py-17; }
-  ly=Math.min(H-B-5, Math.max(12, ly));
+  // 이름표 자리 — 선이나 다른 이름표에 닿지 않는 첫 후보. 쓴 돈은 늘기만 하니 점의 왼쪽 위와 오른쪽 아래가 대개 비어 있다
+  const meX=right?[nx-104,nx-9]:[nx+9,nx+104], pvX=[lastX-124,lastX], side=meX[1]>pvX[0], lines=has?[cur,prev]:[cur];
+  const ys=(X,c)=>c.v.map((v,i)=>i).filter(i=>x(c.from+i+1)>=X[0]&&x(c.from+i-1)<=X[1]).map(i=>y(c.v[i]));
+  const peak=X=>Math.min(y(a),...lines.flatMap(c=>ys(X,c)));
+  const hit=(X,b)=>lines.some(c=>{ const v=ys(X,c); return v.length>0 && Math.min(...v)<b+5 && Math.max(...v)>b-13; });
+  const base=v=>Math.min(H-B-5, Math.max(12, v)), all=peak([Math.min(meX[0],pvX[0]),W]);
+  const spots=[[y(a)+(right?-11:20), y(last)-9], [peak(meX)-9, y(last)-9], [peak(meX)-9, peak(pvX)-9], [all-26, all-9]].map(p=>p.map(base));
+  const [ly,py]=has ? spots.find(([l,p],k)=>k===3 || !(hit(meX,l) || hit(pvX,p) || (side && Math.abs(l-p)<15))) : spots[0];
   const one=!mixedPeriods(), n=to-from+1;
   const L=one?"1일째":`${-from}일 전`, R=one?`${n}일째`:`${to}일 뒤`;
   const say=`이번 주기 누적 지출 ${won(a)}${has?`. 지난 주기는 이맘때 ${won(b)}, 모두 ${won(last)}`:""}`;
@@ -2891,7 +2912,7 @@ function homeChart(cur, prev, has, tip){
     ${has?`<path d="${path(prev)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" stroke-linejoin="round"/>`:""}
     <path d="${path(cur)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
     <path id="hmCur" d="" stroke="var(--ink)" stroke-width="1"/>
-    <circle cx="${nx.toFixed(1)}" cy="${y(a).toFixed(1)}" r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>
+    <circle cx="${nx.toFixed(1)}" cy="${y(a).toFixed(1)}" r="5" fill="var(--ink)"/>
     ${has?`<text x="${lastX.toFixed(1)}" y="${py.toFixed(1)}" text-anchor="end">지난 주기 ${wonMan(last)}</text>`:""}
     <text class="ch-me" x="${(nx+(right?-9:9)).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${right?"end":"start"}">이번 ${wonMan(a)}</text>
     ${nx>66?`<text x="0" y="${H-7}">${L}</text>`:""}<text x="${Math.min(W-12,Math.max(12,nx)).toFixed(1)}" y="${H-7}" text-anchor="middle">오늘</text>${nx<W-66?`<text x="${W}" y="${H-7}" text-anchor="end">${R}</text>`:""}
@@ -3548,7 +3569,7 @@ function viewAccount(){
 }
 
 /* ── 설정 ── 목록에서 고르면 하위 화면(setView)이 열린다. 시트나 한 번에 끝나는 일은 목록에서 바로 한다 */
-const SET_VIEWS = {family:"가족", cycle:"결제 주기", categories:"카테고리", methods:"결제수단", accounts:"계좌", warn:"한도 경고"};
+const SET_VIEWS = {look:"화면 색", family:"가족", cycle:"결제 주기", categories:"카테고리", methods:"결제수단", accounts:"계좌", warn:"한도 경고"};
 function openSet(k, m){ if(m) masterMember=m; goTab("master", false, k); }
 /* 하위 화면 → 목록. 목록에서 들어왔으면 뒤로가기와 똑같이 기록을 되돌린다 —
    새로 쌓으면 그다음 뒤로가기가 방금 나온 화면으로 되돌아간다. 연말정산에서 바로 왔으면 이 자리를 목록으로 바꿔 놓는다 */
@@ -3563,7 +3584,7 @@ function viewMaster(){
   const row=(nm,go,v="")=>`<button type="button" class="set-row" onclick="${go}"><span class="set-nm">${nm}</span><span class="set-v">${esc(v)}</span>${GO_IC}</button>`;
   const sub=(k,v)=>row(SET_VIEWS[k],`openSet('${k}')`,v), grp=(t,who="")=>`<div class="sec-t">${t}<small>${esc(who)}</small></div>`;
   return `<div class="sec">${grp("이 폰과 가족")}
-    ${row("사용자","openDeviceUser()",DEVICE_USER||"공용")}${sub("family",`${MEMBERS.length}명`)}${sub("cycle",new Set(MEMBERS.map(day)).size===1?`매월 ${day(m)}일부터`:MEMBERS.map(x=>`${x} ${day(x)}일`).join(", "))}
+    ${row("사용자","openDeviceUser()",DEVICE_USER||"공용")}${sub("look",LOOKS.find(l=>l[0]===lookNow())[1])}${sub("family",`${MEMBERS.length}명`)}${sub("cycle",new Set(MEMBERS.map(day)).size===1?`매월 ${day(m)}일부터`:MEMBERS.map(x=>`${x} ${day(x)}일`).join(", "))}
     ${grp("입력 항목",MEMBERS.length>1?m:"")}
     ${sub("categories",n("categories"))}${sub("methods",n("methods"))}${sub("accounts",n("accounts"))}${row("고정 지출",`openFix('${jsq(m||"")}')`,m&&FIXED_READY?`${FIXED.filter(f=>f.member===m).length}개`:"")}
     ${grp("알림 기준")}
@@ -3572,9 +3593,19 @@ function viewMaster(){
     ${row("엑셀로 내보내기","exportCSV()",ROWS_PARTIAL?"불러오는 중":`${comma(ROWS.length)}건`)}${row("비밀번호 바꾸기","openPwChange()")}${row("다시 불러오기","refreshData()","평소엔 저절로 받아요")}${row("로그아웃","doLogout()")}
   </div>`;
 }
+/* 화면 색(이 폰에만). 실제로 바꾸는 applyLook 은 <head> 에 있다 */
+const LOOKS=[["auto","자동"],["light","밝게"],["dark","어둡게"]];
+const lookNow=()=>{ try{ const v=localStorage.getItem("ourbudget.look"); return v==="light"||v==="dark"?v:"auto"; }catch(e){ return "auto"; } };
+function setLook(v){
+  try{ v==="auto"?localStorage.removeItem("ourbudget.look"):localStorage.setItem("ourbudget.look",v); }catch(e){}
+  applyLook(v); renderKeepScroll();
+}
 function viewSet(){
   let h=`<div class="sec"><button type="button" class="s-back" onclick="setUp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>설정</button><h2 class="say">${SET_VIEWS[setView]}</h2>`;
-  if(setView==="family"){
+  if(setView==="look"){
+    h+=`<p class="h-s">이 폰에만 적용돼요. 자동은 폰의 다크모드를 따라가요.</p><div class="seg" style="margin:14px 0 12px">${segBtns(LOOKS, lookNow(), "setLook")}</div>
+      <p class="h-s">폰은 다크모드인데 앱 색이 어색하면 '어둡게'를 골라주세요. 삼성 인터넷처럼 앱에 다크모드를 알려주지 않는 브라우저가 있어요.</p>`;
+  } else if(setView==="family"){
     h+=`<p class="h-s">내역이 있는 사람은 지울 수 없어요.</p><div class="m-list">${MEMBERS.map(m=>`<div class="m-item"><span class="m-nm">${esc(m)}</span><button class="m-del" onclick="delMember('${jsq(m)}')">삭제</button></div>`).join("")}</div>
       <div class="m-add"><input id="m_input_member" aria-label="새 가족 이름" placeholder="새 가족 이름" onkeydown="if(event.key==='Enter')addMember()"><button onclick="addMember()">추가</button></div>`;
   } else if(setView==="cycle"){
