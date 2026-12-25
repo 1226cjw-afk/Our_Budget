@@ -27,6 +27,7 @@ function fakeSb(db, delay) {
       eq(c, v) { st.filters.push(r => r[c] === v); return b; },
       in(c, a) { st.filters.push(r => a.includes(r[c])); return b; },
       range(a, z) { st.range = [a, z]; return b; },
+      limit() { return b; },
       single() { st.single = true; return b; },
       insert(p) { st.op = "insert"; st.payload = p; return b; },
       update(p) { st.op = "update"; st.payload = p; return b; },

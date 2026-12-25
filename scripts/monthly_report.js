@@ -147,7 +147,7 @@ async function facts(m, startArg){
   const rowsOf = p => mine.filter(r => inP(r, p));
   const cur = rowsOf(P), prevRows = prevs.map(rowsOf);
   const n = netSplit(cur), pn = prevRows.map(netSplit);
-  const recorded = prevRows.map((rs, i) => rs.length ? i : -1).filter(i => i >= 0);   // 기록 전 빈 주기는 평균에서 뺀다(앱과 같은 원칙)
+  const recorded = prevRows.map((rs, i) => A("hasSpend")(rs) ? i : -1).filter(i => i >= 0);   // 지출을 안 적은 주기는 평균에서 뺀다(앱의 리포트 그림과 같은 판정)
   const avgOf = f => recorded.length ? Math.round(recorded.reduce((s, i) => s + f(i), 0) / recorded.length) : null;
   const exp = cur.filter(r => r.type !== "입금" && !isT(r));
 

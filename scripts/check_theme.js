@@ -190,6 +190,18 @@ const fills = [...jsCode.matchAll(/(?:fill|stroke)="([^"$]+)"/g)].map(m => m[1])
 check("SVG의 색도 토큰만 쓴다", fills.length === 0, "토큰이 아닌 값: " + fills.join(" "));
 check("캔버스를 쓰지 않는다", !/<canvas|getContext\(/.test(jsCode), "캔버스는 이미 칠한 픽셀이라 테마가 바뀌어도 옛 색으로 남는다");
 
+/* ══════ 7. 금액의 자간 ══════ */
+// 2026-12-25: 맨 위 큰 숫자가 -.045em 이라 숫자끼리 붙고 '원'과의 틈이 0.6px 뿐이었다. 금액이 들어가는 글자는 -.01em 까지만 좁힌다.
+// 더 좁혀도 되는 것은 금액이 안 들어가는 제목뿐이다 — 새 이름이 여기 걸리면 금액이 들어가는 자리인지부터 볼 것
+const TIGHT_OK = [".hd-t", ".s-t", ".picker-t", ".auth-t", "#balAmt::placeholder"];
+const tight = [...styleNC.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, sel, body]) => {
+  const m = body.match(/letter-spacing\s*:\s*(-[\d.]+)(em|px)/);
+  if (!m || (m[2] === "em" && +m[1] >= -0.01)) return [];
+  return sel.split(",").map(x => x.trim()).filter(x => !TIGHT_OK.includes(x)).map(x => x + " " + m[1] + m[2]);
+});
+check("금액의 자간을 좁히지 않는다 (-.01em 까지)", tight.length === 0, "너무 좁다: " + tight.join(", "));
+check("큰 숫자와 '원' 사이가 떨어져 있다", /\.h-v small\s*\{[^}]*margin-left\s*:\s*\.\d+em/.test(styleNC), ".h-v small 에 margin-left 가 없다");
+
 /* ══════ 결과 ══════ */
 console.log("");
 oks.forEach(s => console.log("  PASS  " + s));

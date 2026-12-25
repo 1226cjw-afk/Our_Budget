@@ -23,6 +23,9 @@ const MOCK = `
   var ANCHOR = new Date(); ANCHOR.setHours(12,0,0,0);   // 정오 고정 — 타임존 경계에서 하루 밀리는 것 방지
   function d(off){var t=new Date(ANCHOR);t.setDate(t.getDate()-off);
     return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");}
+  // 정우(25일 시작)의 k주기 전 시작일. more 는 거기서 며칠 더 — 리포트의 기간은 실제 주기와 맞아야 그 주기 내역으로 갈 수 있다
+  function cyc(k,more){var t=new Date(ANCHOR.getFullYear(),ANCHOR.getMonth()-(ANCHOR.getDate()<25?1:0)-k,25+(more||0),12);
+    return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");}
   var rows=[],id=0;
   function pick(a,i){return a[i%a.length];}
   for(var k=0;k<180;k++){
@@ -76,13 +79,13 @@ const MOCK = `
       {key:"cat_icon_의료",value:"🏥"},{key:"cat_icon_문화",value:"🎬"},
       {key:"cat_icon_구독",value:"📺"}
     ],
-    // 월간 리포트 — 렌더 검증용 합성 글(실제 리포트 아님). 첫 것은 펼쳐지고 둘째는 접힌 상태로 찍힌다
+    // 월간 리포트 — 렌더 검증용 합성 글(실제 리포트 아님). 첫 것은 펼쳐지고 둘째(긴 글)는 접힌 상태로 찍힌다
     monthly_reports:[
-      {member:"정우",period_start:d(32),period_end:d(2),headline:"고정비는 그대로, 식비가 평소보다 18% 늘었어요",
-       md:"## 숫자로 보면\\n지출 **182만원** · 수입 280만원 · 순수익 +98만원\\n\\n## 눈에 띈 것\\n- 식비 54만원 — 지난 3주기 평균보다 8만원 많아요\\n- 카페가 한도 7.5만원 중 **96%**\\n\\n## 다음 주기 제안\\n- 주말 외식을 한 번 줄이면 식비가 평균으로 돌아와요",
+      {member:"정우",period_start:cyc(1),period_end:cyc(0,-1),headline:"식비와 카페가 늘어 평균을 조금 넘었어요",
+       md:"## 한눈에\\n식비와 카페가 같이 늘어 평균을 조금 넘었어요. 나머지는 **평소대로**예요.\\n\\n## 어디에 썼나\\n- 식비가 늘어난 건 주말 외식 때문이에요.\\n\\n## 눈에 띈 것\\n- **카페 한도를 넘었어요** — 주중 점심 뒤에 산 것이 대부분이에요.\\n- **중복 입력 의심 1건**: 같은 날 같은 금액의 장보기가 두 번 적혀 있어요. 한 번 산 거라면 하나를 지워 주세요.\\n- 공과금 **3.3만원**은 매달 같은 날 나가요.\\n\\n## 다음 주기 제안\\n- **주말 외식 한 번 줄이기** — 한 번에 4만원쯤이라 식비가 평균으로 돌아와요.\\n- **카페 한도를 9만원으로 올리기** — 지난 세 주기 모두 7만원을 넘었어요.\\n\\n## 지난 제안 돌아보기\\n- **구독 하나 정리하기** — 이번에도 같은 금액이 나갔어요.",
        created_at:new Date(ANCHOR.getTime()-864e5).toISOString()},
-      {member:"정우",period_start:d(62),period_end:d(33),headline:"지출이 평균 수준으로 안정적이었어요",
-       md:"## 숫자로 보면\\n지출 155만원",created_at:new Date(ANCHOR.getTime()-31*864e5).toISOString()}
+      {member:"정우",period_start:cyc(2),period_end:cyc(1,-1),headline:"지출이 평균 수준으로 안정적이었어요",
+       md:"## 한눈에\\n이 주기의 지출은 지난 주기와 비슷했고 평균보다 조금 적었어요. 늘어난 곳과 줄어든 곳이 서로 비슷한 크기라 합계는 거의 그대로예요. 이 주기의 지출은 지난 주기와 비슷했고 평균보다 조금 적었어요. 늘어난 곳과 줄어든 곳이 서로 비슷한 크기라 합계는 거의 그대로예요. \\n\\n이 주기의 지출은 지난 주기와 비슷했고 평균보다 조금 적었어요. 늘어난 곳과 줄어든 곳이 서로 비슷한 크기라 합계는 거의 그대로예요. \\n이 주기의 지출은 지난 주기와 비슷했고 평균보다 조금 적었어요. 늘어난 곳과 줄어든 곳이 서로 비슷한 크기라 합계는 거의 그대로예요. 이 주기의 지출은 지난 주기와 비슷했고 평균보다 조금 적었어요. 늘어난 곳과 줄어든 곳이 서로 비슷한 크기라 합계는 거의 그대로예요. \\n\\n## 어디에 썼나\\n- 식비가 가장 컸고 장보기가 그 다음이에요.\\n\\n## 눈에 띈 것\\n- 크게 튄 지출은 없었어요.",created_at:new Date(ANCHOR.getTime()-31*864e5).toISOString()}
     ],
     // 고정 지출 — 지난 것·곧 나갈 것·한참 남은 것·기록된 것·표시한 것이 한 화면에 다 나오게
     fixed_expenses:[

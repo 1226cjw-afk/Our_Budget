@@ -222,7 +222,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 
 /* ── 지출·수입 두 칸 ── */
 .two{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:14px 0 12px}
-.two b{display:block;font-size:1.125rem;font-weight:700;letter-spacing:-.03em}
+.two b{display:block;font-size:1.125rem;font-weight:700}
 .lb,.h-l,.flb{font-size:.8125rem;font-weight:550;color:var(--ink-2)}
 .cnt{display:flex;justify-content:space-between;gap:12px;padding-top:14px;font-size:.8125rem;color:var(--ink-2)}
 
@@ -249,14 +249,15 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .i-t.wr{white-space:normal}
 .i-sub{font-size:.8125rem;color:var(--ink-2);overflow-wrap:anywhere}
 .i-sub.r{color:var(--exp)}
-.i-amt{font-weight:630;letter-spacing:-.02em;white-space:nowrap}
+.i-amt{font-weight:630;white-space:nowrap}
 .i-go{width:20px;height:20px;flex-shrink:0}
 
-/* ── 맨 위 숫자 ── .s = 예산·고정 지출의 작은 것 */
+/* ── 맨 위 숫자 ── .s = 예산·고정 지출의 작은 것
+   ⚠️ 금액의 자간은 -.01em 보다 좁히지 말 것 — -.045em 일 때 숫자가 붙고 '원'과의 틈이 0.6px 뿐이었다(2026-12-25 사용자 지적). check_theme.js 가 잡는다 */
 .hero{padding:22px 0 4px}
 .h-l{display:block;line-height:1.40625rem}
-.h-v{font-size:2.375rem;font-weight:740;letter-spacing:-.045em;line-height:1.15;margin:3px 0 6px;font-variant-numeric:proportional-nums}   /* 혼자 서는 큰 숫자 — 자리 맞춤 숫자는 1 앞이 비어 들여 쓴 것처럼 보인다 */
-.h-v small{font-size:.58em;font-weight:680;letter-spacing:-.02em}
+.h-v{font-size:2.375rem;font-weight:740;letter-spacing:-.01em;line-height:1.15;margin:3px 0 6px;font-variant-numeric:proportional-nums}   /* 혼자 서는 큰 숫자 — 자리 맞춤 숫자는 1 앞이 비어 들여 쓴 것처럼 보인다 */
+.h-v small{font-size:.58em;font-weight:680;margin-left:.08em;font-variant-numeric:tabular-nums}
 .hero.s{padding-top:18px}
 .hero.s .h-v{font-size:1.75rem}
 .h-p b,.h-s b{font-weight:680}
@@ -293,7 +294,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .b-row:active{opacity:.55}
 .b-h{display:flex;align-items:center;gap:10px}
 .b-nm{flex:1;min-width:0;font-weight:550;overflow-wrap:anywhere}
-.b-amt{font-weight:630;letter-spacing:-.02em;text-align:right}
+.b-amt{font-weight:630;text-align:right}
 .b-amt em{font-style:normal;font-weight:450;color:var(--ink-2)}
 .b-sub{display:block;font-size:.8125rem;color:var(--ink-2)}
 .b-sub.in{padding-left:46px}
@@ -319,7 +320,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .l-edit button{min-height:44px}
 
 /* ── 분석 ── */
-.say{font-size:1.25rem;font-weight:680;letter-spacing:-.03em;line-height:1.42;padding:20px 0 4px}   /* 화면의 결론 한 문장. 설정 하위 화면의 제목도 쓴다 */
+.say{font-size:1.25rem;font-weight:680;letter-spacing:-.01em;line-height:1.42;padding:20px 0 4px}   /* 화면의 결론 한 문장. 설정 하위 화면의 제목도 쓴다 */
 /* 어디서 달라졌나 — 가운데 선이 '지난 주기와 같음'. 오른쪽(진하게)은 더, 왼쪽(옅게)은 덜 쓴 것 */
 .df{display:grid;grid-template-columns:74px 1fr 76px;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;line-height:1.3;border-bottom:1px solid var(--line);font-size:.875rem}
 button.df{transition:opacity .15s}
@@ -339,7 +340,7 @@ button.df:active{opacity:.55}
 .a-nm,.a-sub{display:block;overflow-wrap:anywhere}
 .a-nm{font-weight:550;letter-spacing:-.01em}
 .a-sub{font-size:.8125rem;color:var(--ink-2)}
-.a-bal{font-weight:630;letter-spacing:-.02em;white-space:nowrap}
+.a-bal{font-weight:630;white-space:nowrap}
 
 /* ── FAB ── */
 .fab{
@@ -414,7 +415,7 @@ body.sheet-open{overflow:hidden}
 .amtw{display:flex;align-items:baseline;border-bottom:2px solid var(--ink)}
 .amtw input{
   flex:1;min-width:0;border:0;border-radius:0;background:none;outline:none;color:var(--ink);font-family:inherit;
-  font-size:2.125rem;font-weight:720;letter-spacing:-.04em;padding:4px 0;line-height:1.5;
+  font-size:2.125rem;font-weight:720;letter-spacing:-.01em;padding:4px 0;line-height:1.5;
 }
 .amtw input::placeholder{color:var(--dim)}
 #balAmt::placeholder{font-size:1.375rem;letter-spacing:-.02em}
@@ -657,12 +658,23 @@ button.fx-m:active{opacity:.55}
 .rp-bd ul{margin:0 0 10px;padding-left:18px}
 .rp-bd li{margin-bottom:4px}
 .rp-bd b{font-weight:680}
-.rp-h{font-size:.875rem;font-weight:680;padding:12px 0 6px}
-.rp-ft{font-size:.8125rem;color:var(--ink-2);padding:2px 0 16px}
+.rp-ft{font-size:.8125rem;color:var(--ink-2);padding:14px 0 18px}
+.rp-tx{padding-top:12px}
+.rp .hero{padding-top:6px}
+.rp .h-p b{white-space:nowrap}
+.ch+.h-s{margin-top:6px}
+/* 카테고리 막대 — 바탕 칸을 깔지 않는다. 깔면 예산의 한도 막대처럼 '전체 중 얼마'로 읽힌다. 세로선(.l-pace)은 지난 주기 평균 */
+.rp-b{display:block;position:relative;height:8px;margin:9px 0 7px}
+.rp-b i{display:block;height:100%;min-width:2px;background:var(--ink-2);border-radius:0 4px 4px 0}
+.rp-b .l-pace{box-shadow:0 0 0 2px var(--bg)}   /* 막대 위에 놓여도 선이 보이게 양옆을 바탕색으로 띄운다 */
+/* 짚을 점·제안 — 제목 한 줄과 설명. 누르는 행이 아니다 */
+.rp-pt{align-items:flex-start}
+.rp-pt .i-ic{font-size:.9375rem;font-weight:600;color:var(--ink-2)}
+div.item:active,div.b-row:active{opacity:1}
 /* 이름 : 금액 한 줄 */
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-weight:550;letter-spacing:-.01em}
 .kv small{font-size:.8125rem;font-weight:450;color:var(--ink-2);margin-left:4px}
-.kv b{font-weight:630;letter-spacing:-.02em;text-align:right}
+.kv b{font-weight:630;text-align:right}
 /* 접어 둔 근거 — 여닫는 세모는 브라우저 기본 모양이다 */
 .more{border-bottom:1px solid var(--line)}
 .more summary{padding:14px 0;font-size:.875rem;font-weight:600;cursor:pointer}
@@ -692,12 +704,12 @@ button.fx-m:active{opacity:.55}
    그래서 다크에서만 금액은 굵기를 빼고 색을 한 단계 누르고, 나머지 흰 글씨도 600 을 넘기지 않는다.
    빨강·초록 금액은 굵기만 뺀다. ⚠️ 새로 만든 굵은 글씨는 여기에도 넣을 것 — shot_theme.js 가 600 넘는 흰 글씨를 잡는다 */
 @media (prefers-color-scheme:dark){
-  .h-v:not(.r),.i-amt:not(.r):not(.g),.b-amt,.a-bal,.df-d,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,#balBody b,.amtw input,.say{color:var(--num)}
+  .h-v:not(.r),.two b:not(.r):not(.g),.i-amt:not(.r):not(.g),.b-amt,.a-bal,.df-d,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,#balBody b,.amtw input,.say{color:var(--num)}
   .ch .ch-me{fill:var(--num)}
-  .h-v,.amtw input{font-weight:560;letter-spacing:-.03em}
+  .h-v,.amtw input{font-weight:560}
   .h-v small,.i-amt,.b-amt,.a-bal,.df-d,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,#balBody b,.ch .ch-me{font-weight:500}
   .say,.two b{font-weight:560}
-  .hd-t,.s-t,.picker-t,.auth-t,.sec-t,.dhead,.tab.on,.rp-hl,.rp-h,.wc-b b,.wc-row b,.picker-opt.on,.mo button.on{font-weight:600}
+  .hd-t,.s-t,.picker-t,.auth-t,.sec-t,.dhead,.tab.on,.rp-hl,.wc-b b,.wc-row b,.picker-opt.on,.mo button.on{font-weight:600}
   .pnav-t,.date-disp,.s-x,.picker-cl,.b-go,.a-fit,.fx-b,.m-add button,.m-save,.s-btn:not(.main){font-weight:560}
 }
 
@@ -2441,13 +2453,13 @@ function scoped(){
 let _animView = null; // 마지막으로 진입 모션을 돌린 화면 — 같은 화면 재렌더엔 모션을 안 붙인다
 // 최근 RECENT_DAYS일 창 밖의 데이터가 있어야 답이 맞는 화면들.
 // ⚠️ 여기서 하나 빠지면 그 화면이 반쪽 데이터로 계산돼 조용히 틀린다 — 새 화면을 만들면 같이 볼 것.
-//   · 분석: 최근 세 주기 + 연말정산은 역년(1/1~) 전체
+//   · 분석: 최근 세 주기 + 연말정산은 역년(1/1~) 전체 + 월간 리포트의 그림은 그 주기와 앞 세 주기
 //   · 계좌: 전기간 잔액 — 창 밖의 입금 한 건이 빠지면 잔액이 통째로 틀어진다
 //   · 설정의 카테고리·결제수단: 항목마다 올해 금액을 보여주고, 그 금액으로 '안 고른 것'을 센다
 //   · 내역 '전체 기간', 내역·예산의 지난 주기(periodOffset<0)
 //   홈은 이번 주기와 지난 주기만 쓴다 — RECENT_DAYS 가 둘을 늘 덮는다. 예산의 펼친 내용(3주기)과 한도 제안은 그 자리에서 따로 막는다
 function needsFullRows(){
-  if(tab === "analysis") return anView !== "report";   // 월간 리포트는 DB 글을 읽을 뿐이라 거래 전량이 필요 없다
+  if(tab === "analysis") return true;
   if(tab === "list") return scope === "all" || periodOffset < 0;
   if(tab === "budget") return periodOffset < 0;
   if(tab === "master") return setView === "categories" || setView === "methods";
@@ -2741,6 +2753,8 @@ function limJudge(used, limit, m){
     return {kind:"pace", msg:`지금 속도면 ${wonMan(Math.max(1000, Math.round((used/pace-limit)/1000)*1000))}쯤 넘어요`};
   return {kind, msg:`${won(limit-used)} 남았어요`};
 }
+// 끝난 주기의 한도 문구 — 예산의 지난 주기와 월간 리포트가 같이 쓴다
+const limDone = (u, l) => u>l?`${won(u-l)} 넘었어요`:u===l?"한도를 다 썼어요":`${won(l-u)} 남겼어요`;
 // 막대 + '오늘' 눈금. pace = 주기 경과율(0~1), null 이면 눈금 없음(지난 주기). 버튼 안에 들어가므로 전부 span 이다
 const limBar = (pct, st, pace) =>
   `<span class="l-track" aria-hidden="true"><span class="l-bar-w"><span class="l-bar ${st}" style="width:${Math.min(pct,100)}%"></span></span>${pace==null?"":`<span class="l-pace" style="left:${(pace*100).toFixed(1)}%"></span>`}</span>`;
@@ -2958,7 +2972,7 @@ function budRow(k, x){
   const u=x.use[k]||0, l=x.lims[k], open=budOpen===k;
   let mid;
   if(l){
-    const st=limState(u,l), j=x.now?limJudge(u,l,memberFilter):{kind:st==="over"?st:"ok", msg:u>l?`${won(u-l)} 넘었어요`:u===l?"한도를 다 썼어요":`${won(l-u)} 남겼어요`};
+    const st=limState(u,l), j=x.now?limJudge(u,l,memberFilter):{kind:st==="over"?st:"ok", msg:limDone(u,l)};
     mid=limBar(limPct(u,l), st, x.now?paceOf(memberFilter):null)+`<span class="b-sub ${j.kind}">${j.msg}</span>`;
   } else mid=`<span class="b-sub in">${x.one?`전체의 ${x.tot?Math.round(u/x.tot*100):0}%`:esc(x.per.filter(p=>p[1][k]>0).map(p=>`${p[0]} ${wonMan(p[1][k])}`).join(", "))}</span>`;
   return `<div class="b-w"${open?' id="budOpen"':""}><button type="button" class="b-row" aria-expanded="${open}" onclick="toggleBud('${jsq(k)}')"><span class="b-h"><span class="i-ic" aria-hidden="true">${x.byCat?icon(k):"💳"}</span><span class="b-nm">${esc(!x.byCat&&k==="미지정"?"결제수단 없음":k)}</span><span class="b-amt">${won(u)}${l?` <em>/ ${wonMan(l)}</em>`:""}</span></span>${mid}</button>${open?budMore(k,x):""}</div>`;
@@ -3064,17 +3078,24 @@ function diffDrill(k){ scope="current"; periodOffset=periodRows(0).some(r=>r.cat
 const chartW = () => Math.max(240, ($("main").clientWidth||390)-40);
 // 바닥은 네모, 위쪽 끝만 4px 둥근 막대
 const colPath = (x,y,w,h) => { const r=Math.min(4,h), b=y+h; return `M${x} ${b}V${(y+r).toFixed(1)}Q${x} ${y.toFixed(1)} ${x+r} ${y.toFixed(1)}H${x+w-r}Q${x+w} ${y.toFixed(1)} ${x+w} ${(y+r).toFixed(1)}V${b}Z`; };
-/* 주기별 지출 — 값이 셋뿐이라 축 대신 막대 위에 금액을 적는다. 이번 주기는 아직 안 끝났으므로 빗금과 글자로 가른다
-   (다 찬 주기처럼 칠하면 '뚝 떨어졌다'로 읽힌다). 빗금은 SVG pattern 이다 — CSS 그라디언트는 디자인 규칙이 금지한다 */
-function periodBars(x){
-  const W=chartW(), H=176, B=26, T=24, bw=44, slot=W/AN_PERIODS, n=AN_PERIODS-1, mx=Math.max(1,...x.nets.map(v=>v.expTot)), ps=recentPeriods(AN_PERIODS, x.ref);
-  const items=x.nets.map((v,i)=>({v:v.expTot, none:i<n&&!x.by[i].some(r=>!isNeutral(r)), lb:i===n?"이번 (진행 중)":`${ps[i].start.getMonth()+1}/${ps[i].start.getDate()}부터`}));
+/* 세로 막대 몇 개 — 축 대신 막대 위에 금액을 적는다. items = {v 금액, lb 아래 글, none 기록 없음, fill 색}.
+   칸이 좁으면(막대 다섯 개) '만원'을 '만'으로 줄인다 — 옆 금액과 붙는다 */
+function colChart(items){
+  const W=chartW(), H=176, B=26, T=24, slot=W/items.length, bw=Math.min(44,Math.floor(slot*.62)), mx=Math.max(1,...items.map(t=>t.v));
+  const val=v=>slot<72?wonMan(v).replace("만원","만"):wonMan(v);
   return `<svg class="ch" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${items.map(t=>`${t.lb} ${t.none?"기록 없음":won(t.v)}`).join(", ")}">
     <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H7V7H0Z" fill="var(--fill-2)"/><path d="M1.5 0V7" stroke="var(--ink-2)" stroke-width="3"/></pattern></defs>
     ${items.map((t,i)=>{ const cx=slot*(i+.5), h=t.v/mx*(H-B-T), y=H-B-h;
-      return `${t.v>0?`<path d="${colPath(Math.round(cx-bw/2), y, bw, h)}" fill="${i===n?"url(#hatch)":"var(--ink-2)"}"/>`:""}<text class="${t.none?"ch-x":"ch-me ch-n"}" x="${cx.toFixed(1)}" y="${(y-8).toFixed(1)}" text-anchor="middle">${t.none?"기록 없음":wonMan(t.v)}</text><text class="ch-x" x="${cx.toFixed(1)}" y="${H-7}" text-anchor="middle">${t.lb}</text>`; }).join("")}
+      return `${t.v>0?`<path d="${colPath(Math.round(cx-bw/2), y, bw, h)}" fill="${t.fill}"/>`:""}<text class="${t.none?"ch-x":"ch-me ch-n"}" x="${cx.toFixed(1)}" y="${(y-8).toFixed(1)}" text-anchor="middle">${t.none?"기록 없음":val(t.v)}</text><text class="ch-x" x="${cx.toFixed(1)}" y="${H-7}" text-anchor="middle">${t.lb}</text>`; }).join("")}
     <path d="M0 ${H-B}H${W}" stroke="var(--line-2)"/>
   </svg>`;
+}
+/* 주기별 지출 — 이번 주기는 아직 안 끝났으므로 빗금과 글자로 가른다(다 찬 주기처럼 칠하면 '뚝 떨어졌다'로 읽힌다).
+   빗금은 SVG pattern 이다 — CSS 그라디언트는 디자인 규칙이 금지한다 */
+function periodBars(x){
+  const n=AN_PERIODS-1, ps=recentPeriods(AN_PERIODS, x.ref);
+  return colChart(x.nets.map((v,i)=>({v:v.expTot, none:i<n&&!x.by[i].some(r=>!isNeutral(r)), fill:i===n?"url(#hatch)":"var(--ink-2)",
+    lb:i===n?"이번 (진행 중)":`${ps[i].start.getMonth()+1}/${ps[i].start.getDate()}부터`})));
 }
 
 /* ── 연말정산: 신용/체크/현금 사용 전략 ──
@@ -3318,7 +3339,7 @@ function copyReportsDDL(){
   else toast("복사 실패 — 화면의 SQL을 직접 선택해 복사해주세요");
 }
 /* 리포트 본문(마크다운 일부)을 HTML로. 쓰는 쪽이 Claude라도 DB에서 온 글이므로 **먼저 전부 esc** 하고
-   허용한 형태(## 소제목 · - 목록 · **굵게**)만 되살린다. 링크·표·이미지는 일부러 지원하지 않는다 */
+   허용한 형태(- 목록 · **굵게**)만 되살린다. 소제목은 rpParts 가 먼저 떼어 간다. 링크·표·이미지는 일부러 지원하지 않는다 — 표와 그림은 앱이 내역으로 직접 그린다 */
 function mdHtml(md){
   const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
   const out=[]; let para=[], list=null;
@@ -3327,7 +3348,6 @@ function mdHtml(md){
   String(md||"").replace(/\r\n/g,"\n").split("\n").forEach(line=>{
     const t=line.trim(); let mt;
     if(!t){ flushP(); flushL(); return; }
-    if((mt=t.match(/^#{1,4}\s+(.+)$/))){ flushP(); flushL(); out.push(`<div class="rp-h">${inline(mt[1])}</div>`); return; }
     if((mt=t.match(/^[-*•]\s+(.+)$/))){ flushP(); (list=list||[]).push(mt[1]); return; }
     flushL(); para.push(t);
   });
@@ -3336,6 +3356,94 @@ function mdHtml(md){
 }
 const rpPeriod = r => { const a=parseDate(r.period_start), b=parseDate(r.period_end);
   return `${a.getFullYear()}.${a.getMonth()+1}.${a.getDate()} ~ ${b.getMonth()+1}.${b.getDate()}`; };
+/* ── 월간 리포트의 그림 ── 글은 저장된 것이지만 숫자와 그림은 앱에 있는 내역으로 그 자리에서 센다
+   → 예전에 올라온 리포트에도 나오고, 분석의 지출과 기준이 같다.
+   ⚠️ 여기에 계산을 새로 만들지 말 것 — netSplit·catFlows 를 그대로 쓴다. 글의 재료인 monthly_report.js facts 와
+   같은 값인지 test_report.js 가 대조한다(기록한 날 수에 이동을 넣고 잔액 맞추기를 빼는 것까지) */
+const RP_PREV = 3, RP_CATS = 5, RP_LONG = 300;   // 견주는 지난 주기 수 · 막대로 보여줄 카테고리 수 · 이보다 긴 글은 접는다
+// 쓴 돈을 적은 주기인가. 급여나 이동만 있는 주기를 '0원 쓴 주기'로 치면 평균이 내려가 늘 더 쓴 것처럼 보인다 — facts 도 이걸 쓴다
+const hasSpend = rs => rs.some(r=>r.type!=="입금"&&!isNeutral(r));
+function rpFacts(r){
+  // 주기는 저장된 시작일에서 한 달씩 물린다 — 시작일 설정을 나중에 바꿔도 리포트를 쓸 때의 주기 그대로다
+  const s=parseDate(r.period_start), at=(k,d=0)=>new Date(s.getFullYear(), s.getMonth()+k, s.getDate()+d), n=RP_PREV;
+  const ps=Array.from({length:n+1},(_,i)=>({start:at(i-n), sT:at(i-n).getTime(), eT:at(i-n+1).getTime()-1000}));
+  const mine=ROWS.filter(x=>x.member===r.member&&!isAdjust(x)), by=ps.map(p=>mine.filter(x=>inPeriodRow(x,p))), nets=by.map(netSplit);
+  const cur=by[n], net=nets[n], days=rs=>new Set(rs.map(x=>x.date)).size, len=Math.round((ps[n].eT-ps[n].sT)/DAY_MS);
+  const rec=by.map((rs,i)=>i<n&&hasSpend(rs)?i:-1).filter(i=>i>=0), avg=f=>rec.length?Math.round(rec.reduce((t,i)=>t+f(i),0)/rec.length):null;
+  const cats=[...new Set(nets.flatMap(v=>Object.keys(v.exp)))].map(k=>({k, a:net.exp[k]||0, avg:avg(i=>nets[i].exp[k]||0)})).sort((x,y)=>y.a-x.a||y.avg-x.avg);
+  const weeks=Array.from({length:Math.ceil(len/7)},(_,w)=>{ const rs=cur.filter(x=>Math.floor((rowTime(x)-ps[n].sT)/DAY_MS/7)===w); return {start:at(0,w*7), n:rs.length, v:expOf(rs)}; });
+  return {ps, by, nets, cur, net, len, cats, weeks, rec, avgExp:avg(i=>nets[i].expTot), avgDays:avg(i=>days(by[i])), days:days(cur), last:cur.reduce((d,x)=>x.date>d?x.date:d,""), gross:expOf(cur),
+    top:cur.filter(x=>x.type!=="입금"&&!isTransfer(x)).sort((a,b)=>b.amount-a.amount).slice(0,5)};
+}
+// 그 주기가 지금부터 몇 주기 전인가. 시작일을 바꿔 날짜가 안 맞으면 null — 내역으로 보내면 다른 기간이 열린다
+function rpOff(r){
+  const s=parseDate(r.period_start), c=billingPeriod(r.member).start, off=(s.getFullYear()-c.getFullYear())*12+s.getMonth()-c.getMonth();
+  return off<=0&&ymd(periodAt(r.member,off).start)===r.period_start?off:null;
+}
+function rpDrill(k, off){ memberFilter=rpMember; scope="current"; periodOffset=off; drillTo(k); }
+const rpMore = d => `${wonMan(Math.abs(d))} ${d>0?"더":"덜"}`;
+// 쓴 돈 · 들어온 돈 · 남은 돈
+function rpTop(x, m){
+  const n=RP_PREV, e=x.net.expTot, left=x.net.incTot-e, prev=x.rec.includes(n-1)?e-x.nets[n-1].expTot:null, av=x.rec.length>1?e-x.avgExp:null;
+  const a=prev==null?"":`지난 주기보다 <b>${rpMore(prev)}</b>`, b=av==null?"":`지난 ${x.rec.length}주기 평균보다 <b>${rpMore(av)}</b>`;
+  let h=`<div class="hero s"><span class="h-l">쓴 돈</span><div class="h-v">${comma(e)}<small>원</small></div>${a||b?`<p class="h-p">${[a,b].filter(Boolean).join(", ")} 썼어요.</p>`:""}`;
+  // 덜 쓴 게 아니라 덜 적은 것일 수 있다 — 숫자만 크게 보이면 그대로 믿게 된다
+  if(x.avgDays&&x.days<x.avgDays*.75&&(prev<0||av<0)) h+=`<p class="h-s">기록한 날이 ${x.days}일로 지난 주기들(평균 ${x.avgDays}일)보다 적어요. 빠진 내역이 있으면 실제로는 더 썼을 수 있어요.</p>`;
+  h+=`</div><div class="two"><div><span class="lb">들어온 돈</span><b class="g">${won(x.net.incTot)}</b></div><div><span class="lb">${left<0?"모자란 돈":"남은 돈"}</span><b>${won(Math.abs(left))}</b></div></div>`;
+  // 쓰는 카테고리로 들어온 큰돈은 수입이 아닐 수 있다(예금 해지·내 계좌끼리 옮긴 돈). 설정에서 급여로 고른 카테고리는 뺀다
+  const odd=Object.entries(x.net.inc).filter(([k,v])=>v>=x.net.incTot*.1&&(CTMAP[m]||{})[k]!=="income"&&x.nets.some(t=>t.exp[k]>0)).sort((p,q)=>q[1]-p[1]);
+  if(odd.length) h+=`<p class="h-s pad">들어온 돈 중 ${odd.map(([k,v])=>`${esc(k)} ${wonMan(v)}`).join(", ")}은 주로 돈을 쓰는 카테고리로 들어왔어요. 수입이 아니면 남은 돈이 실제보다 크게 보여요.</p>`;
+  return h;
+}
+// 지난 주기들과 나란히. 이번 것만 진하게 칠한다
+const rpCycles = x => `<div class="sec-t">지난 주기들과 비교</div>`+colChart(x.ps.map((p,i)=>({v:x.nets[i].expTot, none:!hasSpend(x.by[i]), fill:i===RP_PREV?"var(--ink-2)":"var(--dim)", lb:i===RP_PREV?"이 주기":`${p.start.getMonth()+1}/${p.start.getDate()}부터`})));
+// 카테고리 막대 — 길이가 이번에 쓴 돈, 세로선이 평균. 줄을 누르면 그 주기의 내역으로
+function rpWhere(x, off){
+  const on=x.cats.filter(c=>c.a>0), cut=on.length>RP_CATS+1?RP_CATS:on.length, rest=on.slice(cut), sum=f=>rest.reduce((t,c)=>t+f(c),0);
+  const rows=on.slice(0,cut).concat(rest.length?[{a:sum(c=>c.a), avg:x.rec.length?sum(c=>c.avg):null, n:rest.length}]:[]), mx=Math.max(1,...rows.map(c=>Math.max(c.a,c.avg||0)));
+  const say=c=>{ const d=c.a-c.avg; return !c.avg?"지난 주기들에는 없던 지출이에요":Math.abs(d)<Math.max(10000,c.avg*.1)?"평균과 비슷해요":`평균보다 ${rpMore(d)} 썼어요`; };
+  const row=c=>{ const go=off!=null&&!c.n, tag=go?"button":"div";
+    return `<div class="b-w"><${tag}${go?` type="button" onclick="rpDrill('${jsq(c.k)}',${off})"`:""} class="b-row"><span class="b-h"><span class="b-nm">${c.n?`그 밖에 ${c.n}곳`:esc(c.k)}</span><span class="b-amt">${wonMan(c.a)} <em>${Math.round(c.a/x.net.expTot*100)}%</em></span></span><span class="rp-b" aria-hidden="true"><i style="width:${(c.a/mx*100).toFixed(1)}%"></i>${c.avg==null?"":`<span class="l-pace" style="left:${(c.avg/mx*100).toFixed(1)}%"></span>`}</span>${c.avg==null?"":`<span class="b-sub">${say(c)}</span>`}</${tag}></div>`; };
+  const gone=x.cats.filter(c=>!c.a&&c.avg>=10000).slice(0,3);
+  return `<div class="sec-t">어디에 썼나</div><p class="h-s">${x.rec.length?`막대는 이 주기에 쓴 돈, 세로선은 지난 ${x.rec.length}주기 평균이에요.`:""}${off!=null?" 줄을 누르면 내역이 나와요.":""}</p>`+rows.map(row).join("")
+    +(gone.length?`<p class="h-s pad">이 주기에 안 쓴 곳: ${gone.map(c=>`${esc(c.k)}(평균 ${wonMan(c.avg)})`).join(", ")}</p>`:"");
+}
+function rpLimits(x, m){
+  const lims=limitsOf(m), use=limitUsage(x.cur), ks=Object.keys(lims).sort((a,b)=>(use[b]||0)/lims[b]-(use[a]||0)/lims[a]);
+  return ks.length?`<div class="sec-t">한도를 지켰나<small>지금 한도 기준</small></div>`+ks.map(k=>{ const u=use[k]||0, l=lims[k], st=limState(u,l);
+    return `<div class="b-w"><div class="b-row"><span class="b-h"><span class="b-nm">${esc(k)}</span><span class="b-amt">${wonMan(u)} <em>/ ${wonMan(l)}</em></span></span>${limBar(limPct(u,l),st,null)}<span class="b-sub ${st==="over"?st:""}">${limDone(u,l)}</span></div></div>`; }).join(""):"";
+}
+// 일주일씩 — 빈 주는 안 쓴 게 아니라 안 적은 것일 수 있어 '기록 없음'이라고 적는다
+function rpWhen(x){
+  const tail=x.len%7;
+  return `<div class="sec-t">언제 썼나<small>일주일씩</small></div>`+colChart(x.weeks.map(w=>({v:w.v, none:!w.n, fill:"var(--ink-2)", lb:`${w.start.getMonth()+1}/${w.start.getDate()}~`})))
+    +`<p class="h-s">${x.len}일 중 ${x.days}일에 기록했고, 마지막 기록은 ${mdLabel(x.last)}이에요.${tail?` 맨 오른쪽 막대는 ${tail}일치예요.`:""}${x.gross!==x.net.expTot?" 돌려받은 돈을 빼기 전 금액이라 다 더하면 위의 쓴 돈보다 많아요.":""}</p>`;
+}
+const rpBig = x => `<div class="sec-t">가장 큰 지출</div>`+x.top.map(r=>rowHtml(r,mdLabel(r.date))).join("");
+/* 글 — '## 소제목'으로 나눈다. 그림이 대신하는 두 부분(한눈에·어디에 썼나)은 길면 접고, 나머지는 한 줄 제목과 설명으로 세운다 */
+function rpParts(md){
+  const out=[{t:"",b:""}];
+  String(md||"").replace(/\r\n/g,"\n").split("\n").forEach(l=>{ const h=l.trim().match(/^#{1,4}\s+(.+)$/); if(h) out.push({t:h[1],b:""}); else out[out.length-1].b+=l+"\n"; });
+  return out.map(p=>({t:p.t,b:p.b.trim()})).filter(p=>p.b);
+}
+const rpText = (k,b) => !b?"":b.length>RP_LONG?tyMore(k,"글로 자세히 읽기",`<div class="rp-bd">${mdHtml(b)}</div>`):`<div class="rp-bd rp-tx">${mdHtml(b)}</div>`;
+// '- **제목** — 설명'은 제목과 설명으로 나누고, 그렇게 안 쓴 줄은 통째로 둔다. num 이면 차례를 매긴다
+function rpPoints(b, num){
+  const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>"); let h="", buf=[], i=0;
+  const flush=()=>{ if(buf.join("").trim()) h+=mdHtml(buf.join("\n")); buf=[]; };
+  b.split("\n").forEach(l=>{ const li=l.trim().match(/^[-*•]\s+(.+)$/); if(!li){ buf.push(l); return; }
+    flush(); const p=li[1].match(/^\*\*(.+?)\*\*\s*[—–:-]\s*(.+)$/);
+    h+=`<div class="item rp-pt">${num?`<span class="i-ic" aria-hidden="true">${++i}</span>`:""}<div class="i-bd">${p?`<span class="i-t wr">${esc(p[1])}</span><span class="i-sub">${inl(p[2])}</span>`:`<span class="i-sub">${inl(li[1])}</span>`}</div></div>`; });
+  flush();
+  return `<div class="rp-bd">${h}</div>`;
+}
+function reportBody(r){
+  const parts=rpParts(r.md), x=rpFacts(r), pick=re=>{ const i=parts.findIndex(p=>re.test(p.t)); return i<0?"":parts.splice(i,1)[0].b; };
+  let h="";
+  // 그 주기의 내역이 하나도 없으면 그림을 그리지 않는다 — 0원짜리 그림은 '안 썼다'로 읽힌다
+  if(x.net.expTot>0) h=rpTop(x,r.member)+rpText("rpSum",pick(/한눈/))+rpCycles(x)+rpWhere(x,rpOff(r))+rpText("rpWhere",pick(/어디/))+rpLimits(x,r.member)+rpWhen(x)+rpBig(x);
+  return h+parts.map(p=>(p.t?`<div class="sec-t">${esc(p.t)}</div>`:"")+rpPoints(p.b, /제안/.test(p.t)&&!/지난/.test(p.t))).join("");
+}
 function toggleReport(ps){
   const list=REPORTS.filter(r=>r.member===rpMember);
   const cur = rpOpen===null ? (list[0]&&list[0].period_start) : rpOpen;
@@ -3366,8 +3474,8 @@ function viewReports(){
         <span class="rp-per">${esc(rpPeriod(r))}${isNew?' <span class="m-tag">새 리포트</span>':''}</span>
         <span class="rp-hl">${esc(r.headline)}</span>
       </button>${open?`
-      <div class="rp-bd">${mdHtml(r.md)}</div>
-      <div class="rp-ft">${esc(ymd(new Date(r.created_at)))} 작성, 기록된 내역만으로 본 참고용 분석이에요</div>`:''}
+      ${reportBody(r)}
+      <div class="rp-ft">${esc(ymd(new Date(r.created_at)))}에 쓴 글이고, 기록된 내역만으로 본 참고용 분석이에요. 그림은 지금 내역으로 그려서, 그 뒤에 고친 내역이 있으면 글과 금액이 다를 수 있어요.</div>`:''}
     </div>`;
   });
   return h+`</div>`;
