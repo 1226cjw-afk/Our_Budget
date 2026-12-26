@@ -72,8 +72,8 @@ const ratio = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); ret
 
 /* 스펙 §3 의 기대값 — 여기서 벗어나면 토큰이 바뀐 것이다 */
 const EXPECT = {
-  light: { ink: 21.00, "ink-2": 7.13, "ink-3": 5.11, exp: 5.20, inc: 6.84, warn: 5.41 },
-  dark:  { ink: 15.71, "ink-2": 9.60, "ink-3": 6.77, exp: 7.37, inc: 8.68, warn: 8.14, num: 12.44 },
+  light: { ink: 15.86, "ink-2": 5.70, "ink-3": 4.91, exp: 4.68, inc: 5.42, warn: 4.87 },
+  dark:  { ink: 16.49, "ink-2": 9.39, "ink-3": 7.44, exp: 7.86, inc: 9.26, warn: 8.31, num: 14.59 },
 };
 
 (async () => {
@@ -164,7 +164,7 @@ const EXPECT = {
           }).slice(0,5).map(function(el){return el.className||el.tagName;});
           // 다크의 흰 글씨는 굵기 600 까지, 금액은 --num 색(어두운 바탕의 굵은 흰 글씨는 번져 보인다)
           var rgb=function(h){h=h.replace('#','');return 'rgb('+[0,2,4].map(function(i){return parseInt(h.substr(i,2),16)}).join(', ')+')'}, heavy=[], white=rgb(t('--ink')), num=t('--num')&&rgb(t('--num'));
-          if(num) [].slice.call(document.querySelectorAll('body *')).forEach(function(el){
+          if(num&&matchMedia('(prefers-color-scheme:dark)').matches) [].slice.call(document.querySelectorAll('body *')).forEach(function(el){
             var own=el.tagName==='INPUT'?el.value||el.placeholder:[].slice.call(el.childNodes).filter(function(n){return n.nodeType===3}).map(function(n){return n.data}).join('').trim();
             if(!own||!el.getClientRects().length) return;
             var c=getComputedStyle(el), col=el.ownerSVGElement?c.fill:c.color, w=+c.fontWeight;

@@ -190,7 +190,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   // 금액 칸 '원' 단위가 입력과 겹치지 않는다
   const t6 = JSON.parse(await ev("(function(){var i=document.getElementById('fAmount'); i.value='1,234,567,890'; var u=document.querySelector('#overlay .amt-u').getBoundingClientRect(), r=i.getBoundingClientRect(); var cs=getComputedStyle(i); return JSON.stringify({fs:cs.fontSize, padR:cs.paddingRight, uLeft:Math.round(u.left), contentRight:Math.round(r.right-parseFloat(cs.paddingRight))})})()"));
-  ok("금액 글자 42px, '원'이 입력 영역 밖(오른쪽)에 있다", t6.fs === "42px" && t6.uLeft >= t6.contentRight, JSON.stringify(t6));
+  ok("금액 글자 36px, '원'이 입력 영역 밖(오른쪽)에 있다", t6.fs === "36px" && t6.uLeft >= t6.contentRight, JSON.stringify(t6));
 
 
   // ⑥ 이어 적기 — 실제로 눌러서. 저장은 메모리에만 남는 가짜 insert 로 바꾼다

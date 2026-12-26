@@ -55,11 +55,10 @@ const stripComments = s => s.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /* ══════ 1. :root 에 라이트 토큰이 정의됐는가 ══════ */
 const LIGHT = {
-  "--bg": "#FFFFFF", "--fill": "#F1F2F4", "--fill-2": "#E6E7EA",
-  "--ink": "#000000", "--ink-2": "#55585E", "--ink-3": "#6B6E75", "--dim": "#B5B8BE",
-  "--line": "#C9CCD1", "--line-2": "#85888E",
-  "--exp": "#D3222E", "--inc": "#1B56B8", "--warn": "#9A5B14", "--solid": "#000000", "--on-ink": "#FFFFFF",
-  "--rule": "#000000", "--yel": "#FFD42E", "--on-yel": "#000000", "--pink": "#FDEBEC", "--on-pink": "#B0141F",
+  "--bg": "#F2F3F5", "--panel": "#FFFFFF", "--bar": "#FFFFFF", "--bar-on": "#EBEDF0", "--fill": "#EFF0F3", "--fill-2": "#E4E6EA",
+  "--thumb": "#FFFFFF", "--solid": "#17191C", "--on-solid": "#FFFFFF", "--ink": "#17191C", "--num": "#17191C", "--ink-2": "#5A606A",
+  "--ink-3": "#646A74", "--dim": "#B5B8BE", "--line": "#E9EAED", "--line-2": "#9097A1", "--gray": "#C3C8D0", "--yel": "#FFD033",
+  "--on-yel": "#17191C", "--exp": "#D3222E", "--inc": "#1F5FC4", "--warn": "#9A5B14", "--pink": "#FCE9EA", "--on-pink": "#A8131E",
 };
 const CHART_LIGHT = {
   "--s1": "#2a78d6", "--s2": "#eb6834", "--s3": "#1baf7a",
@@ -78,11 +77,10 @@ check("차트 색 3개(라이트)가 :root 에 있다", missCl.length === 0, "�
 
 /* ══════ 2. 다크는 prefers-color-scheme 안에만 ══════ */
 const DARK = {
-  "--bg": "#101215", "--fill": "#22262C", "--fill-2": "#353A42",
-  "--ink": "#E9EBEE", "--num": "#CDD3DA", "--ink-2": "#B4BAC2", "--ink-3": "#959CA5", "--dim": "#6A717B",
-  "--line": "#3A4048", "--line-2": "#7A828D",
-  "--exp": "#FF7A6B", "--inc": "#7FB2FF", "--warn": "#D9A054", "--solid": "#565F6C", "--on-ink": "#F1F3F5",
-  "--rule": "#6F7883", "--yel": "#F2C82E", "--on-yel": "#101215", "--pink": "#3A2125", "--on-pink": "#FF9C90",
+  "--bg": "#0E0F12", "--panel": "#1B1D22", "--bar": "#2A2E36", "--bar-on": "#474D58", "--fill": "#2A2D34", "--fill-2": "#30343C",
+  "--thumb": "#545A65", "--solid": "#545A65", "--on-solid": "#F0F2F4", "--ink": "#ECEEF1", "--num": "#DDE1E6", "--ink-2": "#B0B6BF",
+  "--ink-3": "#9BA2AC", "--dim": "#6A717B", "--line": "#2E3139", "--line-2": "#7A818C", "--gray": "#5C636F", "--yel": "#FFD447",
+  "--on-yel": "#17191C", "--exp": "#FF8078", "--inc": "#86B6FF", "--warn": "#D9A054", "--pink": "#3B2325", "--on-pink": "#FFA9A2",
 };
 const CHART_DARK = {
   "--s1": "#3987e5", "--s2": "#d95926", "--s3": "#199e70",
@@ -108,17 +106,18 @@ check("SVG 글자에 바탕색 테두리를 두르지 않는다", !/paint-order/
 // 삼성 인터넷은 우리 다크 화면의 바탕색도 한 번 더 어둡게 칠한다(2026-12-26 폰 사진). 그림은 건드리지 않아서
 // 다크의 면마다 같은 색의 그림을 깐다. 그림의 색을 토큰과 따로 고치면 덧칠하는 폰과 아닌 폰의 색이 갈린다
 const styleNC = stripComments(style);
-const FILLS = ["yel", "ink", "solid", "exp", "inc", "fill", "fill-2", "line", "ink-2", "ink-3", "pink", "s1", "s2", "s3"];
+const FILLS = ["yel", "on-yel", "bar", "bar-on", "bg", "exp", "fill", "fill-2", "gray", "inc", "ink-2", "ink-3", "panel", "pink", "solid", "thumb", "s1", "s2", "s3", "ink"];
 const hexOf = (block, k) => ((block.match(new RegExp("--" + k + "\\s*:\\s*(#[0-9a-f]{6})", "i")) || [])[1] || "").toUpperCase();
 const badFill = FILLS.filter(k => {
   const own = (darkBlock.match(new RegExp("--p-" + k + "\\s*:([^;]*(?:\\([^)]*\\)[^;]*)*);", "i")) || [])[1] || "";
-  const src = k === "yel" ? (darkBlock.match(/--i-yel\s*:[^\n]*?fill='%23([0-9a-f]{6})'/i) || [])[1] : (own.match(/fill='%23([0-9a-f]{6})'/i) || [])[1];
+  const src = /yel$/.test(k) ? (darkBlock.match(new RegExp("--i-" + k + "\\s*:[^\\n]*?fill='%23([0-9a-f]{6})'", "i")) || [])[1] : (own.match(/fill='%23([0-9a-f]{6})'/i) || [])[1];
   return !hexOf(darkBlock, k) || "#" + (src || "").toUpperCase() !== hexOf(darkBlock, k) || !own.includes("var(--" + k + ")");
 });
 check("다크의 면마다 같은 색의 그림이 깔린다", badFill.length === 0, "그림이 없거나 색이 토큰과 다르다: " + badFill.map(k => "--p-" + k).join(" "));
 const urls = darkBlock.match(/url\("data:image\/svg[^"]*"\)/g) || [];
 check("그 그림은 아이콘으로 오인되지 않게 크다", urls.length > 0 && urls.every(u => /width='999' height='999'/.test(u)), "작은 그림은 브라우저가 색을 뒤집는다");
-const flat = [...html.matchAll(/background:\s*var\(--([a-z0-9-]+)\)/g)].map(m => m[1]).filter(k => k !== "bg" && !k.startsWith("p-"));
+// 글자 뒤만 가리는 이름표(.mc)와 브라우저가 그리는 선택 목록은 예외다
+const flat = [...html.replace(/\.mc>div span\{[^}]*\}|\.inp option\{[^}]*\}/g, "").matchAll(/background(?:-color)?:\s*var\(--([a-z0-9-]+)\)/g)].map(m => m[1]).filter(k => !k.startsWith("p-"));
 check("면은 --p-* 로 칠한다", flat.length === 0, "덧칠하는 폰에서 색이 바뀐다: " + [...new Set(flat)].map(k => "--" + k).join(" "));
 
 /* ══════ 3. 금지 패턴 ══════ */

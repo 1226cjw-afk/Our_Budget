@@ -70,10 +70,14 @@ const load = async (db, who = "전체") => { const A = bootApp(code, db, () => 1
       ok("년", J(sum("y")) === J(["2026년", true, 54321000]), J(sum("y")));
       ok("월은 지금 주기 그대로", sum("m")[2] === 1000 && /^이번 달/.test(sum("m")[0]), J(sum("m")));
       A.ev("budUnit='q'"); ok("화면의 금액도 같다", /432\.1만원/.test(text(A.ev("viewBudget()"))), text(A.ev("viewBudget()")).slice(0, 300));
-      ok("홈의 숫자는 오늘의 달", /class="num">12</.test(A.ev("viewHome()")));
+      const home = A.ev("viewHome()");
+      ok("홈에 오늘의 달이 나온다", /class="hm-t"><b class="num">12월</.test(home));
       // 2026-12-27: 6.5rem(104px)이라 숫자만 보이고 쓴 돈이 한눈에 안 들어온다는 말을 들었다
-      const css = fs.readFileSync(SRC, "utf8"), rem = (css.match(/\.hm \.num\{font-size:([\d.]+)rem/) || [])[1];
-      ok("그 숫자는 옆의 두 줄보다 크지 않다", +rem > 0 && +rem <= 1.375 * 1.3 * 2, rem + "rem");
+      const css = fs.readFileSync(SRC, "utf8"), rem = +(css.match(/\n\.num\{font-size:([\d.]+)rem/) || [])[1], big = +(css.match(/\.big,\.hm-h\{[^}]*font-size:([\d.]+)rem/) || [])[1];
+      ok("달 이름보다 쓴 돈이 크다", rem > 0 && big > rem * 1.4 && home.indexOf("hm-h") < home.indexOf("hm-t"), `${rem}rem, ${big}rem`);
+      // 2026-12-27: 노란 원과 손으로 그린 듯한 붉은 동그라미가 숫자를 가려 어수선하다는 말을 들었다. 쓴 돈과 나갈 돈을 같은 모양의 막대로 그린다
+      const cal = home.split('class="cal"')[1].split('class="sec-t"')[0];
+      ok("달력은 쓴 돈을 동그라미가 아니라 막대로 그린다", /<i class="c0" style="width:\d+px">/.test(cal) && !/<svg/.test(cal), cal.slice(0, 200));
     } finally { NOW = was; }
   });
 

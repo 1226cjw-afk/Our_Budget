@@ -34,22 +34,24 @@ ok("DB에 preconnect가 걸려 있다",
   const icon = html.indexOf('rel="apple-touch-icon"');
   const pre  = html.indexOf('rel="preconnect"');
   const sb   = html.indexOf("npm/@supabase/supabase-js@2");
-  const font = html.indexOf("@fontsource/ibm-plex-sans-kr");
+  const font = html.indexOf("pretendardvariable-dynamic-subset");
   ok("preconnect·폰트·supabase-js가 아이콘 data URI보다 앞",
-     pre > 0 && pre < icon && sb < icon && font < icon,
+     pre > 0 && pre < icon && sb < icon && font > 0 && font < icon,
      `icon@${icon} / preconnect@${pre} / supabase-js@${sb} / font@${font}`);
 }
 {
   // 폰트 CSS가 렌더 블로킹으로 되돌아갔는가.
   // 화면 겉모습에만 쓰는 리소스가 첫 픽셀 앞에 줄을 선다.
   // 2026-08-30 교대 A/B(N=6, 4G+CPU4배): 비블로킹으로 FCP -444ms · DCL -268ms.
-  const tags = (html.replace(/<noscript>.*?<\/noscript>/g,"").match(/<link[^>]*@fontsource[^>]*>/g) || []);
+  const tags = (html.replace(/<noscript>.*?<\/noscript>/g,"").match(/<link[^>]*pretendardvariable-dynamic-subset[^>]*>/g) || []);
   const bad = tags.filter(t => !/media=["']print["']/.test(t) || !/onload=["'][^"']*media\s*=\s*['"]all['"]/.test(t));
-  ok("폰트 CSS가 렌더 블로킹이 아니다", tags.length === 4 && !bad.length, `첫 픽셀이 jsdelivr 왕복 뒤로 밀린다\n     ${tags.length}개, 블로킹: ${bad.join(" ")}`);
-  ok("폰트 버전이 정확히 고정돼 있다", tags.every(t => /@\d+\.\d+\.\d+\//.test(t)), "범위 URL 은 캐시가 7일이다");
+  ok("폰트 CSS가 렌더 블로킹이 아니다", tags.length === 1 && !bad.length, `첫 픽셀이 jsdelivr 왕복 뒤로 밀린다\n     ${tags.length}개, 블로킹: ${bad.join(" ")}`);
+  ok("폰트 버전이 정확히 고정돼 있다", tags.every(t => /@v\d+\.\d+\.\d+\//.test(t)), "범위 URL 은 캐시가 7일이다");
   ok("스크립트 꺼진 브라우저용 <noscript> 폴백이 있다",
-     /<noscript>\s*<link[^>]*ibm-plex-sans-kr[^>]*rel="stylesheet"[^>]*>/.test(html),
+     /<noscript>\s*<link[^>]*pretendardvariable-dynamic-subset[^>]*rel="stylesheet"[^>]*>/.test(html),
      "onload가 안 도는 환경에서 폰트가 영영 안 걸린다");
+  // 2026-12-27: 큰 제목과 본문의 글꼴이 달라 어수선하다는 말을 듣고 하나로 줄였다
+  ok("글꼴은 하나다", !/fontsource|Black Han|IBM Plex/.test(html), "다른 글꼴이 남아 있다");
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASS");

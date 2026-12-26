@@ -41,7 +41,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     };
     const shot = async () => (await send("Page.captureScreenshot", { format: "png" })).data;
     const bg = () => ev("getComputedStyle(document.body).backgroundColor");
-    const DARK = "rgb(16, 18, 21)", LIGHT = "rgb(255, 255, 255)";
+    const DARK = "rgb(14, 15, 18)", LIGHT = "rgb(242, 243, 245)";
 
     await ev("1"); await open("dark", false);
     await ev("try{localStorage.removeItem('ourbudget.look')}catch(e){}; 1"); await open("dark", false);
@@ -75,7 +75,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok("설정에 '어둡게'가 있다", await tap("어둡게"));
     ok("누르면 바로 우리 다크 화면이 된다", await bg() === DARK, await bg());
     ok("고른 칸이 표시된다", await ev("[...document.querySelectorAll('#main .seg button')].filter(b=>b.classList.contains('on')).map(b=>b.textContent).join()") === "어둡게");
-    ok("상태 표시줄 색도 어둡다", await ev("[...document.querySelectorAll('meta[name=\"theme-color\"]')].every(m=>m.content==='#101215')") === true);
+    ok("상태 표시줄 색도 어둡다", await ev("[...document.querySelectorAll('meta[name=\"theme-color\"]')].every(m=>m.content==='#0E0F12')") === true);
 
     await open("light", true);
     ok("다시 열어도 어둡다", await bg() === DARK, await bg());
@@ -87,22 +87,25 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const clip = async sel => {
       const r = JSON.parse(await ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}); if(!e) return 'null'; e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(); return JSON.stringify([r.x,r.y,r.width,r.height])})()`) || "null");
       if (!r || r[2] < 1 || r[3] < 1) return null; await sleep(80);
-      return (await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false, clip: { x: Math.ceil(r[0]) + 5, y: Math.ceil(r[1]) + 5, width: Math.max(1, Math.floor(r[2]) - 11), height: Math.max(1, Math.floor(r[3]) - 11), scale: 1 } })).data;
+      return (await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false, clip: { x: Math.ceil(r[0] + r[2] * .2), y: Math.ceil(r[1] + r[3] * .2), width: Math.max(1, Math.floor(r[2] * .6)), height: Math.max(1, Math.floor(r[3] * .6)), scale: 1 } })).data;
     };
-    const rob = on => ev(on ? "(()=>{const s=document.createElement('style');s.id='rob';s.textContent='*{background-color:#141414!important;color:#fff!important}.cd-a b{background-color:transparent!important}';document.head.append(s)})(); 1" : "document.getElementById('rob').remove(); 1");
+    // 칠해진 면은 전부 #141414 로, 어두운 글자는 전부 흰색으로 — 덧칠하는 브라우저가 할 수 있는 가장 심한 짓이다
+    const rob = on => ev(on ? `(()=>{ const n=c=>(c.match(/[\\d.]+/g)||[]).map(Number); window.__rob=[...document.querySelectorAll('body,body *')].map(e=>[e,e.getAttribute('style'),getComputedStyle(e).backgroundColor,getComputedStyle(e).color]);
+      __rob.forEach(([e,,b,c])=>{ b=n(b); c=n(c); if(b.length<4||b[3]>0) e.style.setProperty('background-color','#141414','important'); if(c[0]+c[1]+c[2]<200) e.style.setProperty('color','#fff','important'); }); })(); 1`
+      : "__rob.forEach(([e,s])=>s===null?e.removeAttribute('style'):e.setAttribute('style',s)); 1");
     const same = async (name, sel) => { const a = await clip(sel); await rob(true); await sleep(60); const b = await clip(sel); await rob(false); ok("바탕색을 다시 칠해도 그대로: " + name, a !== null && a === b, a === null ? sel + " 가 화면에 없다" : "색이 바뀐다"); };
-    await same("적기 버튼(노랑과 그 위의 글자)", ".hd-add"); await same("달력의 금액(노란 원과 글자)", ".cd-a.in b");
+    await same("적기 버튼(노랑과 그 위의 +)", ".fab"); await same("달력의 쓴 돈 막대", ".cd-b .c0"); await same("고른 메뉴", ".tab.on"); await same("카드", ".card .cal-h");
     await ev("goTab('analysis'); 1"); await sleep(450);
-    await same("가장 많이 쓴 요일의 노란 막대", ".wk-b i.top"); await same("다른 요일의 막대", ".wk-b i:not(.top):not(.d0):not(.d6)"); await same("일요일의 붉은 막대", ".wk-b i.d0");
+    await same("가장 많이 쓴 요일의 노란 막대", ".wk-b i.top"); await same("다른 요일의 막대", ".wk-b i:not(.top)");
     await ev("goTab('budget'); 1"); await sleep(450); await same("예산 막대", ".l-bar-w");
     await ev("openSheet(); 1"); await sleep(450); await same("저장 버튼", "#overlay .s-btn.main"); await ev("closeSheet(); 1");
 
-    // 앱 글꼴을 못 쓰는 폰(글꼴 요청을 막아 흉내 낸다) — 제목이 가늘어지지 않게 굵기를 만들고, 설정에서 까닭을 알려준다
-    ok("앱 글꼴을 쓰는 폰에는 글꼴 안내가 없다", await ev("fontOn() ? !document.documentElement.classList.contains('nf') : '이 컴퓨터가 글꼴을 못 받았다'") === true);
-    await send("Network.setBlockedURLs", { urls: ["*@supabase/supabase-js*", "*script.google.com*", "*fontsource*"] }); await send("Network.setCacheDisabled", { cacheDisabled: true });
+    // 앱 글꼴을 못 쓰는 폰(글꼴 요청을 막아 흉내 낸다) — 설정에서 까닭을 알려준다
+    const notice = () => ev("goTab('master'); openSet('look'); document.getElementById('main').textContent.includes('폰 글꼴로 보여요')");
+    ok("앱 글꼴을 쓰는 폰에는 글꼴 안내가 없다", await ev("fontOn()") === true && await notice() === false);
+    await send("Network.setBlockedURLs", { urls: ["*@supabase/supabase-js*", "*script.google.com*", "*pretendard*"] }); await send("Network.setCacheDisabled", { cacheDisabled: true });
     await ev("setLook('light'); 1"); await open("light", false);
-    ok("앱 글꼴을 못 쓰면 폰 글꼴로 굵은 제목을 그린다", await ev("getComputedStyle(document.getElementById('hdTitle')).fontSynthesis.includes('weight')") === true);
-    ok("설정 › 화면 색에서 글꼴 상태를 알려준다", await ev("goTab('master'); openSet('look'); document.getElementById('main').textContent.includes('폰 글꼴로 보여요')") === true);
+    ok("앱 글꼴을 못 쓰면 설정 › 화면 색에서 알려준다", await notice() === true);
     await send("Network.setBlockedURLs", { urls: ["*@supabase/supabase-js*", "*script.google.com*"] });
 
     await ev("setLook('light'); 1"); await open("dark", false);

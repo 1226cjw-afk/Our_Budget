@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>우리집 가계부</title>
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101215" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F3F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0F12" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -20,21 +20,16 @@
      처음부터 하면 실측 ~290ms를 그 자리에서 쓴다(TCP 275ms·TLS 288ms, 서울 PoP 기준).
      핸드셰이크를 HTML 파싱 중에 미리 끝내두면 첫 쿼리가 곧장 나간다. -->
 <link rel="preconnect" href="https://hqyvkyflakhuvethrstw.supabase.co" crossorigin>
-<!-- IBM Plex Sans KR(시안의 본문 글꼴): @import(직렬·렌더블로킹) 대신 <link>로 — preload 스캐너가 일찍 발견 -->
-<!-- 굵기 셋(400·500·700)만, 유니코드 조각 폰트로 받는다. 굵기를 늘리면 조각 수가 그만큼 는다. -->
+<!-- Pretendard: @import(직렬·렌더블로킹) 대신 <link>로 — preload 스캐너가 일찍 발견. 글꼴은 이것 하나다 -->
+<!-- dynamic-subset: 화면에 나온 글자의 유니코드 조각만 받는다. 굵기는 가변 글꼴 하나로 다 된다 -->
 <!-- ⚠️ media="print" + onload 는 오타가 아니다 — 이 CSS 를 '렌더 블로킹에서 뺀다'.
      rel="stylesheet" 그대로 두면 첫 픽셀이 jsdelivr 왕복 뒤로 밀린다(2026-08-30 실측:
      교대 A/B N=6 에서 FCP -444ms · DCL -268ms, 4G+CPU4배).
      시각적으로 잃는 게 없는 이유: 이 CSS 의 @font-face 가 전부 font-display:swap 이라
      폴백으로 먼저 그렸다가 교체되는 깜빡임은 '지금도 이미' 일어난다. 첫 페인트만 앞당겨질 뿐이다.
-     바이트·요청 수도 같다.
      ⚠️ rel="stylesheet" 단독으로 되돌리지 말 것. test_head.js 가 이 배선을 검사한다. -->
-<link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/400.css" rel="stylesheet" media="print" onload="this.media='all'">
-<link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/500.css" rel="stylesheet" media="print" onload="this.media='all'">
-<link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/700.css" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- 큰 숫자와 제목에만 쓰는 포스터 글꼴. 배선(비블로킹, 정확한 버전, 조각 폰트)은 위와 같다 -->
-<link href="https://cdn.jsdelivr.net/npm/@fontsource/black-han-sans@5.2.6/index.css" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/400.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/500.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/700.css" rel="stylesheet"></noscript>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet"></noscript>
 <!-- defer: HTML 파싱을 막지 않음(헤더·스피너 즉시 페인트). DOMContentLoaded 이후에만 쓰여 안전.
      ⚠️ 한 화면에서만 쓰는 라이브러리를 여기에 추가하지 말 것 — defer는 DOMContentLoaded를 막으므로
      그 파일이 첫 DB 요청 앞에 줄을 선다(차트 라이브러리가 그랬다, 2026-08-24 실측). -->
@@ -56,215 +51,227 @@ const SUPABASE_ANON = "sb_publishable_phZGH7odPTBoB4z8FQF_4A_mO2ltQ6J";
 const FAMILY_EMAIL  = "1226cjw@gmail.com";
 </script>
 <style>
-/* 글꼴은 위 <head>의 <link>로 로드 (여기서 @import 하면 직렬·렌더블로킹) */
-
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 
 /* ══════════════════════════════════════════════════════════════
-   디자인 토큰 — 라이트가 기본, 다크는 OS 설정일 때만
-   기준 화면: 벽달력 시안(2026-12-26, docs/superpowers/specs/2026-12-26-wall-calendar-design.md)
+   디자인 토큰 — 라이트가 기본, 다크는 OS 설정일 때만(와 덧칠하는 브라우저, applyLook)
+   기준 화면: 폰 기본 앱처럼 묶은 카드(2026-12-27, docs/superpowers/specs/2026-12-27-modern-mobile-design.md)
    검사: node scripts/check_theme.js
 
    ⚠️ 색마다 뜻이 정해져 있다. 늘리지 말 것.
-      ① --yel 노랑: 오늘, 정우(첫째 사람), 그 화면의 주 버튼
+      ① --yel 노랑: 정우(첫째 사람), 이번 달, 가장 많이 쓴 것, 적기 버튼
       ② --exp 빨강: 일요일, 예산을 넘음, 곧 나갈 고정 지출, 지우기
       ③ --inc 파랑: 토요일, 지현(둘째 사람), 들어온 돈
       ④ --s1..3 연말정산 결제수단. 나머지는 전부 무채색이다.
    ══════════════════════════════════════════════════════════════ */
 :root{
   color-scheme:light dark;   /* 자체 다크가 있다고 알린다 — 'light' 만 적으면 다크가 없는 줄 알고 브라우저가 멋대로 어둡게 칠한다 */
-  --bg:#FFFFFF;
-  --fill:#F1F2F4;      /* 상자·고른 날 */
-  --fill-2:#E6E7EA;    /* 막대 바탕·눌림 */
-  --ink:#000000;       /* 본문·제목·선택됨 */
-  --rule:#000000;      /* 구역을 가르는 3px 선, 버튼과 입력칸의 2px 테두리 */
-  --ink-2:#55585E;     /* 보조 글 */
-  --ink-3:#6B6E75;     /* 입력 예시 */
+  --bg:#F2F3F5;        /* 화면 바탕 */
+  --panel:#FFFFFF;     /* 카드·시트 */
+  --bar:#FFFFFF;       /* 떠 있는 메뉴 */
+  --bar-on:#EBEDF0;    /* 떠 있는 메뉴에서 고른 것 */
+  --fill:#EFF0F3;      /* 입력칸·버튼·아이콘 바탕 */
+  --fill-2:#E4E6EA;    /* 고르는 판·막대 바탕 */
+  --thumb:#FFFFFF;     /* 고르는 판에서 고른 것 */
+  --solid:#17191C;     /* 채운 버튼·안내·오늘. 위 글자는 --on-solid */
+  --on-solid:#FFFFFF;
+  --ink:#17191C;       /* 본문·제목 */
+  --num:#17191C;       /* 금액·결론 문장 */
+  --ink-2:#5A606A;     /* 보조 글 */
+  --ink-3:#646A74;     /* 입력 예시 */
   --dim:#B5B8BE;       /* 글이 아닌 것만: 못 누르는 화살표, 빈 금액 0, 안 쓴 날의 점 */
-  --line:#C9CCD1;      /* 1px 룰선, 지난달 막대 */
-  --line-2:#85888E;    /* 점선·밑줄 */
-  --yel:#FFD42E;       /* 노랑 바탕. 글자색으로 쓰지 않는다 */
-  --on-yel:#000000;
+  --line:#E9EAED;      /* 1px 룰선 */
+  --line-2:#9097A1;    /* 점선·눈금 */
+  --gray:#C3C8D0;      /* 견주려고 놓은 막대(지난달, 다른 요일, 예산 없는 지출) */
+  --yel:#FFD033;       /* 노랑 바탕. 글자색으로 쓰지 않는다 */
+  --on-yel:#17191C;
   --exp:#D3222E;
-  --inc:#1B56B8;
+  --inc:#1F5FC4;
   --warn:#9A5B14;      /* 경고 카드 */
-  --solid:#000000;     /* 고른 것·채운 버튼·오늘의 바탕 */
-  --on-ink:#FFFFFF;    /* 그 위 글자 */
-  --pink:#FDEBEC; --on-pink:#B0141F;   /* 홈의 알림 줄 */
-  --syn:none;          /* 포스터 글꼴은 굵기가 하나라 억지로 굵게 하지 않는다. 앱 글꼴을 못 쓰는 폰(.nf)에서는 폰 글꼴이 가늘어 보여 켠다 */
-  --poster:'Black Han Sans','IBM Plex Sans KR','Noto Sans KR',sans-serif;   /* 큰 숫자와 제목. 굵기는 하나뿐이다 */
-  /* 연말정산 막대의 세 색(체크·신용·현금영수증) — validate_palette.js 로 확인(surface #FFFFFF). 빨강·초록 예약색은 쓰지 않는다 */
+  --pink:#FCE9EA; --on-pink:#A8131E;   /* 홈의 알림 줄 */
+  /* 연말정산 막대의 세 색(체크·신용·현금영수증) — validate_palette.js 로 확인. 빨강·초록 예약색은 쓰지 않는다 */
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a;
   /* 면을 칠하는 값. 색 이름에 p- 를 붙인 것이고, 다크에서만 같은 색의 그림이 한 장 덮인다(아래 '덧칠 막기') */
-  --p-yel:var(--yel); --p-ink:var(--ink); --p-solid:var(--solid); --p-exp:var(--exp); --p-inc:var(--inc); --p-fill:var(--fill); --p-fill-2:var(--fill-2);
-  --p-line:var(--line); --p-ink-2:var(--ink-2); --p-ink-3:var(--ink-3); --p-pink:var(--pink);
-  --p-s1:var(--s1); --p-s2:var(--s2); --p-s3:var(--s3);
+  --p-yel:var(--yel); --p-on-yel:var(--on-yel); --p-bar:var(--bar); --p-bar-on:var(--bar-on); --p-bg:var(--bg); --p-exp:var(--exp); --p-fill:var(--fill); --p-fill-2:var(--fill-2); --p-gray:var(--gray); --p-inc:var(--inc); --p-ink-2:var(--ink-2); --p-ink-3:var(--ink-3); --p-panel:var(--panel); --p-pink:var(--pink); --p-solid:var(--solid); --p-thumb:var(--thumb); --p-s1:var(--s1); --p-s2:var(--s2); --p-s3:var(--s3); --p-ink:var(--ink);
 }
-/* 다크는 목업보다 한 단계 밝다 — 목업 값(선 1.3~1.7:1, 보조 글 7.8:1)이 어두운 폰 화면에서 잘 안 보인다는 말을 듣고
-   선·상자·막대 바탕·보조 글을 올렸다(2026-12-24). 옛 값으로 내리지 말 것 */
 @media (prefers-color-scheme:dark){
   :root{
     color-scheme:dark;
-    --bg:#101215;
-    --fill:#22262C;
-    --fill-2:#353A42;
-    --ink:#E9EBEE;
-    --num:#CDD3DA;       /* 다크의 금액·결론 문장 — 맨 아래 '다크의 굵은 글씨' */
-    --rule:#6F7883;      /* 선까지 희면 눈이 부시다 */
-    --ink-2:#B4BAC2;
-    --ink-3:#959CA5;
+    --bg:#0E0F12;
+    --panel:#1B1D22;
+    --bar:#2A2E36;
+    --bar-on:#474D58;
+    --fill:#2A2D34;
+    --fill-2:#30343C;
+    --thumb:#545A65;
+    --solid:#545A65;
+    --on-solid:#F0F2F4;
+    --ink:#ECEEF1;
+    --num:#DDE1E6;       /* 다크의 금액·결론 문장 — 맨 아래 '다크의 굵은 글씨' */
+    --ink-2:#B0B6BF;
+    --ink-3:#9BA2AC;
     --dim:#6A717B;
-    --line:#3A4048;
-    --line-2:#7A828D;
-    --yel:#F2C82E;
-    --on-yel:#101215;
-    --exp:#FF7A6B;
-    --inc:#7FB2FF;
+    --line:#2E3139;
+    --line-2:#7A818C;
+    --gray:#5C636F;
+    --yel:#FFD447;
+    --on-yel:#17191C;
+    --exp:#FF8078;
+    --inc:#86B6FF;
     --warn:#D9A054;
-    --solid:#565F6C;     /* 라이트처럼 글자색(여기선 흰색)으로 채우면 눈이 부시고, 덧칠하는 브라우저에서 글자가 사라진다 */
-    --on-ink:#F1F3F5;
-    --pink:#3A2125; --on-pink:#FF9C90;
-    /* 같은 세 색을 다크 서피스(#101215)에 다시 스텝한 것 — 자동 반전이 아니다 */
+    --pink:#3B2325; --on-pink:#FFA9A2;
+    /* 같은 세 색을 다크 서피스에 다시 스텝한 것 — 자동 반전이 아니다 */
     --s1:#3987e5; --s2:#d95926; --s3:#199e70;
     /* ── 덧칠 막기 ── 삼성 인터넷은 이미 어두운 화면도 **바탕색을 한 번 더 어둡게 칠한다**(2026-12-26 폰 사진: 노란 버튼이 갈색, 막대가 검정).
        color-scheme 의 only 도 듣지 않는다. 그림은 건드리지 않으므로 면마다 같은 색의 그림(네모 하나짜리 SVG)을 바탕색 위에 깐다.
-       ⚠️ 그림의 크기 999 를 지우지 말 것 — 크로뮴은 작게 그린 그림을 아이콘으로 보고 색을 뒤집는다(달력의 금액이 희게, 오늘 칸이 연회색으로 바뀌었다).
-       ⚠️ 그림의 색은 위 토큰과 같아야 한다(check_theme.js). 면을 새로 칠할 때도 background:var(--p-…) 로 쓸 것 */
-    --i-yel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23F2C82E'/%3E%3C/svg%3E"); --i-on-yel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23101215'/%3E%3C/svg%3E");   /* 노란 버튼은 글자까지 그림이다(맨 아래 '다크의 굵은 글씨' 안) */
+       ⚠️ 그림의 크기 999 를 지우지 말 것 — 크로뮴은 작게 그린 그림을 아이콘으로 보고 색을 뒤집는다.
+       ⚠️ 그림의 색은 위 토큰과 같아야 한다(check_theme.js). 면을 새로 칠할 때도 background:var(--p-…) 로 쓸 것.
+       카드·시트·바탕은 999px 보다 길 수 있어 그림을 함께 늘린다 — 이어 붙이면 이음매가 선으로 보인다 */
+    --i-yel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23FFD447'/%3E%3C/svg%3E"); --i-on-yel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%2317191C'/%3E%3C/svg%3E");   /* 노란 버튼은 글자까지 그림이다(맨 아래 '다크의 굵은 글씨' 안) */
     --p-yel:var(--i-yel) var(--yel);
-    --p-ink:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23E9EBEE'/%3E%3C/svg%3E") var(--ink);
-    --p-solid:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23565F6C'/%3E%3C/svg%3E") var(--solid);
-    --p-exp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23FF7A6B'/%3E%3C/svg%3E") var(--exp);
-    --p-inc:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%237FB2FF'/%3E%3C/svg%3E") var(--inc);
-    --p-fill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%2322262C'/%3E%3C/svg%3E") var(--fill);
-    --p-fill-2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23353A42'/%3E%3C/svg%3E") var(--fill-2);
-    --p-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%233A4048'/%3E%3C/svg%3E") var(--line);
-    --p-ink-2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23B4BAC2'/%3E%3C/svg%3E") var(--ink-2);
-    --p-ink-3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23959CA5'/%3E%3C/svg%3E") var(--ink-3);
-    --p-pink:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%233A2125'/%3E%3C/svg%3E") var(--pink);
+    --p-on-yel:var(--i-on-yel) var(--on-yel);
+    --p-bar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%232A2E36'/%3E%3C/svg%3E") 0 0/max(100%,999px) max(100%,999px) var(--bar);
+    --p-bar-on:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23474D58'/%3E%3C/svg%3E") var(--bar-on);
+    --p-bg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%230E0F12'/%3E%3C/svg%3E") 0 0/max(100%,999px) max(100%,999px) var(--bg);
+    --p-exp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23FF8078'/%3E%3C/svg%3E") var(--exp);
+    --p-fill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%232A2D34'/%3E%3C/svg%3E") var(--fill);
+    --p-fill-2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%2330343C'/%3E%3C/svg%3E") var(--fill-2);
+    --p-gray:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%235C636F'/%3E%3C/svg%3E") var(--gray);
+    --p-inc:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%2386B6FF'/%3E%3C/svg%3E") var(--inc);
+    --p-ink-2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23B0B6BF'/%3E%3C/svg%3E") var(--ink-2);
+    --p-ink-3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%239BA2AC'/%3E%3C/svg%3E") var(--ink-3);
+    --p-panel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%231B1D22'/%3E%3C/svg%3E") 0 0/max(100%,999px) max(100%,999px) var(--panel);
+    --p-pink:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%233B2325'/%3E%3C/svg%3E") var(--pink);
+    --p-solid:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23545A65'/%3E%3C/svg%3E") var(--solid);
+    --p-thumb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23545A65'/%3E%3C/svg%3E") var(--thumb);
     --p-s1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%233987e5'/%3E%3C/svg%3E") var(--s1);
     --p-s2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23d95926'/%3E%3C/svg%3E") var(--s2);
     --p-s3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23199e70'/%3E%3C/svg%3E") var(--s3);
+    --p-ink:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23ECEEF1'/%3E%3C/svg%3E") var(--ink);
   }
 }
 
-.nf{--syn:weight}   /* checkFont() 가 붙인다 */
 html{font-size:16px;-webkit-text-size-adjust:100%}
 body{
-  /* 굵기는 400·500·700 셋뿐이다. 550 처럼 사이 값을 쓰면 브라우저가 700 으로 올린다 */
-  font-family:'IBM Plex Sans KR','Noto Sans KR',-apple-system,sans-serif;
-  background:var(--bg);color:var(--ink);
-  font-size:.9375rem;line-height:1.5;-webkit-font-smoothing:antialiased;
+  font-family:'Pretendard Variable','Pretendard',-apple-system,'Noto Sans KR',sans-serif;
+  background:var(--p-bg);color:var(--ink);
+  font-size:1rem;line-height:1.5;-webkit-font-smoothing:antialiased;
   word-break:keep-all;overflow-wrap:break-word;
   font-variant-numeric:tabular-nums; /* 금액·날짜 숫자 폭 고정 — 목록 정렬감 */
 }
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
 
+/* 아래 여백 = 떠 있는 메뉴(62) + 그 아래 틈(12) + 숨 쉴 자리 */
 .app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 button{font:inherit;letter-spacing:inherit;cursor:pointer;border:none;background:none;color:inherit}
 
-/* ── 버튼 ── 앱의 모든 네모 버튼은 이 모양 하나다. .k = 채운 것(그 화면의 주 동작) */
+/* ── 카드 ── 한 덩어리로 읽을 것을 하나로 묶는다. 마크업에 직접 쓰지 않고 groupCards() 가 구역 제목·목록을 보고 묶는다 */
+.card,.day,.nolim{background:var(--p-panel);border-radius:20px;padding:6px 16px;margin-top:12px}
+.card>:last-child{border-bottom:0}
+.card>.b-w:first-child,.card>.rl:first-child{border-top:0}
+.sec{padding:0 16px}
+/* 카드 밖의 글은 카드 안의 글보다 조금만 들여 쓴다 */
+.sec>.big,.sec>.big-s,.sec>.h-s,.sec>.hm,.sec>.hm-s,.sec>.say,.sec>.lgd,.sec>.hero,.sec>.ty-cap,.sec>.rl,.sec>.al-m,.sec>.b-lk{margin-left:4px;margin-right:4px}
+
+/* ── 버튼 ── 앱의 모든 네모 버튼은 이 모양 하나다. 채운 것(그 자리의 주 동작)만 --solid */
 .s-x,.picker-cl,.wc-btn,.b-go,.l-edit button,.a-fit,.fx-b,.m-add button,.m-save{
-  min-height:44px;padding:0 14px;border:2px solid var(--rule);border-radius:4px;
-  font-size:.9375rem;font-weight:700;color:var(--ink);white-space:nowrap;flex-shrink:0;
+  min-height:44px;padding:0 15px;border-radius:12px;background:var(--p-fill);
+  font-size:.9375rem;font-weight:600;color:var(--ink);white-space:nowrap;flex-shrink:0;transition:opacity .15s;
 }
-.s-x:active,.picker-cl:active,.b-go:active,.a-fit:active,.fx-b:active,.m-add button:active,.m-save:active{border-color:var(--ink)}
-.wc-btn,.l-edit button{background:var(--p-solid);border-color:transparent;color:var(--on-ink)}
+.s-x,.picker-cl{border-radius:22px}
+.s-x:active,.picker-cl:active,.wc-btn:active,.b-go:active,.l-edit button:active,.a-fit:active,.fx-b:active,.m-add button:active,.m-save:active{opacity:.6}
+.wc-btn,.l-edit button,.fx.dt .fx-b{background:var(--p-solid);color:var(--on-solid)}
+.l-edit button.o{background:var(--p-fill);color:var(--ink)}
 .wc-btn:disabled{opacity:.5}
 /* 입력칸 */
 .inp,.search-inp,.l-edit input,.m-add input,.auth-pw{
-  width:100%;height:46px;padding:0 12px;border:2px solid var(--rule);border-radius:4px;
-  background:var(--bg);color:var(--ink);font-family:inherit;font-size:1rem;outline:none;appearance:none;transition:border-color .15s;
+  width:100%;height:48px;padding:0 14px;border:2px solid transparent;border-radius:12px;
+  background:var(--p-fill);color:var(--ink);font-family:inherit;font-size:1rem;outline:none;appearance:none;transition:border-color .15s;
 }
-.inp:focus,.search-inp:focus,.l-edit input:focus,.m-add input:focus,.auth-pw:focus{border-color:var(--ink)}
+.inp:focus,.search-inp:focus,.l-edit input:focus,.m-add input:focus,.auth-pw:focus{border-color:var(--ink-2)}
 input::placeholder{color:var(--ink-3);opacity:1}
 
 /* ── 헤더 ── */
 .hd{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:10px 20px 6px;
-  background:var(--bg);
+  padding:8px 14px 4px 20px;
+  background:var(--p-bg);
   position:sticky;top:0;z-index:20;
 }
-.hd-t{font-family:var(--poster);font-weight:700;font-synthesis:var(--syn);font-size:1.625rem;line-height:44px;letter-spacing:-.01em}
-.hd-r{display:flex;align-items:center;gap:14px;margin-left:auto}
-.hd-add{min-height:44px;padding:0 22px;border-radius:4px;background:var(--p-yel);color:var(--on-yel);font-size:1rem;font-weight:700}
-.hd-add:active{opacity:.8}
+.hd-t{font-weight:700;font-size:1.5rem;line-height:44px;letter-spacing:-.01em}
+.hd-r{display:flex;align-items:center;margin-left:auto}
 /* 누구 것을 볼지 — 홈·내역·예산·분석이 함께 쓰는 왼쪽 위 메뉴 */
 .who{position:relative}
-.who-b{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:700}
-.who-b svg{width:16px;height:16px}
-.who-m{display:none;position:absolute;left:0;top:48px;min-width:132px;background:var(--bg);border:2px solid var(--rule);flex-direction:column}
+.who-b{display:flex;align-items:center;gap:5px;min-height:44px;font-size:1.125rem;font-weight:600}
+.who-b svg{width:16px;height:16px;color:var(--ink-2);transition:transform .15s}
+.who.open .who-b svg{transform:rotate(180deg)}
+.who-m{display:none;position:absolute;left:-8px;top:48px;min-width:160px;padding:6px;border-radius:18px;background:var(--p-bar);box-shadow:0 8px 28px rgba(0,0,0,.24);flex-direction:column}
 .who.open .who-m{display:flex}
-.who-m button{min-height:46px;padding:0 14px;text-align:left;font-weight:700}
-.who-m button.on{background:var(--p-solid);color:var(--on-ink)}
-.hd-btn{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink-2);transition:color .15s}
-.hd-btn:active,.hd-btn.on{color:var(--ink)}
-.hd-btn svg{width:22px;height:22px}
+.who-m button{min-height:46px;padding:0 14px;border-radius:12px;text-align:left;font-weight:500}
+.who-m button.on{background:var(--p-bar-on);font-weight:600}
+.hd-btn{position:relative;width:44px;height:44px;display:grid;place-items:center;transition:opacity .15s}
+.hd-btn:active{opacity:.6}
+.hd-btn svg{width:23px;height:23px}
 .hd-btn .x,.hd-btn.on .o{display:none}
 .hd-btn.on .x{display:block}
 
 /* ── 터치 영역 넓히기 ── 보이는 크기는 그대로 두고 **누르는 영역만** ::after 로 키운다(audit_ux.js 가 실측한다).
    ⚠️ 가로 확장은 이웃 대상과의 간격 절반 이하로 둘 것 — 넘으면 옆 버튼을 누른 게 이 버튼으로 간다. */
-.m-del,.m-ico,.sec-a{position:relative}
-.hd-btn::after{content:"";position:absolute;inset:-6px -7px}
-.m-del::after{content:"";position:absolute;inset:-8px -4px}                           /* 옆 셀렉트와 8px */
-.m-ico::after{content:"";position:absolute;inset:-5px}
+.m-del,.m-ico,.sec-a,.seg button{position:relative}
+.m-del::after{content:"";position:absolute;inset:-6px -4px}                           /* 옆 셀렉트와 8px */
+.m-ico::after{content:"";position:absolute;inset:-4px}
 .sec-a::after{content:"";position:absolute;inset:-13px -8px}
+.seg button::after{content:"";position:absolute;inset:-3px 0}
 
-/* ── 네비 (하단 고정 탭바) ──
-   선택 표시는 색이 아니라 글자 굵기와 잉크다. */
-.nav{
-  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
-  width:100%;max-width:480px;
-  display:flex;
-  background:var(--bg);
-  border-top:3px solid var(--rule);
-  padding:2px 4px calc(8px + env(safe-area-inset-bottom,0px));
-  z-index:30;
-}
+/* ── 네비 ── 바닥에서 띄운 알약 메뉴와 그 옆의 적기 버튼(iOS·One UI 의 떠 있는 막대).
+   --w = 본문 폭. 넓은 화면에서도 둘이 본문 안에 놓인다 */
+.nav,.fab{position:fixed;z-index:30;--w:min(480px,100%);bottom:calc(12px + env(safe-area-inset-bottom,0px));height:62px;border-radius:31px;box-shadow:0 6px 22px rgba(0,0,0,.18)}
+.nav{left:calc(50% - var(--w)/2 + 16px);width:calc(var(--w) - 106px);display:flex;padding:5px;background:var(--p-bar)}
 .tab{
-  flex:1;min-width:0;display:grid;justify-items:center;gap:2px;
-  padding:8px 0 3px;font-size:.75rem;font-weight:500;color:var(--ink-2);transition:color .15s;
+  flex:1;min-width:0;display:grid;align-content:center;justify-items:center;gap:1px;border-radius:26px;
+  font-size:.6875rem;font-weight:500;line-height:1.3;color:var(--ink-2);transition:color .15s;
 }
-.tab.on{color:var(--ink);font-weight:700}
+.tab.on{background:var(--p-bar-on);color:var(--ink);font-weight:600}
 .tab:active{color:var(--ink)}
 .tab-ic{display:block;height:23px}
 .tab-ic svg{display:block;width:23px;height:23px}
+.fab{right:calc(50% - var(--w)/2 + 16px);width:62px;background:var(--p-yel);transition:transform .15s}
+.fab:active{transform:scale(.94)}
+.fab::before,.fab::after{content:"";position:absolute;left:21px;top:30px;width:20px;height:2.5px;border-radius:2px;background:var(--p-on-yel)}
+.fab::after{transform:rotate(90deg)}
+/* 메뉴 뒤로 글자가 비치지 않게 바닥을 바탕색으로 덮는다 */
+.app::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(82px + env(safe-area-inset-bottom,0px));background:var(--p-bg);z-index:19;pointer-events:none}
 
 /* ── 한 번 누르는 이름표 ── */
-.pill{
-  flex-shrink:0;min-height:44px;padding:0 13px;border-radius:4px;
-  font-weight:500;border:2px solid var(--rule);white-space:nowrap;transition:background .15s;
-}
-.pill:active{background:var(--p-fill)}
-.sec{padding:0 20px}
+.pill{flex-shrink:0;min-height:44px;padding:0 15px;border-radius:22px;background:var(--p-fill);font-size:.9375rem;font-weight:500;white-space:nowrap;transition:opacity .15s}
+.pill:active{opacity:.6}
 .g{color:var(--inc)}.r{color:var(--exp)}.w{color:var(--warn)}
 
 /* ── 기간 (‹ 12월 ›) ── */
 .two{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:14px 0 12px}
-.two b{display:block;font-size:1.125rem;font-weight:700}
-.pnav{display:flex;align-items:center;margin:2px 10px 0}
+.two b{display:block;font-size:1.125rem;font-weight:600}
+.pnav{display:flex;align-items:center;margin:2px 6px 0}
 .pnav button{width:44px;height:44px;flex-shrink:0;display:grid;place-items:center}
 .pnav button svg{width:20px;height:20px}
 .pnav button:disabled{color:var(--dim)}
-.pnav-t{flex:1;min-width:0;min-height:44px;display:grid;place-items:center;text-align:center;font-weight:700;cursor:pointer}
-.pnav .f-all{width:auto;padding:0 10px;font-weight:500;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.pnav-t{flex:1;min-width:0;min-height:44px;display:grid;place-items:center;text-align:center;font-size:.9375rem;font-weight:600;cursor:pointer}
+.pnav .f-all{width:auto;padding:0 10px;font-size:.875rem;font-weight:500;color:var(--ink-2);white-space:nowrap}
 /* 화면의 결론 — 큰 제목과 그 아랫줄 */
-.big{font-family:var(--poster);font-weight:700;font-synthesis:var(--syn);font-size:2.0625rem;line-height:1.16;letter-spacing:-.01em;margin:2px 0 4px;white-space:pre-line}
-.big-s{line-height:1.5}
-.big-s button{text-decoration:underline;text-underline-offset:3px;font-weight:700;min-height:32px}
-/* 포스터 글꼴의 날짜 숫자. 요일 색은 .d0(일) .d6(토) */
-.num{display:block;font-family:var(--poster);font-weight:700;font-synthesis:var(--syn);line-height:.9;letter-spacing:-.01em}
+.big,.hm-h{font-weight:700;font-size:1.75rem;line-height:1.28;letter-spacing:-.01em;white-space:pre-line;color:var(--num);font-variant-numeric:proportional-nums}
+.big{margin-top:6px;margin-bottom:4px}
+.big-s,.hm-s{line-height:1.5;font-size:.9375rem;color:var(--ink-2)}
+.big-s button,.hm-s button{text-align:left;font-weight:600;color:var(--ink);min-height:32px}
+/* 날짜 숫자. 요일 색은 .d0(일) .d6(토) */
+.num{font-size:1.0625rem;font-weight:700;color:var(--num)}
 .d0{color:var(--exp)}.d6{color:var(--inc)}
 
 /* ── 내역 검색 ── */
-.searchw{padding:12px 20px 10px}
+.searchw{padding:12px 16px 0}
 .searchw>div{position:relative}
-.search-inp{padding:0 46px 0 40px}
-.search-i{position:absolute;left:13px;top:50%;margin-top:-9px;width:18px;height:18px;pointer-events:none}
+.search-inp{padding:0 46px 0 42px;border-radius:14px;background:var(--p-panel)}
+.search-i{position:absolute;left:15px;top:50%;margin-top:-9px;width:18px;height:18px;pointer-events:none;color:var(--ink-2)}
 .search-x{
-  position:absolute;right:2px;top:2px;width:42px;height:42px;
+  position:absolute;right:3px;top:3px;width:42px;height:42px;
   color:var(--ink-2);display:flex;align-items:center;justify-content:center;
 }
 .search-x svg{width:18px;height:18px}
@@ -272,217 +279,222 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .lb,.h-l,.flb{font-size:.875rem;font-weight:500;color:var(--ink-2)}
 .cnt{display:flex;justify-content:space-between;gap:12px;font-size:.8125rem;color:var(--ink-2)}
 
-/* ── 날짜 묶음 ── 왼쪽에 큰 날짜, 오른쪽에 그날 내역 */
-.day{display:flex;gap:10px;padding:10px 0 8px;border-top:3px solid var(--rule)}
-.day-l{width:78px;flex:none;font-size:.8125rem}
-.day-l .num{font-size:2.75rem;margin-bottom:4px}
-.day-l b{display:block;font-weight:700}
-.day-l small{display:block;font-size:.8125rem;color:var(--ink-2)}
+/* ── 날짜 묶음 ── 하루가 카드 하나. 윗줄에 날짜와 그날 합계 */
+.day-l{display:flex;align-items:baseline;gap:6px;padding:8px 0 2px;font-size:.875rem;color:var(--ink-2)}
+.day-l b{font-weight:500}
+.day-l small{margin-left:auto;font-size:.875rem}
+.day .item{min-height:56px;padding:8px 0;border:0}
+/* 홈의 목록 — 한 카드 안에서 왼쪽이 날짜, 오른쪽이 그날 것 */
+.day.ln{display:flex;gap:12px;margin:0;padding:8px 0;border-radius:0;border-top:1px solid var(--line);background:none}
+.day.ln:first-child{border-top:0}
+.day.ln .day-l{width:76px;flex:none;flex-direction:column;gap:0;padding:8px 0 0;font-size:.8125rem}
+.day.ln .num{font-size:1rem;line-height:1.4}
+.day-l .r{color:var(--exp)}
 .day-r{flex:1;min-width:0}
-.day .item{min-height:48px;padding:5px 0;border:0}
-/* 한 줄짜리 내역(홈) */
-.day.ln{padding:10px 0;border-top:0;border-bottom:1px solid var(--line)}
-.day.ln .num{font-size:2.25rem}
-.ln-r{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:34px;text-align:left}
+.ln-r{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;text-align:left}
 .ln-r:active{opacity:.55}
 .ln-r span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ln-r span:last-child{font-weight:700;white-space:nowrap}
-.ln-r.r span{color:var(--exp)}
+.ln-r span:last-child{font-weight:600;white-space:nowrap}
+.ln-r.r{color:inherit}
+.ln-r.r span:last-child{color:var(--exp)}
 /* 행 하나가 버튼 하나 — 누르면 수정 시트가 열리고, 삭제는 그 안에 있다. 안의 요소는 전부 span 이다(버튼 안에 div 는 안 된다) */
 .item{
-  display:flex;gap:10px;align-items:center;width:100%;text-align:left;
-  padding:12px 0;border-bottom:1px solid var(--line);transition:opacity .15s;
+  display:flex;gap:12px;align-items:center;width:100%;text-align:left;
+  padding:10px 0;border-bottom:1px solid var(--line);transition:opacity .15s;
 }
 .item:active{opacity:.55}
-.i-ic{width:26px;height:26px;flex:none;display:grid;place-items:center;font-size:1.25rem;line-height:1}
+.i-ic{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--p-fill);font-size:1.1875rem;line-height:1}
 .i-bd{flex:1;min-width:0}
 .i-t,.i-sub{display:block}
 .i-t{font-weight:500;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .i-t.wr{white-space:normal}
 .i-sub{font-size:.8125rem;color:var(--ink-2);overflow-wrap:anywhere}
 .i-sub.r{color:var(--exp)}
-.i-amt{font-size:1rem;font-weight:700;white-space:nowrap}
-.i-go{width:20px;height:20px;flex-shrink:0}
+.i-amt{font-size:1rem;font-weight:600;white-space:nowrap}
+.i-go{width:18px;height:18px;flex-shrink:0;color:var(--ink-2)}
 
 /* ── 맨 위 숫자 ── .s = 예산·고정 지출의 작은 것
    ⚠️ 금액의 자간은 -.01em 보다 좁히지 말 것 — -.045em 일 때 숫자가 붙고 '원'과의 틈이 0.6px 뿐이었다(2026-12-25 사용자 지적). check_theme.js 가 잡는다 */
-.hero{padding:14px 0 4px}
+.hero{padding:16px 0 4px}
 .h-l{display:block;line-height:1.40625rem}
-.h-v{font-family:var(--poster);font-synthesis:var(--syn);font-size:2.5rem;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:3px 0 6px;font-variant-numeric:proportional-nums}   /* 혼자 서는 큰 숫자 — 자리 맞춤 숫자는 1 앞이 비어 들여 쓴 것처럼 보인다 */
-.h-v small{font-size:1em;font-weight:700;margin-left:.04em;font-variant-numeric:tabular-nums}
-.hero.s{padding-top:14px}
-.hero.s .h-v{font-size:2.25rem}
-.h-p b,.h-s b{font-weight:700}
+.h-v{font-size:2.125rem;font-weight:700;letter-spacing:-.01em;line-height:1.2;margin:2px 0 6px;font-variant-numeric:proportional-nums}   /* 혼자 서는 큰 숫자 — 자리 맞춤 숫자는 1 앞이 비어 들여 쓴 것처럼 보인다 */
+.h-v small{font-size:1em;font-weight:inherit;margin-left:.04em}
+.hero.s .h-v{font-size:1.875rem}
+.h-p b,.h-s b{font-weight:600}
 .h-s{font-size:.8125rem;color:var(--ink-2)}
 .h-s b{color:var(--ink)}
-.h-s.pad{padding:14px 0}
+.h-s.pad{padding:8px 0 12px}
 /* 권하는 상자 */
-.nolim{border-top:3px solid var(--rule);padding:14px 0;margin-top:12px}
-.nolim p{margin-bottom:10px}
+.nolim{padding:16px}
+.nolim p{margin-bottom:12px}
+.fs .nolim{padding:0;background:none}
 
 /* ── 홈 누적 지출 선 ── 옆으로 문지르면 그날 값, 위아래는 화면 스크롤 */
-.ch{display:block;width:100%;margin-top:12px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.ch{display:block;width:100%;margin-top:8px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .ch text{font-size:12px;fill:var(--ink-2)}   /* ⚠️ 바탕색 테두리를 두르지 말 것 — 브라우저가 강제로 어둡게 칠하면 테두리만 하얗게 남는다. 글자는 선을 피해 놓는다(homeChart) */
-.ch .ch-me{fill:var(--ink);font-weight:700}
-.ch .ch-n{font-size:13px;font-weight:700}
+.ch .ch-me{fill:var(--num);font-weight:600}
+.ch .ch-n{font-size:13px;font-weight:600}
 .ch .ch-x{font-size:12.5px}
-.ch-tip{font-size:.8125rem;color:var(--ink-2)}
-@media(max-width:374px){ .ch-tip{min-height:3em} }   /* 좁은 폰에서만 두 줄이 된다 — 짚는 동안 아래가 밀리지 않게 자리를 비워 둔다 */
-.ch-tip b{color:var(--ink);font-weight:700}
+.ch-tip{font-size:.8125rem;color:var(--ink-2);padding-bottom:10px}
+@media(max-width:374px){ .ch-tip{min-height:3.8em} }   /* 좁은 폰에서만 두 줄이 된다 — 짚는 동안 아래가 밀리지 않게 자리를 비워 둔다 */
+.ch-tip b{color:var(--ink);font-weight:600}
 
-/* ── 구역 제목 ── 위에 3px 선. 오른쪽은 작은 글(small)이나 밑줄 버튼(.sec-a) */
+/* ── 구역 제목 ── 카드의 첫 줄. 오른쪽은 작은 글(small)이나 글자 버튼(.sec-a) */
 .sec-t{
   display:flex;justify-content:space-between;align-items:center;gap:10px;
-  margin-top:14px;padding:12px 0 6px;border-top:3px solid var(--rule);
-  font-size:1.0625rem;font-weight:700;letter-spacing:-.01em;line-height:1.35;
+  padding:10px 0 6px;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em;line-height:1.35;
 }
 .sec-t small,.sec-a{font-size:.875rem;font-weight:500;color:var(--ink-2)}
-.sec-a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2);white-space:nowrap}
+.sec-a{white-space:nowrap}
 
 /* ── 홈 ── */
-.hm{display:flex;align-items:flex-end;gap:12px;padding-top:8px}
-.hm .num{font-size:2.875rem;line-height:1;padding-bottom:3px}   /* 6.5rem 이었을 때 숫자만 커서 정작 쓴 돈이 한눈에 안 들어온다는 말을 들었다(2026-12-27). 키우지 말 것 */
-.hm-h{font-size:1.375rem;font-weight:700;line-height:1.3;white-space:pre-line}
-.hm-s{margin-top:12px;line-height:1.5}
-.hm-s button{text-align:left;text-decoration:underline;text-underline-offset:3px;font-weight:700;min-height:32px}
+.hm{padding-top:8px}
+.hm-s{margin-top:6px}
+/* 달 이름, 막대 색의 뜻, 달력·목록 고르기를 한 줄에 — 달력이 폰 한 화면에 들어오게 자리를 아낀다 */
+.hm-t{display:flex;align-items:center;gap:12px;margin:12px 0 0 4px}
+.hm-t .lgd{margin:0;gap:10px;flex-wrap:nowrap;white-space:nowrap}
+.sec>.hm-t>.seg{margin:0 0 0 auto;width:124px;flex:none}
+.hm-t .seg button{min-height:32px;font-size:.875rem}
+.hm-t .seg button::after{inset:-9px 0}
+.hm-t+.card{margin-top:8px}
 /* 알림 한 줄 — 누르면 그 자리로 */
-.al{display:block;width:100%;min-height:44px;margin-top:8px;padding:9px 12px;text-align:left;line-height:1.45;font-weight:500;background:var(--p-pink);color:var(--on-pink)}
+.al{display:block;width:100%;min-height:44px;margin-top:10px;padding:11px 16px;border-radius:14px;text-align:left;font-size:.9375rem;line-height:1.45;font-weight:500;background:var(--p-pink);color:var(--on-pink)}
 .al:active{opacity:.7}
-.al-m{min-height:44px;font-size:.875rem;font-weight:700;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
-.sec>.seg{margin-top:12px}
-/* 달력 — 쓴 만큼 커지는 노란 원. 붉은 동그라미는 나갈 돈 */
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.cal-h{margin-top:8px;border-bottom:1px solid var(--rule);font-size:.8125rem;font-weight:700;text-align:center;line-height:27px}
-.cd{position:relative;height:62px;min-width:0;display:flex;flex-direction:column;align-items:center;border-top:1px solid var(--line)}
-.cd.w0{border-top-color:transparent}
+.al-m{min-height:44px;font-size:.875rem;font-weight:500;color:var(--ink-2)}
+.sec>.seg,.sec>div>.seg{margin-top:12px}
+/* 달력 — 날짜, 금액, 막대 세 줄. 쓴 돈은 노란 막대, 나갈 돈은 빨간 막대이고 길이가 금액이다(예산의 막대와 같은 모양) */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 -8px}
+.cal-h{margin-top:4px;font-size:.75rem;font-weight:500;text-align:center;line-height:24px}
+.cal-h span:not(.d0):not(.d6){color:var(--ink-2)}
+.cd{height:52px;min-width:0;display:flex;flex-direction:column;align-items:center;border-radius:12px}
 .cd.sel{background:var(--p-fill)}
-.cd-n{position:relative;margin-top:3px;min-width:32px;height:28px;display:grid;place-items:center;font-size:1.3125rem;font-weight:700;letter-spacing:-.01em;border-radius:4px}
-.cd.now .cd-n{background:var(--p-solid);color:var(--on-ink)}
-.cd-n svg{position:absolute;left:50%;top:-3px;margin-left:-22px;width:44px;height:35px;stroke:var(--exp)}
-.cd-a{position:relative;width:100%;height:28px;display:grid;place-items:center;font-size:.8125rem;font-weight:500;white-space:nowrap}
-.cd-a i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--p-yel);width:var(--s);height:var(--s)}
-.cd-a b{position:relative;font-weight:500}
-.cd-f{max-width:100%;margin-top:5px;padding:0 1px;font-size:.75rem;font-weight:500;color:var(--exp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal+.sec-t{margin-top:0}
+.cd-n{margin-top:1px;min-width:26px;height:26px;display:grid;place-items:center;border-radius:13px;font-size:.9375rem;font-weight:500}
+.cd.now .cd-n{background:var(--p-solid);color:var(--on-solid);font-weight:600}
+.cd-a{font-size:.71875rem;line-height:14px;color:var(--ink-2);white-space:nowrap}
+.cd-a.r{color:var(--exp)}
+.cd-b{display:flex;gap:2px;margin-top:2px}
+.cd-b i{height:4px;border-radius:2px}
+.cal+.sec-t{border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
 
 /* ── 예산 행 ── 행이 버튼이고, 펼친 내용은 버튼 밖(아래)에 있다 */
 .lgd{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:.8125rem;color:var(--ink-2)}
 .lgd span{display:flex;align-items:center;gap:6px}
-.lgd i{width:18px;height:10px}
-.lgd i.t{width:2px;height:14px;background:var(--p-ink)}
-.b-w{border-top:3px solid var(--rule)}
-.b-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 0;transition:opacity .15s}
+.lgd i{width:9px;height:9px;border-radius:50%}
+.lgd i.t{width:2px;height:13px;border-radius:1px;background:var(--p-ink-2)}
+.b-w{border-top:1px solid var(--line)}
+.b-row{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:13px 0;transition:opacity .15s}
 .b-row:active{opacity:.55}
 .b-bd{flex:1;min-width:0;display:block}
-.b-h{display:flex;align-items:baseline;gap:10px;font-size:1.0625rem}
-.b-nm{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
-.b-nm small{font-size:.8125rem;font-weight:450;color:var(--ink-2)}
-.b-amt{font-weight:700;text-align:right;white-space:nowrap}
-.b-amt em{font-style:normal;font-size:.875rem;font-weight:450;color:var(--ink-2)}
-.b-ch{width:18px;height:18px;flex-shrink:0;transition:transform .15s}
+.b-h{display:flex;align-items:baseline;gap:10px}
+.b-nm{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.b-nm small{font-size:.8125rem;font-weight:400;color:var(--ink-2)}
+.b-amt{font-weight:600;text-align:right;white-space:nowrap}
+.b-amt em{font-style:normal;font-size:.875rem;font-weight:400;color:var(--ink-2)}
+.b-ch{width:18px;height:18px;flex-shrink:0;align-self:center;color:var(--ink-2);transition:transform .15s}
 [aria-expanded="true"]>.b-ch{transform:rotate(180deg)}
-.b-sub{display:block;font-size:.8125rem;line-height:1.4;color:var(--ink-2)}
+.b-sub{display:block;font-size:.8125rem;line-height:1.45;color:var(--ink-2)}
 .b-sub.over,.b-sub.warn,.b-sub.pace{color:var(--exp)}
-.b-more{display:grid;gap:8px;padding:0 0 14px 38px}
-.b-more>.b-spl{font-weight:700}
+.b-more{display:grid;gap:8px;padding:0 0 14px 52px}
+.b-more>.b-spl{font-size:.875rem;font-weight:500;color:var(--ink-2)}
 .b-hist{display:grid;gap:6px;font-size:.8125rem}
-.b-hist>div{display:grid;grid-template-columns:58px 1fr 62px;align-items:center;gap:10px}
-.b-hist b{font-weight:700;text-align:right;white-space:nowrap}
+.b-hist>div{display:grid;grid-template-columns:52px 1fr 58px;align-items:center;gap:10px}
+.b-hist b{font-weight:600;text-align:right;white-space:nowrap}
 .b-hist span:first-child{white-space:nowrap}
 .b-none{display:flex;flex-wrap:wrap;gap:7px;padding:4px 0 12px}
-.b-lk{justify-self:start;min-height:44px;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-align:left}
-.barw{display:block;height:10px;background:var(--p-fill-2)}
-.bar{display:block;height:100%;background:var(--p-ink)}
-/* 막대(사람별로 나눠 칠한다) + '오늘' 눈금. 눈금은 막대보다 위아래로 4px 길다 */
-.l-track{display:block;position:relative;margin:7px 0 6px}
-.l-bar-w{display:flex;height:12px;background:var(--p-fill-2);overflow:hidden}
-.l-pace{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--p-ink)}
+.b-lk{justify-self:start;min-height:44px;font-size:.875rem;font-weight:500;color:var(--ink-2);text-align:left}
+.barw{display:block;height:8px;border-radius:4px;overflow:hidden;background:var(--p-fill-2)}
+.bar{display:block;height:100%;border-radius:4px;background:var(--p-gray)}
+/* 막대(사람별로 나눠 칠한다) + '오늘' 눈금. 눈금은 막대보다 위아래로 3px 길다 */
+.l-track{display:block;position:relative;margin:8px 0 6px}
+.l-bar-w{display:flex;height:8px;border-radius:4px;background:var(--p-fill-2);overflow:hidden}
+.l-pace{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--p-ink-2)}
 .l-bar{display:block;height:100%;flex:none}
 .l-bar.ok{background:var(--p-yel)}
 .l-bar.warn,.l-bar.over{background:var(--p-exp)}
-.l-bar.gr{background:var(--p-ink)}
+.gr{background:var(--p-gray)}
+.out{background:var(--p-exp)}
 .c0{background:var(--p-yel)}.c1{background:var(--p-inc)}.c2{background:var(--p-ink-3)}   /* 첫째·둘째·그 밖의 사람 */
 /* 달마다 쓴 예산(분기·반기·년) */
-.mc-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px;font-weight:700}
-.mc-t small{font-size:.8125rem;font-weight:450;color:var(--ink-2);text-align:right}
-.mc{position:relative;display:flex;gap:12px;height:122px;margin-top:4px;border-bottom:3px solid var(--rule)}
-.mc>i{position:absolute;left:0;right:0;border-top:2px dashed var(--line-2)}
-.mc>div,.mc-n span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
-.mc>div span{position:relative;padding:0 2px;background:var(--bg);font-size:.8125rem;font-weight:500;line-height:1.2;white-space:nowrap}
-.mc>div b{position:relative;display:block;width:100%;background:var(--p-ink)}
+.mc-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 0 4px;font-size:1.0625rem;font-weight:600}
+.mc-t small{font-size:.8125rem;font-weight:400;color:var(--ink-2);text-align:right}
+.mc{position:relative;display:flex;gap:10px;height:122px;margin-top:4px}
+.mc>i{position:absolute;left:0;right:0;border-top:1.5px dashed var(--line-2)}
+.mc>div,.mc-n span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.mc>div span{position:relative;padding:0 2px;background:var(--panel);font-size:.8125rem;font-weight:500;line-height:1.2;color:var(--ink-2);white-space:nowrap}
+.mc>div b{position:relative;display:block;width:100%;border-radius:8px 8px 3px 3px;background:var(--p-gray)}
 .mc>div.over b{background:var(--p-exp)}.mc>div.now b{background:var(--p-yel)}
-.mc-n{display:flex;gap:12px;padding-top:4px;font-size:.8125rem;font-weight:700;white-space:nowrap}
+.mc-n{display:flex;gap:10px;padding-top:6px;font-size:.8125rem;font-weight:500;color:var(--ink-2);white-space:nowrap}
 .mc.y,.mc-n.y{gap:4px}
 .mc.y>div span{font-size:.75rem}
+.mc.y>div b{border-radius:5px 5px 2px 2px}
+.mc-n+.h-s{padding:4px 0 8px}
 .l-edit{display:grid;gap:8px;margin-top:4px}
 .l-edit>div{display:flex;gap:8px}
-.l-edit input{font-weight:700}
+.l-edit input{font-weight:600}
 .l-edit button{flex:1;padding:0 8px;min-height:46px}
-.l-edit button.o{background:var(--bg);border-color:var(--rule);color:var(--ink)}
 
 /* ── 분석 ── */
-.say{font-family:var(--poster);font-synthesis:var(--syn);font-size:1.625rem;font-weight:700;letter-spacing:-.01em;line-height:1.25;padding:16px 0 6px}   /* 화면의 결론 한 문장. 설정 하위 화면의 제목도 쓴다 */
+.say{font-size:1.5rem;font-weight:700;letter-spacing:-.01em;line-height:1.3;padding:14px 0 6px;color:var(--num)}   /* 화면의 결론 한 문장. 설정 하위 화면의 제목도 쓴다 */
 /* 요일별 막대 */
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:6px}
-.wk-b{height:150px;margin-top:10px;border-bottom:3px solid var(--rule)}
-.wk-b div{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:.8125rem;font-weight:500;text-align:center;white-space:nowrap}
-.wk-b i{display:block;background:var(--p-ink)}
-.wk-b i.d0{background:var(--p-exp)}.wk-b i.d6{background:var(--p-inc)}.wk-b i.top{background:var(--p-yel)}
-.wk-n{padding-top:5px;font-size:1rem;font-weight:700;text-align:center}
+.wk-b{height:156px;margin-top:6px}
+.wk-b div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;font-size:.8125rem;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.wk-b i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:var(--p-gray)}
+.wk-b i.top{background:var(--p-yel)}
+.wk-n{padding:6px 0 8px;font-size:.875rem;font-weight:500;text-align:center}
 /* 어디서 달라졌나 — 위 막대가 이번 달, 아래 막대가 지난달 이맘때 */
-.df{display:grid;grid-template-columns:62px 1fr 56px 60px;align-items:center;gap:8px;width:100%;min-height:46px;text-align:left;line-height:1.3;border-top:1px solid var(--line)}
+.df{display:grid;grid-template-columns:62px 1fr 56px 60px;align-items:center;gap:8px;width:100%;min-height:52px;text-align:left;line-height:1.3}
 button.df{transition:opacity .15s}
 button.df:active{opacity:.55}
-.df-n{min-width:0;font-weight:700;overflow-wrap:anywhere}
+.df-n{min-width:0;font-size:.9375rem;font-weight:500;overflow-wrap:anywhere}
 .df-x{display:grid;gap:3px}
-.df-x i{display:block;height:11px;background:var(--p-ink)}
-.df-x i+i{background:var(--p-line)}
-.df-v{text-align:right;font-weight:500;white-space:nowrap}
-.df-d{text-align:right;font-size:.8125rem;font-weight:700;white-space:nowrap;color:var(--ink-2)}
+.df-x i{display:block;height:8px;border-radius:4px}
+.df-v{text-align:right;font-size:.9375rem;font-weight:600;white-space:nowrap}
+.df-d{text-align:right;font-size:.8125rem;font-weight:500;white-space:nowrap;color:var(--ink-2)}
 .df-d.up{color:var(--exp)}.df-d.dn{color:var(--inc)}
 /* 석 달 점 달력 */
-.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px;margin-top:4px}
-.tri .num{font-size:1.375rem;line-height:1.2}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px;margin-top:4px;padding-bottom:10px}
+.tri .num{display:block;font-size:.9375rem;font-weight:500}
 .tri svg{display:block;width:100%;margin:4px 0}
-.tri b{font-weight:700}
+.tri b{font-size:.9375rem;font-weight:600}
 .tri small{display:block;font-size:.8125rem;color:var(--ink-2)}
 
 /* ── 계좌 ── */
-.a-hd{display:flex;align-items:center;gap:8px;margin-top:14px;padding:12px 0 8px;border-top:3px solid var(--rule);font-size:1.0625rem;font-weight:700}
-.a-hd i{width:18px;height:10px}
-.a-hd b{margin-left:auto;font-weight:700}
+.a-hd{display:flex;align-items:center;gap:8px;padding:10px 0 6px;font-size:.9375rem;font-weight:600}
+.a-hd i{width:9px;height:9px;border-radius:50%}
+.a-hd b{margin-left:auto;font-weight:600}
 .acard{border-top:1px solid var(--line)}
 .acard:first-of-type{border-top:0}
 .a-row{display:flex;align-items:center;gap:12px}
-.a-go{flex:1;min-width:0;text-align:left;padding:12px 0}   /* 이름 쪽을 누르면 그 계좌의 내역으로 */
+.a-go{flex:1;min-width:0;text-align:left;padding:11px 0}   /* 이름 쪽을 누르면 그 계좌의 내역으로 */
 .a-go:active{opacity:.55}
 .a-nm,.a-sub{display:block;overflow-wrap:anywhere}
-.a-nm{font-size:1.0625rem;font-weight:700;letter-spacing:-.01em}
+.a-nm{font-weight:600;letter-spacing:-.01em}
 .a-sub{font-size:.8125rem;color:var(--ink-2)}
-.a-bal{font-size:1.0625rem;font-weight:700;white-space:nowrap}
+.a-bal{font-weight:600;white-space:nowrap}
 .a-fm{padding-bottom:14px}
-.a-fm .inp{margin-top:6px;font-weight:700}
+.a-fm .inp{margin-top:6px;font-weight:600}
 .a-fm .wc-btn{width:100%;min-height:48px}
-.rl{border-top:3px solid var(--rule);margin-top:0;padding-top:14px}
+.rl{margin-top:0;padding-top:14px}
 
 .toast{
-  position:fixed;bottom:calc(84px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);
-  width:calc(100% - 32px);max-width:448px;min-height:48px;
+  position:fixed;bottom:calc(86px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);
+  width:calc(100% - 32px);max-width:448px;min-height:50px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  background:var(--p-solid);color:var(--on-ink);border-radius:4px;padding:5px 16px;
-  font-size:.875rem;font-weight:700;
+  background:var(--p-solid);color:var(--on-solid);border-radius:16px;padding:6px 18px;
+  font-size:.9375rem;font-weight:500;box-shadow:0 6px 22px rgba(0,0,0,.2);
   z-index:70;opacity:0;transition:opacity .22s;   /* 입력 시트(50)·피커(60) 위 — 옛 40 은 시트 뒤에 가려 '필수' 안내가 안 보였다 */
   pointer-events:none;
 }
 .toast.show{opacity:1}
 /* 되돌리기가 달린 안내 — 버튼이 있을 때만 눌린다 */
-.toast.act{padding:2px 6px 2px 16px}
+.toast.act{padding:3px 6px 3px 18px}
 .toast.act.show{pointer-events:auto}
-.t-act{min-height:44px;padding:0 12px;flex-shrink:0;text-decoration:underline;text-underline-offset:3px}
+.t-act{min-height:44px;padding:0 12px;flex-shrink:0;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 /* 시트가 열려 있으면 위쪽에 — 아래는 키보드와 저장 버튼 자리다. --vt 는 syncKb() 가 넣는다 */
 body.sheet-open .toast{bottom:auto;top:calc(72px + var(--vt,0px))}
 
-.empty{text-align:center;padding:40px 0;font-size:.8125rem;color:var(--ink-2)}
+.empty{text-align:center;padding:40px 0;font-size:.875rem;color:var(--ink-2)}
 
 .spin{
   width:24px;height:24px;
@@ -494,56 +506,57 @@ body.sheet-open .toast{bottom:auto;top:calc(72px + var(--vt,0px))}
 /* ── 화면을 다 덮는 시트 ── 입력(.overlay)과 잔액·한도 제안·고정 지출(.fs). 제목줄 .s-top, 바닥 버튼 .s-foot 는 공용
    --kb = 폰 키보드가 가린 높이(syncKb). 시트를 그만큼 줄여 바닥 버튼이 키보드 위에 남는다.
    scroll-padding 은 위 제목줄·바닥 버튼 자리 — 포커스된 칸이 그 뒤로 들어가지 않게 */
-.overlay{display:none;position:fixed;inset:0 0 var(--kb,0px);z-index:50;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;scroll-padding:76px 0 90px}
+.overlay{display:none;position:fixed;inset:0 0 var(--kb,0px);z-index:50;background:var(--p-panel);overflow-y:auto;overscroll-behavior:contain;scroll-padding:76px 0 90px}
 .overlay.open{display:block}
 body.sheet-open{overflow:hidden}
 .sheet{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
-.fs{display:none;position:fixed;inset:0 0 var(--kb,0px);z-index:55;background:var(--bg)}
+.fs{display:none;position:fixed;inset:0 0 var(--kb,0px);z-index:55;background:var(--p-panel)}
 .fs.open{display:block}
 .fs .sheet{height:100%}
 .fs .s-bd{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .s-top{
   display:flex;justify-content:space-between;align-items:center;gap:12px;flex:none;
-  padding:10px 20px 8px;   /* 제목 24 + 건수 18 = 닫기 버튼 42. 둘째 줄이 생겨도 높이가 그대로 — 아래 버튼이 밀리면 잘못 누른다 */
-  background:var(--bg);
+  padding:10px 16px 8px 20px;   /* 제목 24 + 건수 18 = 닫기 버튼 42. 둘째 줄이 생겨도 높이가 그대로 — 아래 버튼이 밀리면 잘못 누른다 */
+  background:var(--p-panel);
   position:sticky;top:0;z-index:2;
 }
-.s-t{font-family:var(--poster);font-synthesis:var(--syn);font-size:1.625rem;line-height:1.2;font-weight:700;letter-spacing:-.01em;min-width:0}
+.s-t{font-size:1.375rem;line-height:1.2;font-weight:700;letter-spacing:-.01em;min-width:0}
 .s-hd{min-width:0;flex:1}
 .s-done{font-size:.75rem;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.s-bd{padding:14px 20px 16px;flex:1;min-height:0}
+.s-bd{padding:12px 20px 16px;flex:1;min-height:0}
 
 .frow{margin-top:16px}
 .s-bd>.frow:first-child{margin-top:0}
-.frow.miss .flb{color:var(--exp);font-weight:700}      /* 저장을 막은 칸 */
+.frow.miss .flb{color:var(--exp);font-weight:600}      /* 저장을 막은 칸 */
 .frow.miss .amtw{border-color:var(--exp)}
 .flb{display:block;margin-bottom:7px}
-.flb-hint{font-weight:450;margin-left:6px}
+.flb-hint{font-weight:400;margin-left:6px}
 /* 금액 — 시트에서 가장 중요한 값이라 크기·굵기와 밑줄로 위계를 준다(색 예산은 늘리지 않는다) */
-.amtw{display:flex;align-items:baseline;border-bottom:3px solid var(--rule)}
+.amtw{display:flex;align-items:baseline;border-bottom:2px solid var(--line-2)}
+.amtw:focus-within{border-color:var(--ink)}
 .amtw input{
   flex:1;min-width:0;border:0;border-radius:0;background:none;outline:none;color:var(--ink);
-  font-family:var(--poster);font-synthesis:var(--syn);font-size:2.625rem;font-weight:700;letter-spacing:-.01em;padding:4px 0;line-height:1.3;
+  font-family:inherit;font-size:2.25rem;font-weight:700;letter-spacing:-.01em;padding:4px 0;line-height:1.3;
 }
 .amtw input::placeholder{color:var(--dim)}
-.amt-u{flex-shrink:0;font-size:1.125rem;font-weight:700;color:var(--ink-2);padding-left:8px}
+.amt-u{flex-shrink:0;font-size:1.125rem;font-weight:500;color:var(--ink-2);padding-left:8px}
 #rowAmount{margin-top:8px}
 .tip{min-height:22px;margin-top:8px;font-size:.875rem;color:var(--ink-2)}
 .tip.r{color:var(--exp)}
 .tip+.frow{margin-top:10px}
-.inp option{background:var(--bg)}
+.inp option{background:var(--panel)}
 
 /* 고르는 버튼 묶음 — 값은 숨은 <select> 에 있고 updateSelBtn() 이 그걸 비춰 그린다 */
-.opts{display:flex;flex-wrap:wrap;gap:7px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
 .opt{
-  min-height:44px;min-width:48px;padding:5px 13px;
-  border:2px solid var(--rule);border-radius:4px;font-size:.9375rem;font-weight:500;line-height:1.25;
+  min-height:44px;min-width:48px;padding:5px 14px;border-radius:12px;background:var(--p-fill);
+  font-size:.9375rem;font-weight:500;line-height:1.25;transition:opacity .15s;
   display:inline-flex;align-items:center;justify-content:center;gap:5px;overflow-wrap:anywhere;
 }
-.opt.on{background:var(--p-solid);border-color:transparent;color:var(--on-ink);font-weight:700}
-.opt:active{border-color:var(--ink)}
+.opt.on{background:var(--p-solid);color:var(--on-solid);font-weight:600}
+.opt:active{opacity:.6}
 .opt.etc{color:var(--ink-2)}
-.opt.etc.on{color:var(--on-ink)}
+.opt.etc.on{color:var(--on-solid)}
 .opt svg{width:14px;height:14px;flex-shrink:0}
 .opts-cat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .opts-cat .opt{padding:5px 6px}
@@ -553,18 +566,18 @@ body.sheet-open{overflow:hidden}
 .opts-row{flex-wrap:nowrap;overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none}
 .opts-row::-webkit-scrollbar{display:none}
 .opts-row .opt{flex:0 0 auto;max-width:220px}
-.opt-tag{font-size:.75rem;font-weight:450;color:var(--ink-2)}
+.opt-tag{font-size:.75rem;font-weight:400;color:var(--ink-2)}
 
 /* 날짜 하루씩 — 한 상자 안에 양옆 화살표, 가운데는 투명 네이티브 입력 */
-.dnav{display:flex;border:2px solid var(--rule);border-radius:4px}
-.dnav-b{width:50px;height:46px;flex-shrink:0;display:grid;place-items:center}
+.dnav{display:flex;border-radius:12px;background:var(--p-fill)}
+.dnav-b{width:50px;height:48px;flex-shrink:0;display:grid;place-items:center}
 .dnav-b svg{width:20px;height:20px}
 .dnav-b:disabled{color:var(--dim);cursor:not-allowed}
 
 /* 날짜 — 네이티브 <input type=date> 를 투명하게 덮고 표시는 .date-disp 가 담당한다.
    브라우저가 그리는 'yyyy. mm. dd.' 는 OS 로케일 소관이라 CSS·lang 속성으로 못 바꾼다(실측).
    검증: node scripts/test_date_field.js */
-.datew{position:relative;flex:1;min-width:0;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.datew{position:relative;flex:1;min-width:0}
 .date-native{
   position:absolute;inset:0;width:100%;height:100%;
   opacity:0;                    /* ⚠️ display:none·visibility:hidden 이면 탭을 못 받는다 */
@@ -575,21 +588,21 @@ body.sheet-open{overflow:hidden}
   font-family:inherit;color:inherit;
 }
 .date-disp{
-  display:grid;place-items:center;height:46px;font-weight:700;white-space:nowrap;
+  display:grid;place-items:center;height:48px;font-weight:600;white-space:nowrap;
   /* 탭을 아래 네이티브 입력으로 통과시킨다. 지금은 입력이 DOM 뒤라 없어도 동작하지만,
      이게 있어야 순서가 바뀌어도 안전하다(실측으로 확인) — 지우지 말 것. */
   pointer-events:none;
 }
 .date-disp.ph{color:var(--ink-3)}      /* 값이 없을 때 */
-.datew:focus-within .date-disp{outline:2px solid var(--ink);outline-offset:-2px;border-radius:4px}
+.datew:focus-within .date-disp{outline:2px solid var(--ink-2);outline-offset:-2px;border-radius:12px}
 
 /* 토글 판 — 둘·셋 중 하나를 고르는 자리는 전부 이것이다(구분·누가·카테고리별·분석·고정 지출) */
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:2px solid var(--rule);border-radius:4px;overflow:hidden}
-.seg button{min-width:0;min-height:44px;font-weight:700;transition:background .15s,color .15s}
-.seg button:focus-visible{outline-offset:-4px}
-.seg button.on{background:var(--p-solid);color:var(--on-ink)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:14px;background:var(--p-fill-2)}
+.seg button{min-width:0;min-height:40px;border-radius:11px;font-size:.9375rem;font-weight:500;color:var(--ink-2);transition:color .15s}
+.seg button:focus-visible{outline-offset:-3px}
+.seg button.on{background:var(--p-thumb);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14)}
 /* 화면 위쪽(분석·예산)에 놓일 때의 자리 */
-.seg-w{padding:6px 20px 0}
+.seg-w{padding:6px 16px 0}
 .seg-w+.seg-w{padding-top:10px}
 .s-who{display:flex;gap:8px}
 .s-who .seg:first-child{flex:3}
@@ -598,79 +611,72 @@ body.sheet-open{overflow:hidden}
 /* 시트 바닥 버튼 — 늘 화면 바닥(키보드가 떠 있으면 그 위)에 붙는다.
    예전엔 작은 폰(667px)에서 카테고리를 고른 뒤 스크롤해야 저장 버튼이 보였다 */
 .s-foot{
-  position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:3px solid var(--rule);
+  position:sticky;bottom:0;z-index:2;background:var(--p-panel);border-top:1px solid var(--line);
   display:flex;gap:8px;flex:none;
   padding:10px 20px calc(14px + max(0px, env(safe-area-inset-bottom,0px) - var(--kb,0px)));
 }
 .s-btn{
-  flex:1;min-height:48px;padding:0 8px;
-  border:2px solid var(--rule);border-radius:4px;background:var(--bg);
-  font-size:.9375rem;font-weight:700;white-space:nowrap;transition:opacity .15s;
+  flex:1;min-height:52px;padding:0 8px;border-radius:14px;background:var(--p-fill);
+  font-size:1rem;font-weight:600;white-space:nowrap;transition:opacity .15s;
 }
-.s-btn.main{background:var(--p-yel);border-color:transparent;color:var(--on-yel)}
-.s-btn.del{flex:0 0 auto;padding:0 14px;color:var(--exp)}
-.s-btn:active{opacity:.8}
+.s-btn.main{background:var(--p-yel);color:var(--on-yel)}
+.s-btn.del{flex:0 0 auto;padding:0 18px;color:var(--exp)}
+.s-btn:active{opacity:.7}
 .s-btn:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:374px){ .s-btn{font-size:.9375rem} .s-btn.del{padding:0 14px} }
 
 /* ── 설정 ── */
 /* 작은 꼬리표('새 리포트' 등). 11px 하한 */
-.m-tag{font-size:.6875rem;color:var(--ink-2);font-weight:700}
-.m-list{margin-bottom:12px}
-.h-s+.m-list,#sugList{margin-top:6px}
+.m-tag{font-size:.6875rem;color:var(--ink-2);font-weight:600}
 .m-item{
   display:flex;justify-content:space-between;align-items:center;gap:10px;
-  min-height:48px;padding:10px 0;border-bottom:1px solid var(--line);
+  min-height:52px;padding:9px 0;border-bottom:1px solid var(--line);
 }
+.m-item:last-child{border-bottom:0}
 .m-bd{flex:1;min-width:0}
 .m-nm{font-weight:500;letter-spacing:-.01em;overflow-wrap:anywhere}
-.m-del{min-height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:4px;color:var(--ink-2);font-size:.8125rem;font-weight:500;white-space:nowrap;flex-shrink:0}
-.m-del:active{color:var(--exp);border-color:var(--exp)}
+.m-del{min-height:32px;padding:0 12px;border-radius:10px;background:var(--p-fill);color:var(--ink-2);font-size:.8125rem;font-weight:500;white-space:nowrap;flex-shrink:0}
+.m-del:active{color:var(--exp)}
 .m-empty{font-size:.8125rem;color:var(--ink-2);padding:14px 0}
-.m-add{display:flex;gap:8px;padding-bottom:4px}
+.m-add{display:flex;gap:8px;padding:8px 0 10px}
 /* ⚠️ min-width:0 을 지우지 말 것 — flex 안의 input 은 글꼴의 평균 글자폭으로 정한 최소폭 밑으로 안 줄어들어,
    글꼴에 따라 옆 버튼('추가'·'저장')이 화면 밖으로 25px 밀려났다(2026-11-26 리눅스 크로뮴 실측 scrollWidth 415 > 390) */
 .m-add input{flex:1;min-width:0}
-.m-add button,.fx-day .m-save{min-height:46px}
+.m-add button,.fx-day .m-save{min-height:48px}
 /* 카테고리 아이콘 편집 버튼 (설정 탭) */
-.m-ico{width:36px;height:36px;flex:none;border-radius:4px;background:var(--p-fill);font-size:1.0625rem;display:grid;place-items:center}
+.m-ico{width:38px;height:38px;flex:none;border-radius:50%;background:var(--p-fill);font-size:1.0625rem;display:grid;place-items:center}
 /* 목록의 한 줄 = 버튼 하나. 오른쪽에 지금 값 */
-.set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line);transition:opacity .15s}
+.set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line);transition:opacity .15s}
 .set-row:active{opacity:.55}
 .set-nm{font-weight:500;letter-spacing:-.01em;flex-shrink:0}
-.set-v{flex:1;min-width:0;text-align:right;font-size:.8125rem;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.s-back{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding-right:12px;margin:6px 0 0 -5px;font-size:.875rem;font-weight:700;color:var(--ink-2)}
+.set-v{flex:1;min-width:0;text-align:right;font-size:.875rem;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-back{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding-right:12px;margin:4px 0 0 -2px;font-size:.9375rem;font-weight:500;color:var(--ink-2)}
 .s-back svg{width:20px;height:20px}
 .s-back+.say{padding-top:4px}
 /* 이모지 선택 그리드 (아이콘 피커) */
 .emo-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;padding:16px 20px 10px}
-.emo{font-size:1.375rem;min-height:46px;border-radius:4px;background:var(--p-fill);border:1px solid transparent}
-.emo.on{border-color:var(--ink);background:var(--p-fill-2)}
+.emo{font-size:1.375rem;min-height:46px;border-radius:12px;background:var(--p-fill)}
+.emo.on{background:var(--p-thumb);box-shadow:0 0 0 2px var(--ink-2)}
 .emo-f{padding:6px 20px 18px;display:flex;gap:8px}
 .emo-f .inp{flex:1;min-width:0}
-.emo-f .m-save{min-height:44px}
+.emo-f .m-save{min-height:48px}
 
 /* ── 에러 / 경고 카드 ── */
-.err-card{
-  background:color-mix(in srgb,var(--exp) 8%,transparent);
-  border:1px solid color-mix(in srgb,var(--exp) 36%,transparent);
-  border-radius:4px;padding:16px;margin-top:16px;
-}
+.err-card,.warn-card{border-radius:20px;padding:16px;margin-top:14px;background:var(--p-panel)}
+.err-card{border:1px solid color-mix(in srgb,var(--exp) 45%,transparent)}
 /* 앱은 계속 쓸 수 있으나 화면 숫자를 의심해야 하는 상태 */
-.warn-card{
-  background:color-mix(in srgb,var(--warn) 9%,transparent);
-  border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);
-  border-radius:4px;padding:14px;margin-top:14px;
-}
-.wc-t{font-size:.875rem;font-weight:700;color:var(--warn);margin-bottom:6px}
+.warn-card{border:1px solid color-mix(in srgb,var(--warn) 50%,transparent)}
+.wc-t{font-size:.9375rem;font-weight:600;color:var(--warn);margin-bottom:6px}
 .wc-b{font-size:.8125rem;color:var(--ink-2)}
-.wc-b b{color:var(--ink);font-weight:700}
-.wc-b code{background:var(--p-fill);padding:2px 6px;border-radius:4px}
+.wc-b b{color:var(--ink);font-weight:600}
+.wc-b code{background:var(--p-fill);padding:2px 6px;border-radius:6px}
 .err-card .wc-t,.wc-b b.r{color:var(--exp)}
 .err-card .wc-btn{margin-top:14px}
-.wc-row{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left;font-size:.8125rem;color:var(--ink-2);border-top:1px solid var(--line-2)}
+.wc-row{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left;font-size:.8125rem;color:var(--ink-2);border-top:1px solid var(--line)}
 .wc-row:first-of-type{margin-top:8px}
-.wc-row b{color:var(--ink);font-weight:700}
-.warn-card .wc-btn,.sec>.wc-btn,.s-bd>.wc-btn{margin-top:12px}
+.wc-row b{color:var(--ink);font-weight:600}
+.warn-card .wc-btn,.sec>.wc-btn,.card>.wc-btn,.s-bd>.wc-btn{margin-top:12px}
+.card>.wc-btn{margin-bottom:10px}
 
 /* ── 하단 시트 피커 ── 목록에서 하나 고르기, 아이콘, 기기 사용자 */
 .picker-ov{
@@ -688,9 +694,8 @@ body.sheet-open{overflow:hidden}
 }
 .picker-sht{
   width:100%;max-width:480px;
-  background:var(--bg);
-  border-top:3px solid var(--rule);
-  box-shadow:0 -4px 24px rgba(0,0,0,.22);   /* 시트가 뜬 면임을 알리는 1단계 */
+  background:var(--p-panel);
+  border-radius:24px 24px 0 0;
   max-height:65vh;max-height:65dvh;            /* dvh: 모바일 툴바 가려짐 방지 */
   display:flex;flex-direction:column;overflow:hidden;
   padding-bottom:env(safe-area-inset-bottom,0);/* 홈 인디케이터/하단바 여백 */
@@ -700,15 +705,15 @@ body.sheet-open{overflow:hidden}
 .picker-ov.open .picker-sht{transform:translateY(0)}
 .picker-hd{
   display:flex;justify-content:space-between;align-items:center;gap:12px;
-  padding:10px 12px 10px 20px;border-bottom:1px solid var(--line);flex-shrink:0;
+  padding:14px 14px 8px 20px;flex-shrink:0;
 }
-.picker-t{font-size:1.0625rem;font-weight:700}
-.picker-hd+.h-s{padding:14px 20px 6px}
-.picker-opts{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 20px 8px}
-.picker-opt{padding:13px 0;font-weight:500;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;cursor:pointer}
+.picker-t{font-size:1.1875rem;font-weight:600}
+.picker-hd+.h-s{padding:0 20px 8px}
+.picker-opts{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 20px 12px}
+.picker-opt{padding:14px 0;font-weight:500;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;cursor:pointer}
 .picker-opt:last-child{border:none}
-.picker-opt.on{font-weight:700}
-.picker-opt.on::after{content:"";width:6px;height:11px;margin:3px 6px 0 12px;flex-shrink:0;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.picker-opt.on{font-weight:600}
+.picker-opt.on::after{content:"";width:6px;height:11px;margin:4px 6px 0 12px;flex-shrink:0;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .picker-opt:active{opacity:.55}
 
 /* ── 잔액 맞추기 ── */
@@ -718,6 +723,7 @@ body.sheet-open{overflow:hidden}
 /* ── 한도 제안 ── 끈 것은 흐리게 */
 .sug-r{opacity:.5}
 .sug-r.on{opacity:1}
+#sugList{margin-top:6px}
 
 /* ── 고정 지출 ── 목록과 입력 화면이 한 시트 안에서 바뀐다.
    행 = 고치기 버튼 + 기록 버튼. '이미 적었어요'는 그 아래 줄에 글자로만 둔다 */
@@ -725,18 +731,15 @@ body.sheet-open{overflow:hidden}
 .fx-m{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 0;transition:opacity .15s}
 button.fx-m:active{opacity:.55}
 .fx-m .i-ic svg{width:20px;height:20px}
-.fx.dt{border-bottom:0;border-top:3px solid var(--rule)}
-.fx.dt .num{width:52px;flex:none;font-size:2.5rem;color:var(--exp)}
-.fx.dt+.fx:not(.dt){border-top:3px solid var(--rule)}
-.fx-d{flex:1 0 100%;padding:0 0 12px 38px}
-.dt .fx-d{padding-left:64px}
+.fx.dt .num{width:40px;flex:none;color:var(--exp);text-align:center}
+.fx-d{flex:1 0 100%;padding:0 0 12px 52px}
 .fx-w .fx-m{padding-bottom:6px}
 .fx-w .fx-b{margin-top:6px}
-.fx.dt .fx-b{background:var(--p-solid);border-color:transparent;color:var(--on-ink)}
+.fs .sec-t{margin-top:12px}
 .fx-day{display:flex;align-items:center;gap:8px}
 .fx-day .inp{width:76px;text-align:center}
 .fx-h{font-size:.8125rem;color:var(--ink-2);margin-top:6px}
-.fx-sql{background:var(--p-fill);border-radius:4px;padding:14px;margin:12px 0;overflow-x:auto;font-size:.75rem;line-height:1.6;color:var(--ink-2)}
+.fx-sql{background:var(--p-fill);border-radius:12px;padding:14px;margin:12px 0;overflow-x:auto;font-size:.75rem;line-height:1.6;color:var(--ink-2)}
 /* 고르는 칸 — 화살표를 직접 그린다. 브라우저 것은 칸 끝에 붙고 글자 시작 자리도 옆 칸과 어긋난다 */
 .selw{position:relative}
 .selw::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
@@ -747,32 +750,33 @@ button.fx-m:active{opacity:.55}
    ESC 핸들러에 authOv를 넣지 않았으므로 닫히지 않는다 — 닫을 수 있으면 게이트가 아니다 */
 .auth-ov{align-items:center;padding:20px}
 .auth-card{
-  width:100%;max-width:360px;background:var(--bg);
-  border:3px solid var(--rule);border-radius:4px;padding:26px 22px 22px;
+  width:100%;max-width:360px;background:var(--p-panel);
+  border-radius:24px;padding:26px 22px 22px;
   transform:translateY(10px);opacity:0;
   transition:transform .28s ease,opacity .28s ease;
 }
 .picker-ov.open .auth-card{transform:translateY(0);opacity:1}
-.auth-t{font-family:var(--poster);font-synthesis:var(--syn);font-size:1.75rem;font-weight:700;margin-bottom:4px}
+.auth-t{font-size:1.5rem;font-weight:700;margin-bottom:4px}
 .auth-d{font-size:.8125rem;color:var(--ink-2);margin-bottom:18px}
 .auth-pw+.auth-pw{margin-top:8px}
 .auth-msg{min-height:20px;margin-top:8px;font-size:.8125rem;color:var(--exp)}
-.auth-btn{width:100%;margin-top:8px;min-height:48px;background:var(--p-yel);color:var(--on-yel);border-radius:4px;font-weight:700}
+.auth-btn{width:100%;margin-top:8px;min-height:52px;background:var(--p-yel);color:var(--on-yel);border-radius:14px;font-weight:600}
 .auth-btn:disabled{opacity:.5}
-.auth-card .picker-cl{width:100%;min-height:48px;margin-top:8px;font-size:.9375rem}
+.auth-card .picker-cl{width:100%;min-height:52px;margin-top:8px;border-radius:14px;font-size:1rem}
 
 /* ── 월간 리포트 · 연말정산 ── */
-.ty-cap{font-size:.8125rem;color:var(--ink-2);padding:16px 0 8px}
+.ty-cap{font-size:.8125rem;color:var(--ink-2);padding:14px 0 0}
 /* 월간 리포트 — 제목 버튼 전체가 펼치기 영역이라 터치 영역이 넉넉하다 */
 .rp{border-bottom:1px solid var(--line)}
 .rp-hd{display:block;width:100%;text-align:left;padding:13px 0 11px}
 .rp-per{font-size:.8125rem;color:var(--ink-2);display:flex;align-items:center;gap:6px}
-.rp-hl{display:block;font-weight:700;letter-spacing:-.01em}
+.rp-hl{display:block;font-weight:600;letter-spacing:-.01em}
 .rp-bd{line-height:1.65}
 .rp-bd p{margin:0 0 10px}
 .rp-bd ul{margin:0 0 10px;padding-left:18px}
 .rp-bd li{margin-bottom:4px}
-.rp-bd b{font-weight:700}
+.rp-bd b{font-weight:600}
+.rp-bd .sec-t{margin-top:10px}
 .rp-ft{font-size:.8125rem;color:var(--ink-2);padding:14px 0 18px}
 .rp-tx{padding-top:12px}
 .rp .hero{padding-top:6px}
@@ -780,33 +784,34 @@ button.fx-m:active{opacity:.55}
 .ch+.h-s{margin-top:6px}
 /* 카테고리 막대 — 바탕 칸을 깔지 않는다. 깔면 예산의 한도 막대처럼 '전체 중 얼마'로 읽힌다. 세로선(.l-pace)은 지난 주기 평균 */
 .rp-b{display:block;position:relative;height:8px;margin:9px 0 7px}
-.rp-b i{display:block;height:100%;min-width:2px;background:var(--p-ink-2);}
-.rp-b .l-pace{box-shadow:0 0 0 2px var(--bg)}   /* 막대 위에 놓여도 선이 보이게 양옆을 바탕색으로 띄운다 */
+.rp-b i{display:block;height:100%;min-width:2px;border-radius:4px;background:var(--p-gray)}
+.rp-b .l-pace{box-shadow:0 0 0 2px var(--panel)}   /* 막대 위에 놓여도 선이 보이게 양옆을 바탕색으로 띄운다 */
 /* 짚을 점·제안 — 제목 한 줄과 설명. 누르는 행이 아니다 */
 .rp-pt{align-items:flex-start}
-.rp-pt .i-ic{font-size:.9375rem;font-weight:700;color:var(--ink-2)}
+.rp-pt .i-ic{width:26px;height:26px;margin-top:-1px;font-size:.8125rem;font-weight:600;color:var(--ink-2)}
 div.item:active,div.b-row:active{opacity:1}
 /* 이름 : 금액 한 줄 */
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-weight:500;letter-spacing:-.01em}
-.kv small{font-size:.8125rem;font-weight:450;color:var(--ink-2);margin-left:4px}
-.kv b{font-weight:700;text-align:right}
+.kv small{font-size:.8125rem;font-weight:400;color:var(--ink-2);margin-left:4px}
+.kv b{font-weight:600;text-align:right}
 /* 접어 둔 근거 — 여닫는 세모는 브라우저 기본 모양이다 */
 .more{border-bottom:1px solid var(--line)}
-.more summary{padding:14px 0;font-size:.875rem;font-weight:700;cursor:pointer}
+.more:last-child{border-bottom:0}
+.more summary{padding:14px 0;font-size:.9375rem;font-weight:600;cursor:pointer}
 .more-b{padding-bottom:16px}
 .more-b .kv+.h-s,.more-b .h-s+.h-s{margin-top:10px}
 /* 월별 막대 — 달마다 투명한 버튼이 막대 위를 덮는다(막대가 낮은 달도 누르기 쉽게) */
 .mo{position:relative}
 .mo>div{position:absolute;inset:0;display:flex}
 .mo button{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font-size:.78125rem;line-height:1.4;color:var(--ink-2)}
-.mo button.on{color:var(--ink);font-weight:700}
+.mo button.on{color:var(--ink);font-weight:600}
 .lg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 0 6px;font-size:.8125rem;color:var(--ink-2)}
-.lg b{color:var(--ink);font-weight:700}
-.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.lg b{color:var(--ink);font-weight:600}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 /* 연말정산 구분 고르기(설정의 카테고리·결제수단) */
 .tym-a{font-size:.8125rem;color:var(--ink-2)}
-.tym-sel{flex-shrink:0;min-height:36px;background:var(--bg);border:1px solid var(--line-2);color:var(--ink);
-  border-radius:4px;padding:0 9px;font-size:.8125rem;font-weight:700;font-family:inherit}
+.tym-sel{flex-shrink:0;min-height:36px;background:var(--p-fill);border:1px solid transparent;color:var(--ink);
+  border-radius:10px;padding:0 9px;font-size:.8125rem;font-weight:500;font-family:inherit}
 .tym-sel.un{border-color:var(--warn);color:var(--warn)}
 /* ⚠️ 입력칸 글자는 16px 이상 — iOS 사파리는 그보다 작은 칸에 포커스하면 화면을 확대하고
    되돌리지 않는다(금액·메모·검색·한도가 전부 14~15px였다). 위 입력칸들은 전부 1rem 이상이다.
@@ -814,30 +819,31 @@ div.item:active,div.b-row:active{opacity:1}
    (-webkit-touch-callout 은 iOS WebKit 만 지원 — 흔한 iOS 판별 관용구). */
 @supports (-webkit-touch-callout:none){ .tym-sel{font-size:16px} }
 
+/* 좁은 폰(360 이하) */
+@media(max-width:350px){
+  .big,.hm-h{font-size:1.5rem}
+  .card,.day{padding-left:14px;padding-right:14px}
+  .b-nm small{display:block}
+  .b-more{padding-left:0}
+  .tab{font-size:.65625rem}
+  .wk-b{column-gap:4px}
+  .wk-b div{font-size:.71875rem}
+}
+
 /* ── 다크의 굵은 글씨 ──
    어두운 바탕의 굵은 흰 글씨는 번져 보여 숫자를 읽기 어렵다(2026-12-24 사용자 지적).
-   그래서 다크에서만 금액은 굵기를 빼고 색을 한 단계 누르고, 나머지 흰 글씨도 500 까지만 쓴다.
-   빨강·초록 금액은 굵기만 뺀다. ⚠️ 새로 만든 굵은 글씨는 여기에도 넣을 것 — shot_theme.js 가 600 넘는 흰 글씨를 잡는다.
-   큰 제목은 시안대로 포스터 글꼴을 쓰되 색을 누른다(2026-12-26, 글꼴이 시안과 다르다는 말을 듣고 되돌림). */
+   그래서 다크에서는 흰 글씨를 500 까지만 쓰고, 금액은 색도 한 단계 누른다(--num).
+   ⚠️ 새로 만든 굵은 글씨는 여기에도 넣을 것 — shot_theme.js 가 600 넘는 흰 글씨를 잡는다. */
 @media (prefers-color-scheme:dark){
-  .h-v:not(.r),.big:not(.r),.hm-h,.i-amt:not(.g),.b-amt,.a-bal,.a-hd,.df-v,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,.two b:not(.g),#balBody b,.amtw input,.say,.ln-r span,.num:not(.d0):not(.d6),.wk-b,.tri b,.mc>div span{color:var(--num)}
-  .ln-r.r span,.fx.dt .num{color:var(--exp)}
-  .ch .ch-me{fill:var(--num)}
-  /* 밝은 글자가 노랑에 묻히지 않게 원이 금액을 다 감싸고, 그 안의 글자는 어둡다. 만원 아래의 작은 돈은 원 없이 */
-  .cd-a i{width:var(--d);height:var(--d)}
-  .cd-a.in b{color:var(--on-yel)}
-  /* 노란 바탕 위의 어두운 글자 — 덧칠하는 브라우저는 이 글자를 희게 바꿔 노랑에 묻는다. 글자도 그림으로 칠하면 그대로 남는다.
+  .i-amt:not(.g),.b-amt,.a-bal,.a-hd b,.df-v,.kv b,.b-hist b,.h-v:not(.r),.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,.two b:not(.g),#balBody b,.amtw input,.ln-r:not(.r) span:last-child,.tri b{color:var(--num)}
+  .big,.hm-h,.h-v,.amtw input,.say,.hd-t,.s-t,.auth-t,.num,.sec-t,.mc-t,.picker-t,.who-b,.a-hd,
+  .i-amt,.b-amt,.b-nm,.a-nm,.a-bal,.a-hd b,.df-v,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,.two b,#balBody b,.tri b,.ln-r span:last-child,.hm-s button,.big-s button,
+  .pnav-t,.date-disp,.rp-hl,.wc-b b,.wc-row b,.more summary,.mo button.on,.l-edit input,.a-fm .inp,.t-act,
+  .s-x,.picker-cl,.b-go,.wc-btn,.a-fit,.fx-b,.m-add button,.m-save,.s-btn:not(.main),.l-edit button,.opt.on,.tab.on,.seg button.on,.who-m button.on,.picker-opt.on,.cd.now .cd-n{font-weight:500}
+  .ch .ch-me,.ch .ch-n{font-weight:500}
+  /* 노란 버튼의 어두운 글자 — 덧칠하는 브라우저는 이 글자를 희게 바꿔 노랑에 묻는다. 글자도 그림으로 칠하면 그대로 남는다.
      (check_theme.js 가 금지하는 '그라디언트 글자'와 문법만 같다. 여기 말고는 쓰지 말 것) */
-  .cd-a.in b,.hd-add,.s-btn.main,.auth-btn{-webkit-text-fill-color:transparent;background-image:var(--i-on-yel);-webkit-background-clip:text;background-clip:text}
-  .hd-add,.s-btn.main,.auth-btn{background-image:var(--i-on-yel),var(--i-yel);-webkit-background-clip:text,border-box;background-clip:text,border-box}
-  .h-v,.amtw input,.big,.say{font-weight:400}   /* 포스터 글꼴은 굵기가 하나다 */
-  .hm-h{font-weight:500}
-  .hm-s button,.big-s button,.who button,.ln-r span:last-child,.b-more .b-spl,.tri b,#main summary,.h-v small,.i-amt,.b-amt,.a-bal,.a-hd b,.df-v,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,.two b,#balBody b,.ch .ch-me{font-weight:500}
-  .num{font-weight:400}
-  .cd-n,.b-nm,.a-nm,.a-hd,.df-n,.cal-h,.day-l b,.mc-t,.mc-n,.wk-n,.l-edit input,.a-fm .inp{font-weight:500}
-  .hd-t,.s-t,.auth-t{font-weight:400;color:var(--num)}
-  .picker-t,.sec-t,.tab.on,.who-b,.rp-hl,.wc-b b,.wc-row b,.picker-opt.on,.mo button.on,.seg button,.opt.on,.who-m button,.wc-btn,.l-edit button,.toast,.fxn{font-weight:500}
-  .pnav-t,.date-disp,.s-x,.picker-cl,.b-go,.a-fit,.fx-b,.m-add button,.m-save,.s-btn:not(.main){font-weight:500}
+  .s-btn.main,.auth-btn{-webkit-text-fill-color:transparent;background-image:var(--i-on-yel),var(--i-yel);-webkit-background-clip:text,border-box;background-clip:text,border-box}
 }
 
 /* ── 진입 모션 (탭에 들어올 때 한 번) ──
@@ -888,8 +894,9 @@ try{ applyLook(localStorage.getItem("ourbudget.look")); }catch(e){}
     <div class="hd-r"><button class="hd-btn" id="hdSet" onclick="toggleSet()" aria-label="설정">
       <svg class="o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
       <svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-    </button><button class="hd-add" id="hdAdd" onclick="openSheet()">적기</button></div>
+    </button></div>
   </header>
+  <button type="button" class="fab" id="hdAdd" aria-label="적기" onclick="openSheet()"></button>
   <nav class="nav" id="nav"></nav>
   <main id="main"><div class="spin"></div></main>
 </div>
@@ -2318,7 +2325,7 @@ function fixRow(f){
     : f.marked ? "이번 달은 적은 것으로 표시했어요"
     : f.left<0 ? `${day}, 아직 기록이 없어요` : f.left>1 ? `${DOW[parseDate(f.due).getDay()]}요일, ${f.left}일 뒤` : leftWord(f.left);
   const act = f.marked ? `markFix('${id}',false)">표시 취소` : f.wait&&f.left<=FIX_SOON ? `markFix('${id}',true)">이미 적었어요` : "";
-  const lead=f.wait?`<span class="num" aria-hidden="true">${parseDate(f.due).getDate()}</span>`:`<span class="i-ic" aria-hidden="true">${CHECK_IC}</span>`;
+  const lead=f.wait?`<span class="num" aria-hidden="true">${parseDate(f.due).getDate()}일</span>`:`<span class="i-ic" aria-hidden="true">${CHECK_IC}</span>`;
   return `<div class="fx${f.wait?" dt":""}${act?" fx-w":""}"><button type="button" class="fx-m" aria-label="${esc(f.name)} ${won(f.hit?f.hit.amount:f.amount)}, ${esc(sub)}. 고치기" onclick="openFixForm('${id}')">${lead}<span class="i-bd"><span class="i-t">${esc(f.name)}</span><span class="i-sub">${esc(sub)}</span></span><span class="i-amt">${won(f.hit?f.hit.amount:f.amount)}</span></button>${
     f.wait?`<button type="button" class="fx-b" aria-label="${esc(f.name)} 기록" onclick="recordFix('${id}')">기록</button>`:""}${
     act?`<div class="fx-d"><button type="button" class="sec-a" onclick="${act}</button></div>`:""}</div>`;
@@ -2554,7 +2561,7 @@ function setSearch(v){
   clearTimeout(_searchT);
   _searchT=setTimeout(function(){
     const res=$("listResults");
-    if(tab==="list" && $("searchBox") && res){ const all=scoped(); if($("listHead")) $("listHead").innerHTML=listHeadHtml(all); res.innerHTML=listResultsHtml(all); armListMore(); }  // input 유지, 결과만 갱신
+    if(tab==="list" && $("searchBox") && res){ const all=scoped(); if($("listHead")) $("listHead").innerHTML=listHeadHtml(all); res.innerHTML=listResultsHtml(all); groupCards(res); armListMore(); }  // input 유지, 결과만 갱신
     else render();  // 다른 탭이거나 구조가 없으면(초기) 전체 렌더
   },200);
 }
@@ -2762,6 +2769,21 @@ function renderKeepScroll(){
   if(fix&&!fix.form) drawFix();      // 열어 둔 목록도 최신으로. 입력 화면은 적던 칸이 사라지므로 그대로 둔다
 }
 
+/* 한 덩어리로 읽을 것을 카드(.card)로 묶는다. 화면을 만드는 함수들은 카드를 모른다 — 구역 제목이나 목록이 나오면 카드가 시작되고,
+   결론 문장·토글 판처럼 화면에 바로 놓이는 것이 나오면 끝난다. 날짜 묶음(.day)과 권하는 상자(.nolim)는 저 혼자 카드다(CSS) */
+const CARD_START = ".sec-t,.a-hd,.mc-t,.cal-h,.wk-b,.set-row", CARD_END = ".big,.big-s,.hm,.hm-s,.al,.al-m,.seg,.say,.s-back,.hero,.ty-cap,.warn-card,.err-card,.empty,.nolim,.rl,.lgd,.hm-t";
+function groupCards(root){
+  (root.querySelectorAll?root.querySelectorAll(".sec"):[]).forEach(sec=>{
+    let card=null, prev=null;
+    [...sec.children].forEach(e=>{
+      const is=s=>e.matches(s), segBox=e.children.length===1&&e.firstElementChild.classList.contains("seg");
+      if(segBox||is(CARD_END)&&!(card&&is(".lgd,.empty"))){ card=null; prev=e; return; }
+      const newTitle=is(CARD_START)&&!(is(".sec-t")&&prev&&prev.matches(".cal"))&&!(is(".set-row")&&card);   // 달력 아래의 '오늘 쓴 돈'은 달력과 한 카드다
+      if(newTitle||!card&&(is(".b-w,.rp,.item,.kv,.more")||e.querySelector(".acard,.m-item,.m-empty"))){ card=document.createElement("div"); card.className="card"; sec.insertBefore(card,e); }
+      if(card) card.append(e); prev=e;
+    });
+  });
+}
 function render(){
   _renderDay=todayStr(); drawHead();
   if(_listObs){ _listObs.disconnect(); _listObs=null; }   // 다른 탭으로 가도 옛 #listMore(=옛 목록 전체)를 붙잡고 있었다. 내역 탭이면 after 의 armListMore 가 다시 건다
@@ -2806,7 +2828,7 @@ function render(){
   // 진입 모션은 탭(·분석 세그먼트)이 바뀐 렌더에서만 — 같은 화면을 다시 그릴 땐 깜빡이지 않게(CSS .anim 주석)
   const view = tab + ":" + anView + ":" + setView;
   if(view !== _animView){ m.classList.add("anim"); _animView = view; } else m.classList.remove("anim");
-  m.innerHTML = warnBanner() + body;   // 부분 로드 실패는 어느 탭에 있든 상단에 고정 노출
+  m.innerHTML = warnBanner() + body; groupCards(m);   // 부분 로드 실패는 어느 탭에 있든 상단에 고정 노출
   if(after) after();
 }
 
@@ -2862,7 +2884,7 @@ function memberBar(current, fn){
 /* ── 내역 탭 ── */
 function viewList(){
   const all=scoped();
-  if(!all.length) return `<div class="sec">${empty("내역이 없어요.\n위의 적기 버튼으로 추가해보세요.")}</div>`;
+  if(!all.length) return `<div class="sec">${empty("내역이 없어요.\n오른쪽 아래 + 버튼으로 추가해보세요.")}</div>`;
   return `<div class="sec" id="listHead">${listHeadHtml(all)}</div><div class="searchw"><div>
     <svg class="search-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input class="search-inp" id="searchBox" aria-label="내역 검색" enterkeyhint="search" placeholder="메모, 카테고리, 결제수단 검색" value="${esc(searchQ)}" oninput="setSearch(this.value)">
     <button class="search-x" id="searchClear" onclick="setSearch('')" aria-label="검색 지우기" style="display:${searchQ?'flex':'none'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
@@ -2894,11 +2916,11 @@ let _listObs = null;   // IntersectionObserver — 재렌더마다 갈아끼운�
 function dayName(date){
   const d=parseDate(date), w=DOW[d.getDay()]+"요일", n=new Date(), word=dayWord(date);
   if(word==="오늘"||word==="어제") return `${word}, ${w}`;
-  return d.getFullYear()!==n.getFullYear() ? `${d.getFullYear()}년<br>${d.getMonth()+1}월 ${w}` : d.getMonth()!==n.getMonth() ? `${d.getMonth()+1}월 ${w}` : w;
+  return d.getFullYear()!==n.getFullYear() ? `${d.getFullYear()}년 ${d.getMonth()+1}월 ${w}` : d.getMonth()!==n.getMonth() ? `${d.getMonth()+1}월 ${w}` : w;
 }
 function dayGroupHtml(date, dr){
-  const d=parseDate(date), de=expOf(dr), c="d"+d.getDay();
-  return `<div class="day"><div class="day-l"><span class="num ${c}">${d.getDate()}</span><b class="${c}">${dayName(date)}</b>${de>0?`<small>${won(de)}</small>`:""}</div><div class="day-r">${dr.map(r=>rowHtml(r)).join("")}</div></div>`;
+  const d=parseDate(date), de=expOf(dr);
+  return `<div class="day"><div class="day-l"><span class="num">${d.getDate()}일</span><b>${dayName(date)}</b>${de>0?`<small>${won(de)}</small>`:""}</div><div class="day-r">${dr.map(r=>rowHtml(r)).join("")}</div></div>`;
 }
 /* 한 줄짜리 내역 — 홈과 내역의 묶음 안. date 를 켜면 앞에 날짜 */
 function lineHtml(r, date){
@@ -3203,7 +3225,7 @@ function viewHome(){
   if(b&&b.n){
     head=b.rest<0?`예산을 ${wonMan(-b.rest)}\n넘었어요`:b.free<0?"고정 지출까지\n나가면 넘어요":b.daily?`하루 ${won(b.daily)}씩\n쓰면 딱 맞아요`:"예산을\n거의 다 썼어요";
     const end=billingPeriod(m).end.getDate();
-    sub=`<p class="hm-s">${b.free<0?`${end}일까지 ${won(-b.free)} 모자라요`:`${end}일까지 쓸 돈 ${won(b.free)}, 오늘 넣어 ${b.days}일`}</p><p class="h-s">예산 ${wonMan(b.lim)}에서 쓴 돈 ${wonMan(b.used)}${b.wait?`, 곧 나갈 고정 지출 ${wonMan(b.wait)}`:""}을 뺀 금액이에요.</p>`;
+    sub=`<p class="hm-s">${b.free<0?`${end}일까지 ${won(-b.free)} 모자라요`:`${end}일까지 쓸 돈 ${won(b.free)}, 오늘 넣어 ${b.days}일`}</p><p class="h-s">예산 ${wonMan(b.lim)}, 쓴 돈 ${wonMan(b.used)}${b.wait?`, 곧 나갈 돈 ${wonMan(b.wait)}`:""}</p>`;
   } else {
     head=`${!all?"이번 달에":MEMBERS.length===2?"둘이 합쳐":"모두 합쳐"}\n${wonMan(tot)} 썼어요`;
     if(all){
@@ -3211,43 +3233,43 @@ function viewHome(){
       sub=`<p class="hm-s">${ms.map(x=>`${esc(x)} ${wonMan(netSplit(periodRows(0,ROWS.filter(r=>r.member===x))).expTot)}`).join(", ")}</p><p class="hm-s" style="margin-top:0"><button type="button" onclick="goTab('budget')">${js.length?`부부 예산은 ${won(Math.abs(rest))} ${rest<0?"넘었어요":"남았어요"}`:"부부 예산 정하기"}</button></p>`;
     }
   }
-  let h=`<div class="sec"><div class="hm"><span class="num">${mNo(calM())}</span><h2 class="hm-h">${esc(head)}</h2></div>${sub}`;
+  let h=`<div class="sec"><div class="hm"><h2 class="hm-h">${esc(head)}</h2></div>${sub}`;
   const todo=homeTodos(), al=todo.filter(t=>t.kind!=="fix"), fx=todo.filter(t=>t.kind==="fix");
   h+=(homeMore?al:al.slice(0,3)).map(alertRow).join("");
   if(al.length>3&&!homeMore) h+=`<button type="button" class="al-m" onclick="homeMore=true;renderKeepScroll()">${al.length-3}개 더 보기</button>`;
   if(b&&!b.n) h+=noLimBox(m);
-  h+=seg([["cal","달력"],["list","목록"]],homeView,"setHomeView","홈 보기 방식");
   // 나갈 날이 지났는데 기록이 없는 것은 달력이 아니라 아래 '곧 나갈 돈'에 적는다
   const wait=ms.flatMap(x=>fixedOf(x).filter(f=>f.wait)), days={}, soon={};
   periodRows(0).forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
   wait.forEach(f=>{ if(f.due>=t0) (soon[f.due]=soon[f.due]||[]).push(f); });
+  h+=`<div class="hm-t"><b class="num">${mNo(calM())}월</b>${homeView==="cal"?`<span class="lgd"><span><i class="c0"></i>쓴 돈</span>${Object.keys(soon).length?`<span><i class="out"></i>나갈 돈</span>`:""}</span>`:""}${seg([["cal","달력"],["list","목록"]],homeView,"setHomeView","홈 보기 방식")}</div>`;
   h+=homeView==="cal"?homeCal(ms,days,soon):homeList(days,soon);
   h+=`<div class="sec-t"><span>${wait.length?`곧 나갈 돈 ${won(wait.reduce((s,f)=>s+f.amount,0))}`:FIXED.some(f=>ms.includes(f.member))?"고정 지출은 다 나갔어요":"고정 지출"}</span><button type="button" class="sec-a" onclick="openFix('${jsq(all?defMember():m)}')">고정 지출 보기</button></div>`+fx.map(todoRow).join("");
   if(tot>0||has) h+=`<div class="sec-t">${!has?"이번 달에 쓴 돈":diff===0?"지난달 이맘때와 똑같이 썼어요":`지난달 이맘때보다 ${wonMan(Math.abs(diff))} ${diff>0?"더":"덜"} 썼어요`}</div>`+homeChart(cur, prev, has, has?`같은 날 지난달에는 ${wonMan(was)}을 썼어요`:"선을 짚으면 그날까지 쓴 돈이 나와요");
   return h+`</div>`;
 }
 const fixLine = (f,all) => `<button type="button" class="ln-r r" onclick="openFix('${jsq(f.member)}')"><span>${esc(f.name)}${all?` (${esc(f.member)})`:""}</span><span>${won(f.amount)}</span></button>`;
-/* 달력 — 원의 넓이가 그날 쓴 돈이다. '전체'는 두 사람의 주기를 다 덮는 날짜를 그린다 */
+/* 달력 — 금액 아래 막대의 길이가 그날 쓴 돈이다. '전체'는 두 사람의 주기를 다 덮는 날짜를 그린다 */
 function homeCal(ms, days, soon){
   const ps=ms.map(m=>billingPeriod(m)), e=ymd(new Date(Math.max(...ps.map(p=>p.eT)))), t0=todayStr(), all=memberFilter===ALL, d=new Date(Math.min(...ps.map(p=>p.sT))), pick=homeDay||t0;
   d.setHours(12); let h=`<div class="cal cal-h">${DOW.map((x,i)=>`<span class="d${i}">${x}</span>`).join("")}</div><div class="cal">${"<span></span>".repeat(d.getDay())}`;
-  const vs=Object.values(days).map(expOf).filter(v=>v>0), mx=Math.max(1,Math.min(Math.max(0,...vs),_median(vs)*4)), first=d.getDay();   // 큰 지출 하나가 나머지를 점으로 만들지 않게
-  for(let i=0;ymd(d)<=e;d.setDate(d.getDate()+1),i++){
-    const k=ymd(d), a=expOf(days[k]||[]), f=soon[k], sz=Math.round(42*Math.sqrt(Math.min(1,a/mx))), w=man(a).length*7+5;   // w = 금액을 감싸는 원의 지름
-    h+=`<button type="button" class="cd${first+i<7?" w0":""}${k===t0?" now":k===pick?" sel":""}" aria-pressed="${k===pick}" aria-label="${dayLabel(k)}${a?`, ${won(a)}`:""}${f?`, ${esc(f.map(x=>x.name).join(", "))} 나갈 날`:""}" onclick="pickDay('${k}')"><span class="cd-n d${d.getDay()}">${d.getDate()}${f?`<svg viewBox="0 0 46 38" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M31 4.5C20 .8 6 5 4 16.5 2.5 28 13 35.5 25 34.5 37 33.5 44 25 42 15.5 40 6.5 28 1.5 16 5.5"/></svg>`:""}</span>${
-      a?`<span class="cd-a${a<1e4&&sz<w?"":" in"}"><i style="--s:${sz}px;--d:${a<1e4&&sz<w?0:Math.max(sz,w)}px"></i><b>${man(a)}</b></span>`:f?`<span class="cd-f">${esc(f[0].name.length>4?f[0].name.split(" ")[0]:f[0].name)}</span>`:""}</button>`;
+  const out=f=>f.reduce((s,x)=>s+x.amount,0), vs=[...Object.values(days).map(expOf),...Object.values(soon).map(out)].filter(v=>v>0), mx=Math.max(1,Math.min(Math.max(0,...vs),_median(vs)*4));   // 큰 지출 하나가 나머지를 점으로 만들지 않게
+  const bar=(v,c)=>`<i class="${c}" style="width:${Math.max(4,Math.round(32*Math.min(1,v/mx)))}px"></i>`;   // 쓴 돈과 나갈 돈이 같은 잣대의 같은 모양이다. 이름은 날을 누르면 아래에 나온다
+  for(;ymd(d)<=e;d.setDate(d.getDate()+1)){
+    const k=ymd(d), a=expOf(days[k]||[]), f=soon[k];
+    h+=`<button type="button" class="cd${k===t0?" now":k===pick?" sel":""}" aria-pressed="${k===pick}" aria-label="${dayLabel(k)}${a?`, ${won(a)}`:""}${f?`, ${esc(f.map(x=>x.name).join(", "))} ${won(out(f))} 나갈 날`:""}" onclick="pickDay('${k}')"><span class="cd-n">${d.getDate()}</span>${a||f?`<span class="cd-a${a?"":" r"}">${man(a||out(f))}</span><span class="cd-b">${a?bar(a,"c0"):""}${f?bar(out(f),"out"):""}</span>`:""}</button>`;
   }
-  const rs=mergeTransfers(days[pick]||[]), f=soon[pick]||[], nm=pick===t0?"오늘":dayLabel(pick), sum=expOf(rs), out=f.reduce((s,x)=>s+x.amount,0);
-  h+=`</div><div class="sec-t"><span>${nm}${sum?` ${won(sum)}`:out?` 나갈 돈 ${won(out)}`:pick>t0?"은 예정이 없어요":"은 쓴 돈이 없어요"}</span><button type="button" class="sec-a" onclick="allList()">내역 전체 보기</button></div>`;
+  const rs=mergeTransfers(days[pick]||[]), f=soon[pick]||[], nm=pick===t0?"오늘":dayLabel(pick), sum=expOf(rs), due=out(f);
+  h+=`</div><div class="sec-t"><span>${nm}${sum?` ${won(sum)}`:due?` 나갈 돈 ${won(due)}`:pick>t0?"은 예정이 없어요":"은 쓴 돈이 없어요"}</span><button type="button" class="sec-a" onclick="allList()">내역 전체 보기</button></div>`;
   return h+f.map(x=>fixLine(x,all)).join("")+rs.map(r=>lineHtml(r)).join("");
 }
 const HOME_DAYS = 8;
 function homeList(days, soon){
   const all=memberFilter===ALL, t0=todayStr(), noon=parseDate(t0).getTime();
-  const row=(k,cls,lb,body)=>`<div class="day ln"><div class="day-l"><span class="num ${cls}">${parseDate(k).getDate()}</span><b class="${cls}">${lb}</b></div><div class="day-r">${body}</div></div>`;
-  const f=Object.keys(soon).sort().reverse().map(k=>{ const n=Math.round((parseDate(k)-noon)/DAY_MS); return row(k,"d0",n?n===1?"내일 나가요":`${n}일 뒤`:"오늘 나가요",soon[k].map(x=>fixLine(x,all)).join("")); }).join("");
-  const l=Object.keys(days).sort().reverse().slice(0,HOME_DAYS).map(k=>row(k,"d"+parseDate(k).getDay(),dayName(k),mergeTransfers(days[k]).map(r=>lineHtml(r)).join(""))).join("");
-  return `<div style="margin-top:6px">${f}${l||empty("이번 달에는 아직 내역이 없어요.")}</div><button type="button" class="b-lk" onclick="allList()">내역 전체 보기</button>`;
+  const row=(k,cls,lb,body)=>`<div class="day ln"><div class="day-l"><span class="num">${parseDate(k).getDate()}일</span><b class="${cls}">${lb}</b></div><div class="day-r">${body}</div></div>`;
+  const f=Object.keys(soon).sort().reverse().map(k=>{ const n=Math.round((parseDate(k)-noon)/DAY_MS); return row(k,"r",n?n===1?"내일 나가요":`${n}일 뒤`:"오늘 나가요",soon[k].map(x=>fixLine(x,all)).join("")); }).join("");
+  const l=Object.keys(days).sort().reverse().slice(0,HOME_DAYS).map(k=>row(k,"",dayName(k),mergeTransfers(days[k]).map(r=>lineHtml(r)).join(""))).join("");
+  return `<div class="card">${f}${l||empty("이번 달에는 아직 내역이 없어요.")}</div><button type="button" class="b-lk" onclick="allList()">내역 전체 보기</button>`;
 }
 function allList(){ searchQ=""; listOpen=null; listBy="day"; resetScope(); goTab("list"); }
 function resetScope(){ periodOffset=0; scope="current"; }
@@ -3468,18 +3490,18 @@ function diffList(x){
   const top=x.rows.slice(0,DIFF_MAX), rest=x.rows.slice(DIFF_MAX);
   if(rest.length) top.push(rest.reduce((s,r)=>({k:s.k, a:s.a+r.a, b:s.b+r.b, d:s.d+r.d}), {k:`그 밖에 ${rest.length}곳`,a:0,b:0,d:0}));
   const mx=Math.max(1,...top.map(r=>Math.max(r.a,r.b))), pc=v=>`style="width:${(v/mx*100).toFixed(1)}%"`;
-  return `<div class="lgd" style="padding:4px 0 8px"><span><i style="background:var(--p-ink)"></i>이번 달</span><span><i style="background:var(--p-line)"></i>지난달 ${mixedPeriods()?"이맘때":`${x.prog.day}일째까지`}</span></div>`+top.map((r,i)=>{
+  return `<div class="lgd" style="padding:4px 0 8px"><span><i class="c0"></i>이번 달</span><span><i class="gr"></i>지난달 ${mixedPeriods()?"이맘때":`${x.prog.day}일째까지`}</span></div>`+top.map((r,i)=>{
     const in_=`<span class="df-n">${esc(r.k)}</span><span class="df-x" aria-hidden="true"><i ${pc(r.b)}></i><i ${pc(r.a)}></i></span><span class="df-v">${r.b?man(r.b):"없음"}</span><span class="df-d ${r.d>0?"up":r.d<0?"dn":""}">${r.d?(r.d>0?"+":"-")+man(Math.abs(r.d)):"같음"}</span>`;
     return i===DIFF_MAX ? `<div class="df">${in_}</div>` : `<button type="button" class="df" onclick="diffDrill('${jsq(r.k)}')" aria-label="${esc(r.k)}, 지난달 이맘때 ${won(r.a)}, 이번 달 ${won(r.b)}, ${won(Math.abs(r.d))} ${r.d>0?"늘었어요":"줄었어요"}">${in_}</button>`; }).join("");
 }
-/* 석 달을 점으로 — 점의 넓이가 그날 쓴 돈, 색은 요일. 아래 금액은 돌려받은 돈을 뺀 그 달의 지출이다 */
+/* 석 달을 점으로 — 점의 넓이가 그날 쓴 돈, 노랑이 이번 달이고 회색이 지난 달들이다(다른 그래프와 같은 뜻). 아래 금액은 돌려받은 돈을 뺀 그 달의 지출이다 */
 function dotMonths(x){
   const ms=whoIs(), n=AN_PERIODS-1, days=x.by.map(rs=>{ const o={}; rs.forEach(r=>{ if(r.type!=="입금"&&!isNeutral(r)) o[r.date]=(o[r.date]||0)+r.amount; }); return o; });
   const mx=Math.max(1,...days.flatMap(o=>Object.values(o)));
   return `<div class="tri">${days.map((o,i)=>{
     const ps=ms.map(m=>periodAt(m,i-n)), d=new Date(Math.min(...ps.map(p=>p.sT))), e=ymd(new Date(Math.max(...ps.map(p=>p.eT)))); d.setHours(12);
-    let g=""; for(let j=d.getDay();ymd(d)<=e;d.setDate(d.getDate()+1),j++){ const v=o[ymd(d)]||0, w=d.getDay();
-      g+=`<circle cx="${(9+j%7*14.6).toFixed(1)}" cy="${8+Math.floor(j/7)*17}" r="${v?Math.max(2.2,8*Math.sqrt(v/mx)).toFixed(1):1.4}" fill="var(--${!v?"dim":w?w===6?"inc":"ink":"exp"})"/>`; }
+    let g=""; for(let j=d.getDay();ymd(d)<=e;d.setDate(d.getDate()+1),j++){ const v=o[ymd(d)]||0;
+      g+=`<circle cx="${(9+j%7*14.6).toFixed(1)}" cy="${8+Math.floor(j/7)*17}" r="${v?Math.max(2.2,8*Math.sqrt(v/mx)).toFixed(1):1.4}" fill="var(--${!v?"line":i===n?"yel":"line-2"})"/>`; }
     const none=!x.by[i].some(r=>!isNeutral(r));
     return `<div><span class="num">${i===n?"이번 달":mNo(Math.min(...ps.map(monthOf)))+"월"}</span><svg viewBox="0 0 106 106" aria-hidden="true">${g}</svg><b>${none?"기록 없음":wonMan(x.nets[i].expTot)}</b></div>`; }).join("")}</div>`;
 }
@@ -3800,7 +3822,7 @@ function rpTop(x, m){
   return h;
 }
 // 지난 주기들과 나란히. 이번 것만 진하게 칠한다
-const rpCycles = x => `<div class="sec-t">지난 주기들과 비교</div>`+colChart(x.ps.map((p,i)=>({v:x.nets[i].expTot, none:!hasSpend(x.by[i]), fill:i===RP_PREV?"var(--ink-2)":"var(--dim)", lb:i===RP_PREV?"이 주기":`${p.start.getMonth()+1}/${p.start.getDate()}부터`})));
+const rpCycles = x => `<div class="sec-t">지난 주기들과 비교</div>`+colChart(x.ps.map((p,i)=>({v:x.nets[i].expTot, none:!hasSpend(x.by[i]), fill:i===RP_PREV?"var(--yel)":"var(--gray)", lb:i===RP_PREV?"이 주기":`${p.start.getMonth()+1}/${p.start.getDate()}부터`})));
 // 카테고리 막대 — 길이가 이번에 쓴 돈, 세로선이 평균. 줄을 누르면 그 주기의 내역으로
 function rpWhere(x, off){
   const on=x.cats.filter(c=>c.a>0), cut=on.length>RP_CATS+1?RP_CATS:on.length, rest=on.slice(cut), sum=f=>rest.reduce((t,c)=>t+f(c),0);
@@ -3820,7 +3842,8 @@ function rpLimits(x, m){
 // 일주일씩 — 빈 주는 안 쓴 게 아니라 안 적은 것일 수 있어 '기록 없음'이라고 적는다
 function rpWhen(x){
   const tail=x.len%7;
-  return `<div class="sec-t">언제 썼나<small>일주일씩</small></div>`+colChart(x.weeks.map(w=>({v:w.v, none:!w.n, fill:"var(--ink-2)", lb:`${w.start.getMonth()+1}/${w.start.getDate()}~`})))
+  const mx=Math.max(...x.weeks.map(w=>w.v));
+  return `<div class="sec-t">언제 썼나<small>일주일씩</small></div>`+colChart(x.weeks.map(w=>({v:w.v, none:!w.n, fill:w.v===mx?"var(--yel)":"var(--gray)", lb:`${w.start.getMonth()+1}/${w.start.getDate()}~`})))
     +`<p class="h-s">${x.len}일 중 ${x.days}일에 기록했고, 마지막 기록은 ${mdLabel(x.last)}이에요.${tail?` 맨 오른쪽 막대는 ${tail}일치예요.`:""}${x.gross!==x.net.expTot?" 돌려받은 돈을 빼기 전 금액이라 다 더하면 위의 쓴 돈보다 많아요.":""}</p>`;
 }
 const rpBig = x => `<div class="sec-t">가장 큰 지출</div>`+x.top.map(r=>rowHtml(r,mdLabel(r.date))).join("");
@@ -4120,7 +4143,7 @@ function viewSet(){
     h+=`<p class="h-s">이 폰에만 적용돼요. 자동은 폰의 다크모드를 따라가고, 삼성 인터넷에서는 어둡게 열려요.</p><div class="seg" style="margin:14px 0 12px">${segBtns(LOOKS, lookNow(), "setLook")}</div>
       <p class="h-s">앱 색이 어색하면 '어둡게'나 '밝게'를 직접 골라주세요.</p>${appFont?"":`<p class="h-s" style="margin-top:12px">지금은 앱 글꼴 대신 폰 글꼴로 보여요.${samsung?" 삼성 인터넷 설정에 '기기 글꼴 사용'이 켜져 있으면 꺼주세요.":" 인터넷이 느려 글꼴을 아직 못 받았을 수 있어요."}</p>`}`;
   } else if(setView==="family"){
-    h+=`<p class="h-s">내역이 있는 사람은 지울 수 없어요.</p><div class="m-list">${MEMBERS.map(m=>`<div class="m-item"><span class="m-nm">${esc(m)}</span><button class="m-del" onclick="delMember('${jsq(m)}')">삭제</button></div>`).join("")}</div>
+    h+=`<p class="h-s">내역이 있는 사람은 지울 수 없어요.</p><div>${MEMBERS.map(m=>`<div class="m-item"><span class="m-nm">${esc(m)}</span><button class="m-del" onclick="delMember('${jsq(m)}')">삭제</button></div>`).join("")}</div>
       <div class="m-add"><input id="m_input_member" aria-label="새 가족 이름" placeholder="새 가족 이름" onkeydown="if(event.key==='Enter')addMember()"><button onclick="addMember()">추가</button></div>`;
   } else if(setView==="cycle"){
     h+=`<p class="h-s">카드값이 나가는 날에 맞추면 편해요. 1일부터 28일까지 정할 수 있어요.</p>`;
@@ -4147,9 +4170,9 @@ function viewItems(key){
   if(isCat) h+=`<p class="h-s">아이콘을 누르면 그림을 바꿀 수 있어요. 돈이 들어온 카테고리는 급여인지 골라두면 연말정산을 계산해요.</p>`;
   if(kind==="method") h+=`<p class="h-s">신용인지 체크인지 골라두면 연말정산을 계산해요. 현금은 현금영수증을 받은 것만 공제돼요.</p>`;
   if(todo) h+=`<button class="b-go" onclick="applyTaxSuggest('${jsq(m)}','${kind}')">안 고른 ${todo}개를 이름 보고 채우기</button>`;
-  h+=`<div class="m-list">${items.length?items.map(v=>row(v,true)).join(""):`<div class="m-empty">아직 없어요. 아래에서 추가해주세요.</div>`}</div>
+  h+=`<div>${items.length?items.map(v=>row(v,true)).join(""):`<div class="m-empty">아직 없어요. 아래에서 추가해주세요.</div>`}</div>
     <div class="m-add"><input id="m_input_${key}" aria-label="새 ${label}" placeholder="새 ${label}" onkeydown="if(event.key==='Enter')addMaster('${key}')"><button onclick="addMaster('${key}')">추가</button></div>`;
-  if(extra.length) h+=`<div class="sec-t">목록에 없지만 내역에 있는 ${label}</div><p class="h-s">계속 쓸 것이면 같은 이름으로 위에 추가해주세요.</p><div class="m-list">${extra.map(v=>row(v,false)).join("")}</div>`;
+  if(extra.length) h+=`<div class="sec-t">목록에 없지만 내역에 있는 ${label}</div><p class="h-s">계속 쓸 것이면 같은 이름으로 위에 추가해주세요.</p><div>${extra.map(v=>row(v,false)).join("")}</div>`;
   return h;
 }
 
@@ -4471,15 +4494,15 @@ function updateSelBtn(selId){
   box.innerHTML = h || `<div class="opts-none">설정에서 ${PICK_NAME[selId]}를 먼저 추가해주세요</div>`;
   if(had){ const b=box.querySelector(".on")||box.querySelector("button"); if(b) b.focus({preventScroll:true}); }
 }
-/* 앱 글꼴이 정말 쓰이는가. 삼성 인터넷은 '기기 글꼴 사용'이 켜져 있으면 글꼴을 받아 놓고도 폰 글꼴로 그린다(2026-12-26 폰 사진).
-   받았는지(document.fonts)로는 알 수 없어서 글자 폭을 잰다. 못 쓰면 큰 제목이 가늘어지므로 .nf 를 붙여 굵기를 만들게 한다 */
+/* 앱 글꼴이 정말 쓰이는가. 삼성 인터넷은 '기기 글꼴 사용'이 켜져 있으면 글꼴을 받아 놓고도 폰 글꼴로 그린다
+   (2026-12-27 사용자가 끄자 앱 글꼴로 나왔다). 받았는지(document.fonts)로는 알 수 없어서 글자 폭을 잰다. 설정 › 화면 색에서 알려준다 */
 const fontOn = () => {
   const w=f=>{ const s=document.createElement("span"); s.style.cssText=`position:absolute;visibility:hidden;white-space:nowrap;font:400 40px ${f}`; s.textContent="iiiiWWWW"; document.body.append(s); const n=s.offsetWidth; s.remove(); return n; };
-  return w("'Black Han Sans',monospace")!==w("monospace");
+  return w("'Pretendard Variable',monospace")!==w("monospace");
 };
 let appFont = true;
-const checkFont = () => { appFont=fontOn(); document.documentElement.classList.toggle("nf", !appFont); };
-window.addEventListener("load",()=>{ document.fonts.load("40px 'Black Han Sans'","iW").then(checkFont,checkFont); document.fonts.addEventListener("loadingdone",checkFont); });
+const checkFont = () => { appFont=fontOn(); };
+window.addEventListener("load",()=>{ document.fonts.load("40px 'Pretendard Variable'","iW").then(checkFont,checkFont); document.fonts.addEventListener("loadingdone",checkFont); });
 </script>
 </body>
 </html>

@@ -101,6 +101,8 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d[^"
     ok("달마다 금액이 있고 진행 중인 달을 글자로 밝힌다", tri.includes(">31만원<") && tri.includes(">100만원<") && (tri.match(/이번 달/g) || []).length === 1, text(tri));
     const days = [0, -1, -2].reduce((s, o) => s + A.ev(`(p=>Math.round((p.eT-p.sT)/864e5))(periodAt('정우',${o}))`), 0);
     ok("하루에 점 하나", (tri.match(/<circle/g) || []).length === days, `${(tri.match(/<circle/g) || []).length} / ${days}`);
+    // 2026-12-27: 빨강·파랑·검정 동그라미가 섞여 어수선하다는 말을 들었다 — 이번 달은 노랑, 지난 달들은 회색뿐이다
+    ok("점은 이번 달 노랑과 지난 달 회색뿐이다", [...new Set([...tri.matchAll(/<circle[^>]*fill="([^"]*)"/g)].map(m => m[1]))].sort().join() === "var(--line),var(--line-2),var(--yel)", [...new Set([...tri.matchAll(/<circle[^>]*fill="([^"]*)"/g)].map(m => m[1]))].join());
     ok("요일별은 경조사를 빼고 센다", text(h).includes("일월화수목금토"[w] + "요일에 가장 많이 썼어요") && h.includes("요일에만 12만원"), text(h).slice(0, 100));
     ok("요일 막대는 그림을 못 보는 사람에게도 읽힌다", new RegExp(`role="img" aria-label="[^"]*${"일월화수목금토"[w]}요일 120,000원`).test(h));
     ok("깨진 숫자가 없다", !/NaN|Infinity|undefined/.test(h));

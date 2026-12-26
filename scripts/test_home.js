@@ -38,7 +38,7 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     ok("하루 금액은 오늘 포함 남은 날로 나눠 100원 단위 내림", b.days === p.len - p.day + 1 && b.daily === Math.floor(260000 / b.days / 100) * 100, JSON.stringify([b, p]));
     const h = A.ev("viewHome()");
     ok("홈 맨 위에 그 금액이 나온다", h.includes("쓰면 딱 맞아요") && h.includes("쓸 돈 260,000원"));
-    ok("무엇에서 무엇을 뺀 금액인지 적는다(한도 없는 곳에 쓴 돈은 안 섞는다)", h.includes("예산 40만원에서 쓴 돈 14만원을 뺀 금액"));
+    ok("무엇에서 무엇을 뺀 금액인지 적는다(한도 없는 곳에 쓴 돈은 안 섞는다)", h.includes("예산 40만원, 쓴 돈 14만원<"));
     ok("한도가 0원인 카테고리로 겁주지 않는다", !A.ev("homeTodos()").some(x => x.cat === "교통"));
     A.ev("LIMITS['정우']['식비']=50000");
     const c = A.ev("budgetOf('정우')");
