@@ -221,6 +221,13 @@ const tight = [...styleNC.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, sel, bo
 check("금액의 자간을 좁히지 않는다 (-.01em 까지)", tight.length === 0, "너무 좁다: " + tight.join(", "));
 check("큰 숫자와 '원' 사이가 떨어져 있다", /\.h-v small\s*\{[^}]*margin-left\s*:\s*\.\d+em/.test(styleNC), ".h-v small 에 margin-left 가 없다");
 
+/* ══════ 8. 글자 크기 ══════ */
+// 글자 크기는 여덟 단계와 이모지(20)뿐이다 — 13·14·15·16·17 이 섞이면 무엇이 더 중요한지 안 보인다
+const SCALE = [11, 12, 14, 16, 18, 20, 22, 28, 34], sizes = [...stripComments(html).matchAll(/font-size:([\d.]+)(rem|px)/g)].map(m => m[1] * (m[2] === "rem" ? 16 : 1));
+const odd = [...new Set(sizes.filter(s => !SCALE.includes(s)))].sort((a, b) => a - b);
+check("글자 크기가 정한 단계 안에 있다", sizes.length > 50 && !odd.length, odd.join(" ") + "px");
+check("숫자 폭을 화면 전체에 고정하지 않는다", !/(^|\n)body\{[^}]*tabular-nums/.test(stripComments(style)), "문장과 달력의 1 양옆이 벌어진다");
+
 /* ══════ 결과 ══════ */
 console.log("");
 oks.forEach(s => console.log("  PASS  " + s));
