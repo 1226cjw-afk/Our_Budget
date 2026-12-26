@@ -3,7 +3,7 @@
 //
 //   node scripts/measure_load.js            # 배포본, 데스크톱 조건
 //   node scripts/measure_load.js --4g       # 4G + CPU 4배 (폰 근사)
-//   node scripts/measure_load.js --block='*packages/pretendard*'   # 통제 실험(그 리소스만 빼고 재측정)
+//   node scripts/measure_load.js --block='*fontsource/ibm-plex-sans-kr*'   # 통제 실험(그 리소스만 빼고 재측정)
 //   node scripts/measure_load.js http://127.0.0.1:8787/            # 다른 대상
 //
 // ⚠️ 도착 판정이 아니라 '성능'을 보는 도구다. 배포 반영 확인은 poll_deploy.js / check_live.js.
@@ -117,8 +117,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   chk("콘솔 오류 없음", errs.length === 0, errs[0]);
   if (!BLOCK) {
     chk(`총 바이트 < 1MB`, bytes < MAX_BYTES, `${(bytes / 1024).toFixed(0)}KB — static 폰트로 되돌아가면 3.4MB로 튄다`);
-    chk("Pretendard가 dynamic-subset", !urls.some(u => /web\/static\/pretendard/.test(u)),
-      "static(통파일) 경로가 잡혔다 — weight마다 한글 전체를 받는다");
+    chk("Pretendard 를 받지 않는다(본문은 IBM Plex Sans KR 조각 폰트)", !urls.some(u => /pretendard/.test(u)),
+      "안 쓰는 글꼴을 받고 있다");
     chk("Google Fonts 미사용", !urls.some(u => /fonts\.googleapis\.com/.test(u)),
       "@font-face 496개짜리 렌더블로킹 CSS가 되살아났다");
     // 앱이 쓰는 라이브러리는 supabase-js 하나다. <head>에 defer로 하나 더 두면 DOMContentLoaded가 그걸 기다려

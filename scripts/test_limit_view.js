@@ -108,7 +108,7 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
   for (const [k, what] of [["교통", "쓴 카테고리"], ["의료", "안 쓴 카테고리"]]) {
     ev(`budOpen='${k}'`);
     const h1 = ev("viewBudget()");
-    ok(`누른 ${what} 하나만 펴진다`, (h1.match(/id="budLim"/g) || []).length === 1 && new RegExp(`aria-label="${k} \\d+월 예산"`).test(h1));
+    ok(`누른 ${what} 하나만 펴진다`, (h1.match(/id="budLim"/g) || []).length === 1 && new RegExp(`aria-label="${k} 이번 달 예산"`).test(h1));
   }
 }
 

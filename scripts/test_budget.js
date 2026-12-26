@@ -13,7 +13,7 @@ const text = h => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const NO_TABLE = { budgets: { code: "PGRST205", message: "Could not find the table 'public.budgets' in the schema cache" } };
 
 // 오늘 = 2026-12-22 낮. 정우는 25일 시작(아직 12월), 지현은 21일 시작(이미 1월)
-const Real = Date, NOW = new Real(2026, 11, 22, 12).getTime();
+const Real = Date; let NOW = new Real(2026, 11, 22, 12).getTime();
 global.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };
 
 const CATS = ["생활비", "데이트", "고정비", "경조사", "교통", "월급"];
@@ -42,20 +42,36 @@ const load = async (db, who = "전체") => { const A = bootApp(code, db, () => 1
       tx({ member: "지현", amount: 7000, date: "2026-12-21" }),                    // 지현의 1월
       tx({ category: "고정비", amount: 200000 }), tx({ member: "지현", category: "경조사", amount: 30000 }),
       tx({ amount: 400000, date: "2026-11-10" }), tx({ amount: 300000, date: "2026-10-10" }), tx({ amount: 77000, date: "2026-09-10" }));
-    const A = await load(db), at = (u, k) => J(A.ev(`(()=>{budUnit='${u}'; const {M0,N}=budRange(), B=budFor('전체','${u}',M0), us=monthUse('전체',monthRows('전체',M0,N)); return [B.lims['${k}'], us.reduce((s,o)=>s+Object.values(o).reduce((t,x)=>t+(x['${k}']||0),0),0)]})()`));
+    const A = await load(db), at = (u, k) => J(A.ev(`(()=>{budUnit='${u}'; const {M0,N}=budRange(), B=budFor('전체','${u}',M0), us=monthUse('전체',monthRows('전체',M0,N,N>1)); return [B.lims['${k}'], us.reduce((s,o)=>s+Object.values(o).reduce((t,x)=>t+(x['${k}']||0),0),0)]})()`));
     ok("12월: 매달 예산과 두 사람이 쓴 돈(넘어간 1월은 빼고)", at("m", "생활비") === J([600000, 150000]), at("m", "생활비"));
     ok("고정비와 경조사는 공용비로 묶는다", at("m", "공용비") === J([500000, 230000]), at("m", "공용비"));
-    ok("분기는 달 예산의 합이다(11월만 따로 정한 값도 들어간다)", at("q", "생활비") === J([2100000, 850000]), at("q", "생활비"));
-    ok("반기", at("h", "생활비") === J([3900000, 927000]), at("h", "생활비"));
-    ok("년", at("y", "생활비") === J([7500000, 927000]), at("y", "생활비"));
+    ok("분기는 달 예산의 합이다(11월만 따로 정한 값도 들어간다)", at("q", "생활비") === J([2100000, 857000]), at("q", "생활비"));
+    ok("반기", at("h", "생활비") === J([3900000, 934000]), at("h", "생활비"));
+    ok("년", at("y", "생활비") === J([7500000, 934000]), at("y", "생활비"));
     A.ev("budUnit='q'; budOpen='생활비'"); const h = A.ev("viewBudget()"), t = text(h);
-    ok("분기 화면에 달마다 쓴 돈과 사람별 금액", /달마다 쓴 돈/.test(t) && /10월[\s\S]*11월[\s\S]*12월/.test(t) && /정우 80만원, 지현 5만원/.test(t), t.slice(0, 500));
+    ok("분기 화면에 달마다 쓴 돈과 사람별 금액", /달마다 쓴 돈/.test(t) && /10월[\s\S]*11월[\s\S]*12월/.test(t) && /정우 80만원, 지현 5.7만원/.test(t), t.slice(0, 500));
     ok("분기에서는 그 분기 예산만 고친다", h.includes("4분기 예산 저장") && !h.includes("saveBase("));
     A.ev("memberFilter='정우'"); const p = A.ev("viewBudget()");
     ok("한 사람을 보면 공용비로 묶지 않고 부부 예산도 안 섞인다", p.includes(">고정비<") && !p.includes(">공용비<") && !p.includes("/ 210만원"));
     A.ev("memberFilter='전체'; budDrill('공용비')");
     ok("공용비 내역 보기는 고정비와 경조사를 보여준다(보던 석 달만)", J(A.ev("listRows(scoped()).map(r=>r.category).sort()")) === J(["경조사", "고정비"].sort()) && A.ev("scope") === "range", J(A.ev("listRows(scoped()).map(r=>r.category)")));
-    A.ev("searchQ=''"); ok("범위 밖(9월)과 먼저 넘어간 1월은 안 나온다", !A.ev("scoped().some(r=>r.amount===77000||r.amount===7000)") && A.ev("scoped().length") === 6);
+    A.ev("searchQ=''"); ok("10/1~12/31 의 내역이 다 나오고 9월은 안 나온다", !A.ev("scoped().some(r=>r.amount===77000)") && A.ev("scoped().length") === 7);
+  });
+
+  // 2026-12-26 에 두 사람의 주기가 모두 1월로 넘어가자 분기가 '2027년 1분기'가 돼 이틀 치만 보였다
+  await part("주기가 해를 넘어간 뒤", async () => {
+    const was = NOW; NOW = new Real(2026, 11, 26, 12).getTime();
+    try {
+      const db = base(25, 21); db.budgets.push(bud("전체", "생활비", "", 600000));
+      db.transactions.push(tx({ amount: 1000, date: "2026-12-26" }), tx({ amount: 20000, date: "2026-12-01" }), tx({ member: "지현", amount: 300000, date: "2026-11-02" }), tx({ amount: 4000000, date: "2026-10-01" }), tx({ amount: 50000000, date: "2026-02-03" }));
+      const A = await load(db), sum = u => A.ev(`(()=>{budUnit='${u}'; const {M0,N,now}=budRange(); return [budTitle('전체',M0,N), now, monthUse('전체',monthRows('전체',M0,N,N>1)).reduce((s,o)=>s+Object.values(o).reduce((t,x)=>t+(x['생활비']||0),0),0)]})()`);
+      ok("12/26 의 분기는 4분기이고 석 달을 다 더한다", J(sum("q")) === J(["2026년 4분기 (10~12월)", true, 4321000]), J(sum("q")));
+      ok("반기", J(sum("h")) === J(["2026년 하반기 (7~12월)", true, 4321000]), J(sum("h")));
+      ok("년", J(sum("y")) === J(["2026년", true, 54321000]), J(sum("y")));
+      ok("월은 지금 주기 그대로", sum("m")[2] === 1000 && /^이번 달/.test(sum("m")[0]), J(sum("m")));
+      A.ev("budUnit='q'"); ok("화면의 금액도 같다", /432\.1만원/.test(text(A.ev("viewBudget()"))), text(A.ev("viewBudget()")).slice(0, 300));
+      ok("홈의 큰 숫자는 오늘의 달", /class="num">12</.test(A.ev("viewHome()")));
+    } finally { NOW = was; }
   });
 
   await part("저장", async () => {

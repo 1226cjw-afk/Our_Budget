@@ -98,7 +98,7 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d[^"
     db.app_settings.push({ key: "analysis_periods", value: "6" });
     const A = await load(db), h = A.ev("viewAnalysis()"), tri = h.split('class="tri"')[1], w = new Date(d0 + "T12:00").getDay();
     ok("석 달을 그린다(옛 '분석 주기 수' 설정은 읽지 않는다)", A.ev("AN_PERIODS") === 3 && (tri.match(/<svg/g) || []).length === 3 && /기록 없음/.test(tri), tri.slice(0, 200));
-    ok("달마다 금액이 있고 진행 중인 달을 글자로 밝힌다", tri.includes(">31만원<") && tri.includes(">100만원<") && (tri.match(/진행 중/g) || []).length === 1, text(tri));
+    ok("달마다 금액이 있고 진행 중인 달을 글자로 밝힌다", tri.includes(">31만원<") && tri.includes(">100만원<") && (tri.match(/이번 달/g) || []).length === 1, text(tri));
     const days = [0, -1, -2].reduce((s, o) => s + A.ev(`(p=>Math.round((p.eT-p.sT)/864e5))(periodAt('정우',${o}))`), 0);
     ok("하루에 점 하나", (tri.match(/<circle/g) || []).length === days, `${(tri.match(/<circle/g) || []).length} / ${days}`);
     ok("요일별은 경조사를 빼고 센다", text(h).includes("일월화수목금토"[w] + "요일에 가장 많이 썼어요") && h.includes("요일에만 12만원"), text(h).slice(0, 100));

@@ -20,20 +20,21 @@
      처음부터 하면 실측 ~290ms를 그 자리에서 쓴다(TCP 275ms·TLS 288ms, 서울 PoP 기준).
      핸드셰이크를 HTML 파싱 중에 미리 끝내두면 첫 쿼리가 곧장 나간다. -->
 <link rel="preconnect" href="https://hqyvkyflakhuvethrstw.supabase.co" crossorigin>
-<!-- Pretendard: @import(직렬·렌더블로킹) 대신 <link>로 — preload 스캐너가 일찍 발견 -->
-<!-- static(통파일) 금지: weight마다 한글 전체 woff2를 받아 4개 = 3.15MB였다(2026-08-15 실측).
-     variable + dynamic-subset = 유니코드 범위 92조각 중 쓰는 것만 + 한 파일이 45~920 전 weight 담당. -->
+<!-- IBM Plex Sans KR(시안의 본문 글꼴): @import(직렬·렌더블로킹) 대신 <link>로 — preload 스캐너가 일찍 발견 -->
+<!-- 굵기 셋(400·500·700)만, 유니코드 조각 폰트로 받는다. 굵기를 늘리면 조각 수가 그만큼 는다. -->
 <!-- ⚠️ media="print" + onload 는 오타가 아니다 — 이 CSS 를 '렌더 블로킹에서 뺀다'.
      rel="stylesheet" 그대로 두면 첫 픽셀이 jsdelivr 왕복 뒤로 밀린다(2026-08-30 실측:
      교대 A/B N=6 에서 FCP -444ms · DCL -268ms, 4G+CPU4배).
-     시각적으로 잃는 게 없는 이유: 이 CSS 의 @font-face 92개가 전부 font-display:swap 이라
+     시각적으로 잃는 게 없는 이유: 이 CSS 의 @font-face 가 전부 font-display:swap 이라
      폴백으로 먼저 그렸다가 교체되는 깜빡임은 '지금도 이미' 일어난다. 첫 페인트만 앞당겨질 뿐이다.
-     바이트·요청 수도 동일(494KB/12개)하고 폰트는 그대로 92개 다 로드된다 — 실측으로 확인했다.
+     바이트·요청 수도 같다.
      ⚠️ rel="stylesheet" 단독으로 되돌리지 말 것. test_head.js 가 이 배선을 검사한다. -->
-<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- 큰 숫자와 제목에만 쓰는 포스터 글꼴. 배선(비블로킹, 정확한 버전, 조각 폰트)은 위 Pretendard 와 같다 -->
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/400.css" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/500.css" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/700.css" rel="stylesheet" media="print" onload="this.media='all'">
+<!-- 큰 숫자와 제목에만 쓰는 포스터 글꼴. 배선(비블로킹, 정확한 버전, 조각 폰트)은 위와 같다 -->
 <link href="https://cdn.jsdelivr.net/npm/@fontsource/black-han-sans@5.2.6/index.css" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet"></noscript>
+<noscript><link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/400.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/500.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.6/700.css" rel="stylesheet"></noscript>
 <!-- defer: HTML 파싱을 막지 않음(헤더·스피너 즉시 페인트). DOMContentLoaded 이후에만 쓰여 안전.
      ⚠️ 한 화면에서만 쓰는 라이브러리를 여기에 추가하지 말 것 — defer는 DOMContentLoaded를 막으므로
      그 파일이 첫 DB 요청 앞에 줄을 선다(차트 라이브러리가 그랬다, 2026-08-24 실측). -->
@@ -55,7 +56,7 @@ const SUPABASE_ANON = "sb_publishable_phZGH7odPTBoB4z8FQF_4A_mO2ltQ6J";
 const FAMILY_EMAIL  = "1226cjw@gmail.com";
 </script>
 <style>
-/* Pretendard는 위 <head>의 <link>로 로드 (여기서 @import 하면 직렬·렌더블로킹) */
+/* 글꼴은 위 <head>의 <link>로 로드 (여기서 @import 하면 직렬·렌더블로킹) */
 
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 
@@ -89,7 +90,7 @@ const FAMILY_EMAIL  = "1226cjw@gmail.com";
   --warn:#9A5B14;      /* 경고 카드 */
   --on-ink:#FFFFFF;    /* 잉크 채움 위 글자 */
   --pink:#FDEBEC; --on-pink:#B0141F;   /* 홈의 알림 줄 */
-  --poster:'Black Han Sans','Pretendard Variable','Pretendard','Noto Sans KR',sans-serif;   /* 큰 숫자와 제목. 굵기는 하나뿐이다 */
+  --poster:'Black Han Sans','IBM Plex Sans KR','Noto Sans KR',sans-serif;   /* 큰 숫자와 제목. 굵기는 하나뿐이다 */
   /* 연말정산 막대의 세 색(체크·신용·현금영수증) — validate_palette.js 로 확인(surface #FFFFFF). 빨강·초록 예약색은 쓰지 않는다 */
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a;
 }
@@ -123,8 +124,8 @@ const FAMILY_EMAIL  = "1226cjw@gmail.com";
 
 html{font-size:16px;-webkit-text-size-adjust:100%}
 body{
-  /* 'Pretendard Variable'이 위 dynamic-subset의 실제 패밀리명. 그 뒤는 로컬 설치본 폴백 */
-  font-family:'Pretendard Variable','Pretendard','Noto Sans KR',-apple-system,sans-serif;
+  /* 굵기는 400·500·700 셋뿐이다. 550 처럼 사이 값을 쓰면 브라우저가 700 으로 올린다 */
+  font-family:'IBM Plex Sans KR','Noto Sans KR',-apple-system,sans-serif;
   background:var(--bg);color:var(--ink);
   font-size:.9375rem;line-height:1.5;-webkit-font-smoothing:antialiased;
   word-break:keep-all;overflow-wrap:break-word;
@@ -164,11 +165,11 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .hd-add:active{opacity:.8}
 /* 누구 것을 볼지 — 홈·내역·예산·분석이 함께 쓰는 왼쪽 위 메뉴 */
 .who{position:relative}
-.who-b{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:650}
+.who-b{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:700}
 .who-b svg{width:16px;height:16px}
 .who-m{display:none;position:absolute;left:0;top:48px;min-width:132px;background:var(--bg);border:2px solid var(--rule);flex-direction:column}
 .who.open .who-m{display:flex}
-.who-m button{min-height:46px;padding:0 14px;text-align:left;font-weight:600}
+.who-m button{min-height:46px;padding:0 14px;text-align:left;font-weight:700}
 .who-m button.on{background:var(--ink);color:var(--on-ink)}
 .hd-btn{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink-2);transition:color .15s}
 .hd-btn:active,.hd-btn.on{color:var(--ink)}
@@ -207,7 +208,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 /* ── 한 번 누르는 이름표 ── */
 .pill{
   flex-shrink:0;min-height:44px;padding:0 13px;border-radius:4px;
-  font-weight:550;border:2px solid var(--rule);white-space:nowrap;transition:background .15s;
+  font-weight:500;border:2px solid var(--rule);white-space:nowrap;transition:background .15s;
 }
 .pill:active{background:var(--fill)}
 .sec{padding:0 20px}
@@ -221,11 +222,11 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .pnav button svg{width:20px;height:20px}
 .pnav button:disabled{color:var(--dim)}
 .pnav-t{flex:1;min-width:0;min-height:44px;display:grid;place-items:center;text-align:center;font-weight:700;cursor:pointer}
-.pnav .f-all{width:auto;padding:0 10px;font-weight:550;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.pnav .f-all{width:auto;padding:0 10px;font-weight:500;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 /* 화면의 결론 — 큰 제목과 그 아랫줄 */
 .big{font-family:var(--poster);font-weight:700;font-synthesis:none;font-size:2.0625rem;line-height:1.16;letter-spacing:-.01em;margin:2px 0 4px;white-space:pre-line}
 .big-s{line-height:1.5}
-.big-s button{text-decoration:underline;text-underline-offset:3px;font-weight:650;min-height:32px}
+.big-s button{text-decoration:underline;text-underline-offset:3px;font-weight:700;min-height:32px}
 /* 포스터 글꼴의 날짜 숫자. 요일 색은 .d0(일) .d6(토) */
 .num{display:block;font-family:var(--poster);font-weight:700;font-synthesis:none;line-height:.9;letter-spacing:-.01em}
 .d0{color:var(--exp)}.d6{color:var(--inc)}
@@ -241,7 +242,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 }
 .search-x svg{width:18px;height:18px}
 
-.lb,.h-l,.flb{font-size:.875rem;font-weight:550;color:var(--ink-2)}
+.lb,.h-l,.flb{font-size:.875rem;font-weight:500;color:var(--ink-2)}
 .cnt{display:flex;justify-content:space-between;gap:12px;font-size:.8125rem;color:var(--ink-2)}
 
 /* ── 날짜 묶음 ── 왼쪽에 큰 날짜, 오른쪽에 그날 내역 */
@@ -258,7 +259,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .ln-r{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:34px;text-align:left}
 .ln-r:active{opacity:.55}
 .ln-r span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ln-r span:last-child{font-weight:600;white-space:nowrap}
+.ln-r span:last-child{font-weight:700;white-space:nowrap}
 .ln-r.r span{color:var(--exp)}
 /* 행 하나가 버튼 하나 — 누르면 수정 시트가 열리고, 삭제는 그 안에 있다. 안의 요소는 전부 span 이다(버튼 안에 div 는 안 된다) */
 .item{
@@ -269,7 +270,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .i-ic{width:26px;height:26px;flex:none;display:grid;place-items:center;font-size:1.25rem;line-height:1}
 .i-bd{flex:1;min-width:0}
 .i-t,.i-sub{display:block}
-.i-t{font-weight:550;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.i-t{font-weight:500;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .i-t.wr{white-space:normal}
 .i-sub{font-size:.8125rem;color:var(--ink-2);overflow-wrap:anywhere}
 .i-sub.r{color:var(--exp)}
@@ -284,7 +285,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .h-v small{font-size:1em;font-weight:700;margin-left:.04em;font-variant-numeric:tabular-nums}
 .hero.s{padding-top:14px}
 .hero.s .h-v{font-size:2.25rem}
-.h-p b,.h-s b{font-weight:680}
+.h-p b,.h-s b{font-weight:700}
 .h-s{font-size:.8125rem;color:var(--ink-2)}
 .h-s b{color:var(--ink)}
 .h-s.pad{padding:14px 0}
@@ -295,12 +296,12 @@ input::placeholder{color:var(--ink-3);opacity:1}
 /* ── 홈 누적 지출 선 ── 옆으로 문지르면 그날 값, 위아래는 화면 스크롤 */
 .ch{display:block;width:100%;margin-top:12px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .ch text{font-size:12px;fill:var(--ink-2)}   /* ⚠️ 바탕색 테두리를 두르지 말 것 — 브라우저가 강제로 어둡게 칠하면 테두리만 하얗게 남는다. 글자는 선을 피해 놓는다(homeChart) */
-.ch .ch-me{fill:var(--ink);font-weight:660}
-.ch .ch-n{font-size:13px;font-weight:640}
+.ch .ch-me{fill:var(--ink);font-weight:700}
+.ch .ch-n{font-size:13px;font-weight:700}
 .ch .ch-x{font-size:12.5px}
 .ch-tip{font-size:.8125rem;color:var(--ink-2)}
 @media(max-width:374px){ .ch-tip{min-height:3em} }   /* 좁은 폰에서만 두 줄이 된다 — 짚는 동안 아래가 밀리지 않게 자리를 비워 둔다 */
-.ch-tip b{color:var(--ink);font-weight:660}
+.ch-tip b{color:var(--ink);font-weight:700}
 
 /* ── 구역 제목 ── 위에 3px 선. 오른쪽은 작은 글(small)이나 밑줄 버튼(.sec-a) */
 .sec-t{
@@ -308,7 +309,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
   margin-top:14px;padding:12px 0 6px;border-top:3px solid var(--rule);
   font-size:1.0625rem;font-weight:700;letter-spacing:-.01em;line-height:1.35;
 }
-.sec-t small,.sec-a{font-size:.875rem;font-weight:550;color:var(--ink-2)}
+.sec-t small,.sec-a{font-size:.875rem;font-weight:500;color:var(--ink-2)}
 .sec-a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2);white-space:nowrap}
 
 /* ── 홈 ── */
@@ -316,11 +317,11 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .hm .num{font-size:6.5rem;line-height:.82;padding-top:6px}
 .hm-h{font-size:1.375rem;font-weight:700;line-height:1.3;white-space:pre-line}
 .hm-s{margin-top:12px;line-height:1.5}
-.hm-s button{text-align:left;text-decoration:underline;text-underline-offset:3px;font-weight:600;min-height:32px}
+.hm-s button{text-align:left;text-decoration:underline;text-underline-offset:3px;font-weight:700;min-height:32px}
 /* 알림 한 줄 — 누르면 그 자리로 */
-.al{display:block;width:100%;min-height:44px;margin-top:8px;padding:9px 12px;text-align:left;line-height:1.45;font-weight:550;background:var(--pink);color:var(--on-pink)}
+.al{display:block;width:100%;min-height:44px;margin-top:8px;padding:9px 12px;text-align:left;line-height:1.45;font-weight:500;background:var(--pink);color:var(--on-pink)}
 .al:active{opacity:.7}
-.al-m{min-height:44px;font-size:.875rem;font-weight:600;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
+.al-m{min-height:44px;font-size:.875rem;font-weight:700;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
 .sec>.seg{margin-top:12px}
 /* 달력 — 쓴 만큼 커지는 노란 원. 붉은 동그라미는 나갈 돈 */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -331,10 +332,10 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .cd-n{position:relative;margin-top:3px;min-width:32px;height:28px;display:grid;place-items:center;font-size:1.3125rem;font-weight:700;letter-spacing:-.01em;border-radius:4px}
 .cd.now .cd-n{background:var(--ink);color:var(--on-ink)}
 .cd-n svg{position:absolute;left:50%;top:-3px;margin-left:-22px;width:44px;height:35px;stroke:var(--exp)}
-.cd-a{position:relative;width:100%;height:28px;display:grid;place-items:center;font-size:.8125rem;font-weight:550;white-space:nowrap}
-.cd-a i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--yel)}
-.cd-a b{position:relative;font-weight:550}
-.cd-f{max-width:100%;margin-top:5px;padding:0 1px;font-size:.75rem;font-weight:550;color:var(--exp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd-a{position:relative;width:100%;height:28px;display:grid;place-items:center;font-size:.8125rem;font-weight:500;white-space:nowrap}
+.cd-a i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--yel);width:var(--s);height:var(--s)}
+.cd-a b{position:relative;font-weight:500}
+.cd-f{max-width:100%;margin-top:5px;padding:0 1px;font-size:.75rem;font-weight:500;color:var(--exp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal+.sec-t{margin-top:0}
 
 /* ── 예산 행 ── 행이 버튼이고, 펼친 내용은 버튼 밖(아래)에 있다 */
@@ -356,13 +357,13 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .b-sub{display:block;font-size:.8125rem;line-height:1.4;color:var(--ink-2)}
 .b-sub.over,.b-sub.warn,.b-sub.pace{color:var(--exp)}
 .b-more{display:grid;gap:8px;padding:0 0 14px 38px}
-.b-more>.b-spl{font-weight:600}
+.b-more>.b-spl{font-weight:700}
 .b-hist{display:grid;gap:6px;font-size:.8125rem}
 .b-hist>div{display:grid;grid-template-columns:58px 1fr 62px;align-items:center;gap:10px}
 .b-hist b{font-weight:700;text-align:right;white-space:nowrap}
 .b-hist span:first-child{white-space:nowrap}
 .b-none{display:flex;flex-wrap:wrap;gap:7px;padding:4px 0 12px}
-.b-lk{justify-self:start;min-height:44px;font-weight:550;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.b-lk{justify-self:start;min-height:44px;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-align:left}
 .barw{display:block;height:10px;background:var(--fill-2)}
 .bar{display:block;height:100%;background:var(--ink)}
 /* 막대(사람별로 나눠 칠한다) + '오늘' 눈금. 눈금은 막대보다 위아래로 4px 길다 */
@@ -380,7 +381,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .mc{position:relative;display:flex;gap:12px;height:122px;margin-top:4px;border-bottom:3px solid var(--rule)}
 .mc>i{position:absolute;left:0;right:0;border-top:2px dashed var(--line-2)}
 .mc>div,.mc-n span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
-.mc>div span{position:relative;padding:0 2px;background:var(--bg);font-size:.8125rem;font-weight:550;line-height:1.2;white-space:nowrap}
+.mc>div span{position:relative;padding:0 2px;background:var(--bg);font-size:.8125rem;font-weight:500;line-height:1.2;white-space:nowrap}
 .mc>div b{position:relative;display:block;width:100%;background:var(--ink)}
 .mc>div.over b{background:var(--exp)}.mc>div.now b{background:var(--yel)}
 .mc-n{display:flex;gap:12px;padding-top:4px;font-size:.8125rem;font-weight:700;white-space:nowrap}
@@ -397,7 +398,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 /* 요일별 막대 */
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:6px}
 .wk-b{height:150px;margin-top:10px;border-bottom:3px solid var(--rule)}
-.wk-b div{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:.8125rem;font-weight:550;text-align:center;white-space:nowrap}
+.wk-b div{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:.8125rem;font-weight:500;text-align:center;white-space:nowrap}
 .wk-b i{display:block;background:var(--ink)}
 .wk-b i.d0{background:var(--exp)}.wk-b i.d6{background:var(--inc)}.wk-b i.top{background:var(--yel)}
 .wk-n{padding-top:5px;font-size:1rem;font-weight:700;text-align:center}
@@ -409,14 +410,14 @@ button.df:active{opacity:.55}
 .df-x{display:grid;gap:3px}
 .df-x i{display:block;height:11px;background:var(--ink)}
 .df-x i+i{background:var(--line)}
-.df-v{text-align:right;font-weight:550;white-space:nowrap}
+.df-v{text-align:right;font-weight:500;white-space:nowrap}
 .df-d{text-align:right;font-size:.8125rem;font-weight:700;white-space:nowrap;color:var(--ink-2)}
 .df-d.up{color:var(--exp)}.df-d.dn{color:var(--inc)}
 /* 석 달 점 달력 */
 .tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px;margin-top:4px}
 .tri .num{font-size:1.375rem;line-height:1.2}
 .tri svg{display:block;width:100%;margin:4px 0}
-.tri b{font-weight:600}
+.tri b{font-weight:700}
 .tri small{display:block;font-size:.8125rem;color:var(--ink-2)}
 
 /* ── 계좌 ── */
@@ -442,7 +443,7 @@ button.df:active{opacity:.55}
   width:calc(100% - 32px);max-width:448px;min-height:48px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   background:var(--ink);color:var(--on-ink);border-radius:4px;padding:5px 16px;
-  font-size:.875rem;font-weight:600;
+  font-size:.875rem;font-weight:700;
   z-index:70;opacity:0;transition:opacity .22s;   /* 입력 시트(50)·피커(60) 위 — 옛 40 은 시트 뒤에 가려 '필수' 안내가 안 보였다 */
   pointer-events:none;
 }
@@ -487,7 +488,7 @@ body.sheet-open{overflow:hidden}
 
 .frow{margin-top:16px}
 .s-bd>.frow:first-child{margin-top:0}
-.frow.miss .flb{color:var(--exp);font-weight:680}      /* 저장을 막은 칸 */
+.frow.miss .flb{color:var(--exp);font-weight:700}      /* 저장을 막은 칸 */
 .frow.miss .amtw{border-color:var(--exp)}
 .flb{display:block;margin-bottom:7px}
 .flb-hint{font-weight:450;margin-left:6px}
@@ -498,7 +499,7 @@ body.sheet-open{overflow:hidden}
   font-family:var(--poster);font-synthesis:none;font-size:2.625rem;font-weight:700;letter-spacing:-.01em;padding:4px 0;line-height:1.3;
 }
 .amtw input::placeholder{color:var(--dim)}
-.amt-u{flex-shrink:0;font-size:1.125rem;font-weight:600;color:var(--ink-2);padding-left:8px}
+.amt-u{flex-shrink:0;font-size:1.125rem;font-weight:700;color:var(--ink-2);padding-left:8px}
 #rowAmount{margin-top:8px}
 .tip{min-height:22px;margin-top:8px;font-size:.875rem;color:var(--ink-2)}
 .tip.r{color:var(--exp)}
@@ -509,10 +510,10 @@ body.sheet-open{overflow:hidden}
 .opts{display:flex;flex-wrap:wrap;gap:7px}
 .opt{
   min-height:44px;min-width:48px;padding:5px 13px;
-  border:2px solid var(--rule);border-radius:4px;font-size:.9375rem;font-weight:560;line-height:1.25;
+  border:2px solid var(--rule);border-radius:4px;font-size:.9375rem;font-weight:500;line-height:1.25;
   display:inline-flex;align-items:center;justify-content:center;gap:5px;overflow-wrap:anywhere;
 }
-.opt.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:650}
+.opt.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:700}
 .opt:active{border-color:var(--ink)}
 .opt.etc{color:var(--ink-2)}
 .opt.etc.on{color:var(--on-ink)}
@@ -547,7 +548,7 @@ body.sheet-open{overflow:hidden}
   font-family:inherit;color:inherit;
 }
 .date-disp{
-  display:grid;place-items:center;height:46px;font-weight:620;white-space:nowrap;
+  display:grid;place-items:center;height:46px;font-weight:700;white-space:nowrap;
   /* 탭을 아래 네이티브 입력으로 통과시킨다. 지금은 입력이 DOM 뒤라 없어도 동작하지만,
      이게 있어야 순서가 바뀌어도 안전하다(실측으로 확인) — 지우지 말 것. */
   pointer-events:none;
@@ -586,7 +587,7 @@ body.sheet-open{overflow:hidden}
 
 /* ── 설정 ── */
 /* 작은 꼬리표('새 리포트' 등). 11px 하한 */
-.m-tag{font-size:.6875rem;color:var(--ink-2);font-weight:600}
+.m-tag{font-size:.6875rem;color:var(--ink-2);font-weight:700}
 .m-list{margin-bottom:12px}
 .h-s+.m-list,#sugList{margin-top:6px}
 .m-item{
@@ -594,8 +595,8 @@ body.sheet-open{overflow:hidden}
   min-height:48px;padding:10px 0;border-bottom:1px solid var(--line);
 }
 .m-bd{flex:1;min-width:0}
-.m-nm{font-weight:550;letter-spacing:-.01em;overflow-wrap:anywhere}
-.m-del{min-height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:4px;color:var(--ink-2);font-size:.8125rem;font-weight:550;white-space:nowrap;flex-shrink:0}
+.m-nm{font-weight:500;letter-spacing:-.01em;overflow-wrap:anywhere}
+.m-del{min-height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:4px;color:var(--ink-2);font-size:.8125rem;font-weight:500;white-space:nowrap;flex-shrink:0}
 .m-del:active{color:var(--exp);border-color:var(--exp)}
 .m-empty{font-size:.8125rem;color:var(--ink-2);padding:14px 0}
 .m-add{display:flex;gap:8px;padding-bottom:4px}
@@ -608,9 +609,9 @@ body.sheet-open{overflow:hidden}
 /* 목록의 한 줄 = 버튼 하나. 오른쪽에 지금 값 */
 .set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line);transition:opacity .15s}
 .set-row:active{opacity:.55}
-.set-nm{font-weight:550;letter-spacing:-.01em;flex-shrink:0}
+.set-nm{font-weight:500;letter-spacing:-.01em;flex-shrink:0}
 .set-v{flex:1;min-width:0;text-align:right;font-size:.8125rem;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.s-back{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding-right:12px;margin:6px 0 0 -5px;font-size:.875rem;font-weight:600;color:var(--ink-2)}
+.s-back{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding-right:12px;margin:6px 0 0 -5px;font-size:.875rem;font-weight:700;color:var(--ink-2)}
 .s-back svg{width:20px;height:20px}
 .s-back+.say{padding-top:4px}
 /* 이모지 선택 그리드 (아이콘 피커) */
@@ -633,15 +634,15 @@ body.sheet-open{overflow:hidden}
   border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);
   border-radius:4px;padding:14px;margin-top:14px;
 }
-.wc-t{font-size:.875rem;font-weight:680;color:var(--warn);margin-bottom:6px}
+.wc-t{font-size:.875rem;font-weight:700;color:var(--warn);margin-bottom:6px}
 .wc-b{font-size:.8125rem;color:var(--ink-2)}
-.wc-b b{color:var(--ink);font-weight:620}
+.wc-b b{color:var(--ink);font-weight:700}
 .wc-b code{background:var(--fill);padding:2px 6px;border-radius:4px}
 .err-card .wc-t,.wc-b b.r{color:var(--exp)}
 .err-card .wc-btn{margin-top:14px}
 .wc-row{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left;font-size:.8125rem;color:var(--ink-2);border-top:1px solid var(--line-2)}
 .wc-row:first-of-type{margin-top:8px}
-.wc-row b{color:var(--ink);font-weight:620}
+.wc-row b{color:var(--ink);font-weight:700}
 .warn-card .wc-btn,.sec>.wc-btn,.s-bd>.wc-btn{margin-top:12px}
 
 /* ── 하단 시트 피커 ── 목록에서 하나 고르기, 아이콘, 기기 사용자 */
@@ -677,9 +678,9 @@ body.sheet-open{overflow:hidden}
 .picker-t{font-size:1.0625rem;font-weight:700}
 .picker-hd+.h-s{padding:14px 20px 6px}
 .picker-opts{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 20px 8px}
-.picker-opt{padding:13px 0;font-weight:550;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;cursor:pointer}
+.picker-opt{padding:13px 0;font-weight:500;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;cursor:pointer}
 .picker-opt:last-child{border:none}
-.picker-opt.on{font-weight:680}
+.picker-opt.on{font-weight:700}
 .picker-opt.on::after{content:"";width:6px;height:11px;margin:3px 6px 0 12px;flex-shrink:0;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .picker-opt:active{opacity:.55}
 
@@ -739,12 +740,12 @@ button.fx-m:active{opacity:.55}
 .rp{border-bottom:1px solid var(--line)}
 .rp-hd{display:block;width:100%;text-align:left;padding:13px 0 11px}
 .rp-per{font-size:.8125rem;color:var(--ink-2);display:flex;align-items:center;gap:6px}
-.rp-hl{display:block;font-weight:680;letter-spacing:-.01em}
+.rp-hl{display:block;font-weight:700;letter-spacing:-.01em}
 .rp-bd{line-height:1.65}
 .rp-bd p{margin:0 0 10px}
 .rp-bd ul{margin:0 0 10px;padding-left:18px}
 .rp-bd li{margin-bottom:4px}
-.rp-bd b{font-weight:680}
+.rp-bd b{font-weight:700}
 .rp-ft{font-size:.8125rem;color:var(--ink-2);padding:14px 0 18px}
 .rp-tx{padding-top:12px}
 .rp .hero{padding-top:6px}
@@ -756,15 +757,15 @@ button.fx-m:active{opacity:.55}
 .rp-b .l-pace{box-shadow:0 0 0 2px var(--bg)}   /* 막대 위에 놓여도 선이 보이게 양옆을 바탕색으로 띄운다 */
 /* 짚을 점·제안 — 제목 한 줄과 설명. 누르는 행이 아니다 */
 .rp-pt{align-items:flex-start}
-.rp-pt .i-ic{font-size:.9375rem;font-weight:600;color:var(--ink-2)}
+.rp-pt .i-ic{font-size:.9375rem;font-weight:700;color:var(--ink-2)}
 div.item:active,div.b-row:active{opacity:1}
 /* 이름 : 금액 한 줄 */
-.kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-weight:550;letter-spacing:-.01em}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-weight:500;letter-spacing:-.01em}
 .kv small{font-size:.8125rem;font-weight:450;color:var(--ink-2);margin-left:4px}
-.kv b{font-weight:630;text-align:right}
+.kv b{font-weight:700;text-align:right}
 /* 접어 둔 근거 — 여닫는 세모는 브라우저 기본 모양이다 */
 .more{border-bottom:1px solid var(--line)}
-.more summary{padding:14px 0;font-size:.875rem;font-weight:600;cursor:pointer}
+.more summary{padding:14px 0;font-size:.875rem;font-weight:700;cursor:pointer}
 .more-b{padding-bottom:16px}
 .more-b .kv+.h-s,.more-b .h-s+.h-s{margin-top:10px}
 /* 월별 막대 — 달마다 투명한 버튼이 막대 위를 덮는다(막대가 낮은 달도 누르기 쉽게) */
@@ -773,12 +774,12 @@ div.item:active,div.b-row:active{opacity:1}
 .mo button{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font-size:.78125rem;line-height:1.4;color:var(--ink-2)}
 .mo button.on{color:var(--ink);font-weight:700}
 .lg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 0 6px;font-size:.8125rem;color:var(--ink-2)}
-.lg b{color:var(--ink);font-weight:660}
+.lg b{color:var(--ink);font-weight:700}
 .lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
 /* 연말정산 구분 고르기(설정의 카테고리·결제수단) */
 .tym-a{font-size:.8125rem;color:var(--ink-2)}
 .tym-sel{flex-shrink:0;min-height:36px;background:var(--bg);border:1px solid var(--line-2);color:var(--ink);
-  border-radius:4px;padding:0 9px;font-size:.8125rem;font-weight:600;font-family:inherit}
+  border-radius:4px;padding:0 9px;font-size:.8125rem;font-weight:700;font-family:inherit}
 .tym-sel.un{border-color:var(--warn);color:var(--warn)}
 /* ⚠️ 입력칸 글자는 16px 이상 — iOS 사파리는 그보다 작은 칸에 포커스하면 화면을 확대하고
    되돌리지 않는다(금액·메모·검색·한도가 전부 14~15px였다). 위 입력칸들은 전부 1rem 이상이다.
@@ -788,23 +789,24 @@ div.item:active,div.b-row:active{opacity:1}
 
 /* ── 다크의 굵은 글씨 ──
    어두운 바탕의 굵은 흰 글씨는 번져 보여 숫자를 읽기 어렵다(2026-12-24 사용자 지적).
-   그래서 다크에서만 금액은 굵기를 빼고 색을 한 단계 누르고, 나머지 흰 글씨도 600 을 넘기지 않는다.
+   그래서 다크에서만 금액은 굵기를 빼고 색을 한 단계 누르고, 나머지 흰 글씨도 500 까지만 쓴다.
    빨강·초록 금액은 굵기만 뺀다. ⚠️ 새로 만든 굵은 글씨는 여기에도 넣을 것 — shot_theme.js 가 600 넘는 흰 글씨를 잡는다.
-   금액이 든 큰 제목은 포스터 글꼴도 쓰지 않는다(획이 두꺼워 굵은 흰 글씨와 똑같이 번진다). 날짜 숫자에만 남긴다. */
+   큰 제목은 시안대로 포스터 글꼴을 쓰되 색을 누른다(2026-12-26, 글꼴이 시안과 다르다는 말을 듣고 되돌림). */
 @media (prefers-color-scheme:dark){
-  .h-v,.big,.say,.amtw input,.hm-h{font-family:inherit}
   .h-v:not(.r),.big:not(.r),.hm-h,.i-amt:not(.g),.b-amt,.a-bal,.a-hd,.df-v,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,.two b:not(.g),#balBody b,.amtw input,.say,.ln-r span,.num:not(.d0):not(.d6),.wk-b,.tri b,.mc>div span{color:var(--num)}
   .ln-r.r span,.fx.dt .num{color:var(--exp)}
   .ch .ch-me{fill:var(--num)}
-  .cd-a i{opacity:.4}   /* 금액은 원 밖으로 나가기도 한다 — 밝은 글자가 노랑에 묻히지 않게 원을 가라앉힌다 */
-  .h-v,.amtw input,.big,.hm-h{font-weight:560}
-  .h-v small,.i-amt,.b-amt,.a-bal,.a-hd b,.df-v,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,.two b,#balBody b,.ch .ch-me{font-weight:500}
-  .say{font-weight:560}
+  /* 밝은 글자가 노랑에 묻히지 않게 원이 금액을 다 감싸고, 그 안의 글자는 어둡다. 만원 아래의 작은 돈은 원 없이 */
+  .cd-a i{width:var(--d);height:var(--d)}
+  .cd-a.in b{color:var(--on-yel)}
+  .h-v,.amtw input,.big,.say{font-weight:400}   /* 포스터 글꼴은 굵기가 하나다 */
+  .hm-h{font-weight:500}
+  .hm-s button,.big-s button,.who button,.ln-r span:last-child,.b-more .b-spl,.tri b,#main summary,.h-v small,.i-amt,.b-amt,.a-bal,.a-hd b,.df-v,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,.two b,#balBody b,.ch .ch-me{font-weight:500}
   .num{font-weight:400}
-  .cd-n,.b-nm,.a-nm,.a-hd,.df-n,.cal-h,.day-l b,.mc-t,.mc-n,.wk-n,.l-edit input,.a-fm .inp{font-weight:560}
+  .cd-n,.b-nm,.a-nm,.a-hd,.df-n,.cal-h,.day-l b,.mc-t,.mc-n,.wk-n,.l-edit input,.a-fm .inp{font-weight:500}
   .hd-t,.s-t,.auth-t{font-weight:400;color:var(--num)}
-  .picker-t,.sec-t,.tab.on,.who-b,.rp-hl,.wc-b b,.wc-row b,.picker-opt.on,.mo button.on,.seg button:not(.on),.fxn{font-weight:600}
-  .pnav-t,.date-disp,.s-x,.picker-cl,.b-go,.a-fit,.fx-b,.m-add button,.m-save,.s-btn:not(.main),.l-edit button.o{font-weight:560}
+  .picker-t,.sec-t,.tab.on,.who-b,.rp-hl,.wc-b b,.wc-row b,.picker-opt.on,.mo button.on,.seg button:not(.on),.fxn{font-weight:500}
+  .pnav-t,.date-disp,.s-x,.picker-cl,.b-go,.a-fit,.fx-b,.m-add button,.m-save,.s-btn:not(.main),.l-edit button.o{font-weight:500}
 }
 
 /* ── 진입 모션 (탭에 들어올 때 한 번) ──
@@ -1374,12 +1376,15 @@ function periodRows(off, rows=myRows()){
 }
 
 /* ── 예산 계산 ── 달은 '연도*12+월'(0부터)이라는 정수 하나로 다룬다. 주기의 이름은 그 주기가 **끝나는 달**이다
-   (11/25~12/24 = 12월). 분기·반기·년은 끝나는 달이 그 안에 드는 주기를 모은 것이라 사람마다 시작일이 달라도 겹치거나 빠지지 않는다. */
+   (11/25~12/24 = 12월).
+   ⚠️ 분기·반기·년은 주기가 아니라 **달력 그대로** 센다(4분기 = 10/1~12/31). 주기의 이름으로 묶었더니 12/26 에 벌써
+   '2027년 1분기'로 넘어가 이틀 치만 보였다(2026-12-26 사용자 지적). */
 const monthOf  = p => p.end.getFullYear()*12+p.end.getMonth();
 const curM     = m => monthOf(billingPeriod(m));                       // 그 사람이 지금 있는 달
 const whoIs    = (f=memberFilter) => f===ALL ? MEMBERS : [f];
 /* 부부의 '이번 달'은 더 늦은 쪽에 맞춘다 — 21일에 시작하는 사람이 1월로 넘어가도 25일에 시작하는 사람은 아직 12월을 쓰는 중이다 */
 const nowM     = (f=memberFilter) => Math.min(...whoIs(f).map(curM));
+const calM     = (d=new Date()) => d.getFullYear()*12+d.getMonth();    // 달력의 달. 분기·반기·년과 홈의 큰 숫자가 쓴다
 const mNo      = M => M%12+1;
 const budKey   = (f,c) => f===ALL && PUB_OF.includes(c) ? PUB : c;
 const pkOf     = (u,M) => { const y=Math.floor(M/12), i=M%12; return u==="y" ? `y${y}` : `${u}${y}-${u==="m"?String(i+1).padStart(2,"0"):Math.floor(i/BUD_N[u])+1}`; };
@@ -1397,8 +1402,13 @@ function budFor(f,u,M0){
   return {lims:{...auto,...own}, auto, own};
 }
 /* M0 부터 N달의 내역 → [{멤버: 행[]}, …]. 행마다 그 멤버의 주기로 가른다(bucketByPeriod 와 같은 원칙) */
-function monthRows(f,M0,N){
+function monthRows(f,M0,N,cal){
   const out=Array.from({length:N},()=>({}));
+  if(cal){   // 달력의 달로
+    whoIs(f).forEach(m=>out.forEach(o=>o[m]=[]));
+    ROWS.forEach(r=>{ const i=+r.date.slice(0,4)*12+ +r.date.slice(5,7)-1-M0; if(i>=0&&i<N&&out[0][r.member]) out[i][r.member].push(r); });
+    return out;
+  }
   whoIs(f).forEach(m=>{
     const c=curM(m), ps=out.map((_,i)=>periodAt(m,M0+i-c)); out.forEach(o=>o[m]=[]);
     ROWS.forEach(r=>{ if(r.member!==m) return; const t=rowTime(r); if(t<ps[0].sT||t>ps[N-1].eT) return; out[ps.findIndex(p=>t<=p.eT)][m].push(r); });
@@ -1409,12 +1419,12 @@ function monthRows(f,M0,N){
 const monthUse = (f,months,by) => months.map(o=>Object.fromEntries(Object.entries(o).map(([m,rs])=>{
   const u={}; Object.entries(spendBy(rs,by)).forEach(([k,v])=>{ if(v>0){ const g=by==="method"?k:budKey(f,k); u[g]=(u[g]||0)+v; } }); return [m,u]; })));
 /* 아직 안 나간 고정 지출의 합 {예산 묶음: 금액} — 이번 달에만 뜻이 있다 */
-function fixDue(f,M){
-  const o={}; whoIs(f).forEach(m=>{ if(curM(m)===M) fixedOf(m).forEach(x=>{ if(x.wait){ const k=budKey(f,x.category); o[k]=(o[k]||0)+x.amount; } }); });
+function fixDue(f,M,till){   // till = 이 날짜까지 나갈 것만(분기·반기·년의 끝)
+  const o={}; whoIs(f).forEach(m=>{ if(till||curM(m)===M) fixedOf(m).forEach(x=>{ if(x.wait&&!(till&&x.due>till)){ const k=budKey(f,x.category); o[k]=(o[k]||0)+x.amount; } }); });
   return o;
 }
 // 그 기간이 얼마나 지났나(0~1). 부부는 사람마다 다르다
-const budFrac = (m,M0,N) => { const p=periodProgress(m); return Math.max(0, Math.min(1, (curM(m)-M0+p.day/p.len)/N)); };
+const budFrac = (m,M0,N) => { const d=new Date(); if(N>1) return Math.max(0, Math.min(1, (calM(d)-M0+d.getDate()/new Date(d.getFullYear(),d.getMonth()+1,0).getDate())/N)); const p=periodProgress(m); return Math.max(0, Math.min(1, (curM(m)-M0+p.day/p.len)/N)); };
 
 /* ── 초기화 ── */
 // ⚠️ load가 아니라 DOMContentLoaded다. load는 폰트·이미지 등 모든 서브리소스를 기다리므로
@@ -2174,7 +2184,7 @@ const saveBase = cat => budBusy(async()=>{
 });
 /* 보고 있는 기간에만 저장. 비우면 따로 정한 것을 지운다(= 되돌리기) */
 const saveOnly = (cat, v=amtVal("budLim")) => budBusy(async()=>{
-  const f=memberFilter, {M0}=budRange(f), nm=unitName(budUnit,M0);
+  const f=memberFilter, {M0}=budRange(f), nm=perName(f,M0);
   if(!(await putBud(f,cat,pkOf(budUnit,M0),v))) return;
   const a=budFor(f,budUnit,M0).auto[cat];
   budDone(v>0?`${cat} ${nm} 예산을 ${won(v)}으로 정했어요`:a?`${budUnit==="m"?"매달":"달마다 정한"} 예산으로 되돌렸어요`:`${cat} ${nm} 예산을 없앴어요`);
@@ -2676,7 +2686,7 @@ function setDeviceUser(name){
 
 function myRows(){ return memberFilter==="전체" ? ROWS : ROWS.filter(r=>r.member===memberFilter); }
 function scoped(){
-  if(scope==="range" && listRange) return monthRows(memberFilter,listRange.M0,listRange.N).flatMap(o=>Object.values(o).flat()).sort(rowOrder);
+  if(scope==="range" && listRange) return monthRows(memberFilter,listRange.M0,listRange.N,listRange.cal).flatMap(o=>Object.values(o).flat()).sort(rowOrder);
   return scope==="current" ? periodRows(periodOffset) : myRows();
 }
 
@@ -2794,7 +2804,7 @@ const agoWord = off => ["이번 달","지난달","지지난달"][-off]||`${-off}
 // 내역의 기간. '전체'에서는 사람마다 주기가 달라 날짜 대신 '이번 달'이라고만 적는다
 function filterBar(){
   const p=memberFilter===ALL?null:viewedPeriod(memberFilter), off=scope!=="current";
-  const label = scope==="all" ? "전체 기간" : off&&listRange ? listRange.label : p ? `${mNo(monthOf(p))}월 (${p.label})` : agoWord(periodOffset);
+  const label = scope==="all" ? "전체 기간" : off&&listRange ? listRange.label : p ? `${off||periodOffset?mNo(monthOf(p))+"월":"이번 달"} (${p.label})` : agoWord(periodOffset);
   return navRow(label, "movePeriod", off, off||periodOffset>=0, `<button type="button" class="f-all" onclick="${off?"resetPeriod()":"setScope('all')"}">${off?"이번 달만":"전체 기간"}</button>`);
 }
 // 주기 이동 (◀ 과거 / ▶ 미래, 이번 주기까지) — 누르면 '이번 주기' 스코프로 전환
@@ -3160,7 +3170,7 @@ function viewHome(){
       sub=`<p class="hm-s">${ms.map(x=>`${esc(x)} ${wonMan(netSplit(periodRows(0,ROWS.filter(r=>r.member===x))).expTot)}`).join(", ")}</p><p class="hm-s" style="margin-top:0"><button type="button" onclick="goTab('budget')">${js.length?`부부 예산은 ${won(Math.abs(rest))} ${rest<0?"넘었어요":"남았어요"}`:"부부 예산 정하기"}</button></p>`;
     }
   }
-  let h=`<div class="sec"><div class="hm"><span class="num">${mNo(nowM())}</span><h2 class="hm-h">${esc(head)}</h2></div>${sub}`;
+  let h=`<div class="sec"><div class="hm"><span class="num">${mNo(calM())}</span><h2 class="hm-h">${esc(head)}</h2></div>${sub}`;
   const todo=homeTodos(), al=todo.filter(t=>t.kind!=="fix"), fx=todo.filter(t=>t.kind==="fix");
   h+=(homeMore?al:al.slice(0,3)).map(alertRow).join("");
   if(al.length>3&&!homeMore) h+=`<button type="button" class="al-m" onclick="homeMore=true;renderKeepScroll()">${al.length-3}개 더 보기</button>`;
@@ -3180,11 +3190,11 @@ const fixLine = (f,all) => `<button type="button" class="ln-r r" onclick="openFi
 function homeCal(ms, days, soon){
   const ps=ms.map(m=>billingPeriod(m)), e=ymd(new Date(Math.max(...ps.map(p=>p.eT)))), t0=todayStr(), all=memberFilter===ALL, d=new Date(Math.min(...ps.map(p=>p.sT))), pick=homeDay||t0;
   d.setHours(12); let h=`<div class="cal cal-h">${DOW.map((x,i)=>`<span class="d${i}">${x}</span>`).join("")}</div><div class="cal">${"<span></span>".repeat(d.getDay())}`;
-  const mx=Math.max(1,...Object.values(days).map(expOf)), first=d.getDay();
+  const vs=Object.values(days).map(expOf).filter(v=>v>0), mx=Math.max(1,Math.min(Math.max(0,...vs),_median(vs)*4)), first=d.getDay();   // 큰 지출 하나가 나머지를 점으로 만들지 않게
   for(let i=0;ymd(d)<=e;d.setDate(d.getDate()+1),i++){
-    const k=ymd(d), a=expOf(days[k]||[]), f=soon[k], sz=Math.round(42*Math.sqrt(a/mx));
+    const k=ymd(d), a=expOf(days[k]||[]), f=soon[k], sz=Math.round(42*Math.sqrt(Math.min(1,a/mx))), w=man(a).length*7+5;   // w = 금액을 감싸는 원의 지름
     h+=`<button type="button" class="cd${first+i<7?" w0":""}${k===t0?" now":k===pick?" sel":""}" aria-pressed="${k===pick}" aria-label="${dayLabel(k)}${a?`, ${won(a)}`:""}${f?`, ${esc(f.map(x=>x.name).join(", "))} 나갈 날`:""}" onclick="pickDay('${k}')"><span class="cd-n d${d.getDay()}">${d.getDate()}${f?`<svg viewBox="0 0 46 38" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M31 4.5C20 .8 6 5 4 16.5 2.5 28 13 35.5 25 34.5 37 33.5 44 25 42 15.5 40 6.5 28 1.5 16 5.5"/></svg>`:""}</span>${
-      a?`<span class="cd-a"><i style="width:${sz}px;height:${sz}px"></i><b>${man(a)}</b></span>`:f?`<span class="cd-f">${esc(f[0].name.length>4?f[0].name.split(" ")[0]:f[0].name)}</span>`:""}</button>`;
+      a?`<span class="cd-a${a<1e4&&sz<w?"":" in"}"><i style="--s:${sz}px;--d:${a<1e4&&sz<w?0:Math.max(sz,w)}px"></i><b>${man(a)}</b></span>`:f?`<span class="cd-f">${esc(f[0].name.length>4?f[0].name.split(" ")[0]:f[0].name)}</span>`:""}</button>`;
   }
   const rs=mergeTransfers(days[pick]||[]), f=soon[pick]||[], nm=pick===t0?"오늘":dayLabel(pick), sum=expOf(rs), out=f.reduce((s,x)=>s+x.amount,0);
   h+=`</div><div class="sec-t"><span>${nm}${sum?` ${won(sum)}`:out?` 나갈 돈 ${won(out)}`:pick>t0?"은 예정이 없어요":"은 쓴 돈이 없어요"}</span><button type="button" class="sec-a" onclick="allList()">내역 전체 보기</button></div>`;
@@ -3261,19 +3271,20 @@ const spendBy = (rows, by=catBy) => by==="method" ? Object.fromEntries(Object.en
 function toggleBud(k){ budOpen = budOpen===k ? null : k; renderKeepScroll(); }
 /* 보고 있는 기간 — 첫 달 M0, 달 수 N, 지금이 들어 있는가 now */
 function budRange(f=memberFilter){
-  const N=BUD_N[budUnit], now=nowM(f), M0=budUnit==="m" ? now+periodOffset : (Math.floor(now/N)+budAt)*N;
+  const N=BUD_N[budUnit], now=N>1?calM():nowM(f), M0=budUnit==="m" ? now+periodOffset : (Math.floor(now/N)+budAt)*N;
   return {N, M0, now:M0<=now&&now<M0+N};
 }
 function budTitle(f, M0, N){
   if(N===12) return unitName("y",M0);
   if(N>1) return `${Math.floor(M0/12)}년 ${unitName(budUnit,M0)} (${mNo(M0)}~${mNo(M0+N-1)}월)`;
-  const y=Math.floor(M0/12), nm=(y===new Date().getFullYear()?"":y+"년 ")+unitName("m",M0);
+  const y=Math.floor(M0/12), nm=M0===nowM(f)?"이번 달":(y===new Date().getFullYear()?"":y+"년 ")+unitName("m",M0);
   return mixedPeriods() ? `${nm} (각자 시작일부터)` : `${nm} (${periodAt(whoIs(f)[0],M0-curM(whoIs(f)[0])).label})`;
 }
+const perName = (f,M0) => budUnit==="m"&&M0===nowM(f) ? "이번 달" : unitName(budUnit,M0);
 /* 그 묶음의 내역으로. 내역의 기간은 달 하나씩이라, 분기처럼 길거나 부부의 달이 서로 어긋난 날엔 범위를 따로 넘긴다 */
 function budDrill(k){
   const {N,M0}=budRange(), f=memberFilter;
-  if(N>1 || whoIs(f).some(m=>curM(m)!==nowM(f))){ scope="range"; listRange={M0, N, label:budTitle(f,M0,N)}; } else scope="current";
+  if(N>1 || whoIs(f).some(m=>curM(m)!==nowM(f))){ scope="range"; listRange={M0, N, cal:N>1, label:budTitle(f,M0,N)}; } else scope="current";
   listBy="day"; drillTo(k);
 }
 function openBudget(m, cat){
@@ -3282,13 +3293,13 @@ function openBudget(m, cat){
 }
 const barOf = (ms, a, base) => a.map((v,i)=>`<span class="l-bar c${Math.min(2,Math.max(0,MEMBERS.indexOf(ms[i])))}" style="width:${(v/base*100).toFixed(2)}%"></span>`).join("");
 function budMore(k, x){
-  const {f,N,M0,by}=x, nm=unitName(budUnit,M0), un=k==="미지정";
+  const {f,N,M0,by}=x, nm=perName(f,M0), un=k==="미지정";
   let h=`<div class="b-more">`;
   if(f===ALL) h+=`<span class="b-spl">${x.ms.map((m,i)=>`${esc(m)} ${wonMan(x.part(k).a[i])}`).join(", ")}</span>`;
   if(N===1&&ROWS_PARTIAL) h+=`<p class="h-s">지난달 금액을 불러오는 중이에요.</p>`;
   else {
     const S=N===1?M0-2:M0, us=N===1?monthUse(f,monthRows(f,S,3),by):x.use, v=us.map(o=>Object.values(o).reduce((s,u)=>s+(u[k]||0),0)), mx=Math.max(1,...v);
-    h+=`<div class="b-hist">${v.map((a,i)=>`<div><span>${mNo(S+i)}월</span><span class="barw"><span class="bar" style="width:${(a/mx*100).toFixed(1)}%"></span></span><b>${a?man(a):"없음"}</b></div>`).join("")}</div>`;
+    h+=`<div class="b-hist">${v.map((a,i)=>`<div><span>${N===1&&S+i===nowM(f)?"이번 달":mNo(S+i)+"월"}</span><span class="barw"><span class="bar" style="width:${(a/mx*100).toFixed(1)}%"></span></span><b>${a?man(a):"없음"}</b></div>`).join("")}</div>`;
   }
   if(by!=="method") h+=budEdit(k,x,nm);
   return h+(un?"":`<button type="button" class="b-lk" onclick="budDrill('${jsq(k)}')">${esc(k)} 내역 보기</button>`)+`</div>`;
@@ -3311,28 +3322,28 @@ function budRow(k, x){
 }
 /* 달마다 쓴 돈 — 점선이 한 달 평균 예산, 넘은 달은 빨강, 진행 중인 달은 노랑 */
 function budCols(x, ks, lim){
-  const {N,M0}=x, v=x.use.map(o=>Object.values(o).reduce((s,u)=>s+ks.reduce((t,k)=>t+(u[k]||0),0),0)), avg=lim/N, mx=Math.max(1,...v,avg)*1.02, y=N===12, cur=nowM(x.f);
+  const {N,M0}=x, v=x.use.map(o=>Object.values(o).reduce((s,u)=>s+ks.reduce((t,k)=>t+(u[k]||0),0),0)), avg=lim/N, mx=Math.max(1,...v,avg)*1.02, y=N===12, cur=calM();
   return `<div class="mc-t">달마다 쓴 돈<small>${lim?`점선은 한 달 평균 예산 ${wonMan(avg)}`:y?"단위 만원":""}</small></div><div class="mc${y?" y":""}" role="img" aria-label="${v.map((a,i)=>`${mNo(M0+i)}월 ${won(a)}`).join(", ")}">${lim?`<i style="bottom:${Math.round(avg/mx*98)}px"></i>`:""}${
     v.map((a,i)=>`<div class="${lim&&a>avg?"over":M0+i===cur?"now":""}"><span>${M0+i>cur?"":y?Math.round(a/1e4):man(a)}</span><b style="height:${Math.round(a/mx*98)}px"></b></div>`).join("")}</div><div class="mc-n${y?" y":""}">${v.map((_,i)=>`<span>${mNo(M0+i)}${y?"":"월"}</span>`).join("")}</div>`;
 }
 function viewBudget(){
   if(!MEMBERS.length) return `<div class="sec">${empty("설정에서 멤버를 추가해주세요.")}</div>`;
-  const f=memberFilter, ms=whoIs(), {N,M0,now}=budRange(), by=catBy, byCat=by!=="method", months=monthRows(f,M0,N), use=monthUse(f,months,by);
+  const f=memberFilter, ms=whoIs(), {N,M0,now}=budRange(), by=catBy, byCat=by!=="method", months=monthRows(f,M0,N,N>1), use=monthUse(f,months,by);
   const sum={}; ms.forEach(m=>{ const o=sum[m]={}; use.forEach(u=>Object.entries(u[m]).forEach(([k,v])=>o[k]=(o[k]||0)+v)); });   // 기간 전체를 {사람:{묶음:금액}} 하나로
   const B=byCat?budFor(f,budUnit,M0):{lims:{},auto:{},own:{}}, lims=B.lims, used=[...new Set(ms.flatMap(m=>Object.keys(sum[m])))], memo={};
   const part=k=>memo[k]||(memo[k]=budParts(k,sum,M0,N,f)), u=k=>part(k).u, add=(ks,g)=>ks.reduce((s,k)=>s+g(k),0);
   const lk=Object.keys(lims).sort((a,b)=>u(b)/lims[b]-u(a)/lims[a]), rest=used.filter(k=>!lims[k]).sort((a,b)=>u(b)-u(a));
-  const x={f, ms, N, M0, now, by, use, B, part, all:Math.max(1,add(used,u)), top:Math.max(1,...used.map(u)), due:now?fixDue(f,nowM(f)):{}};
+  const x={f, ms, N, M0, now, by, use, B, part, all:Math.max(1,add(used,u)), top:Math.max(1,...used.map(u)), due:!now?{}:N>1?fixDue(f,0,ymd(new Date(Math.floor(M0/12),M0%12+N,0))):fixDue(f,nowM(f))};
   // 가장 오래된 내역보다 앞으로는 가지 않는다(부분 로드 중엔 어디까지인지 모른다)
-  const old=ms.map(m=>{ for(let i=ROWS.length-1;i>=0;i--) if(ROWS[i].member===m) return monthOf(billingPeriod(m,parseDate(ROWS[i].date))); return Infinity; });
-  let h=segBar(BUD_UNITS,budUnit,"setBudUnit","기간 단위")+navRow(budTitle(f,M0,N),"moveBud",!ROWS_PARTIAL&&M0<=Math.min(...old),M0+N>nowM(f),"","resetBud()")+`<div class="sec">`;
+  const old=ms.map(m=>{ for(let i=ROWS.length-1;i>=0;i--) if(ROWS[i].member===m) return N>1?calM(parseDate(ROWS[i].date)):monthOf(billingPeriod(m,parseDate(ROWS[i].date))); return Infinity; });
+  let h=segBar(BUD_UNITS,budUnit,"setBudUnit","기간 단위")+navRow(budTitle(f,M0,N),"moveBud",!ROWS_PARTIAL&&M0<=Math.min(...old),M0+N>(N>1?calM():nowM(f)),"","resetBud()")+`<div class="sec">`;
   const lim=add(lk,k=>lims[k]), spent=add(lk,u), left=lim-spent, etc=add(rest,u), dues=add(lk,k=>x.due[k]||0);
   if(lim) h+=`<h2 class="big${left<0?" r":""}">${won(Math.abs(left))} ${left<0?"넘었어요":now?"남았어요":"남겼어요"}</h2><p class="big-s">예산 ${wonMan(lim)} 중 ${wonMan(spent)} 썼어요.${etc?` 예산을 안 정한 지출은 ${wonMan(etc)}이에요.`:""}${dues?` 곧 나갈 고정 지출은 ${wonMan(dues)}이에요.`:""}${!now?" 지금 정해 둔 예산으로 견줬어요.":""}</p>`;
   else h+=`<h2 class="big">${won(etc)} 썼어요</h2><p class="big-s">${byCat?"아직 정한 예산이 없어요.":"결제수단마다 쓴 돈이에요."}</p>`;
   if(!byCat&&etc!==netSum(months)) h+=`<p class="h-s">결제수단별은 돌려받은 돈을 빼기 전 금액이라 카테고리별보다 많아요.</p>`;
-  ms.filter(m=>now&&curM(m)>=M0+N).forEach(m=>h+=`<p class="h-s">${esc(m)}의 ${mNo(curM(m))}월이 먼저 시작됐어요. 새로 쓴 돈은 ${mNo(curM(m))}월 예산에 들어가요.</p>`);
+  ms.filter(m=>now&&N===1&&curM(m)>=M0+N).forEach(m=>h+=`<p class="h-s">${esc(m)}의 ${mNo(curM(m))}월이 먼저 시작됐어요. 새로 쓴 돈은 ${mNo(curM(m))}월 예산에 들어가요.</p>`);
   if(f===ALL||lim&&now) h+=`<div class="lgd">${f===ALL?ms.map((m,i)=>`<span><i class="c${Math.min(2,i)}"></i>${esc(m)}</span>`).join(""):""}${lim&&now?`<span><i class="t"></i>오늘${N===1&&f!==ALL?` (${periodProgress(f).len}일 중 ${periodProgress(f).day}일째)`:""}</span>`:""}</div>`;
-  if(N>1) h+=budCols(x, lk.length?lk:rest, lim);
+  if(N>1) h+=budCols(x, lk.length?lk:rest, lim)+`<p class="h-s">${mNo(M0)}월 1일부터 ${mNo(M0+N-1)}월 ${new Date(Math.floor(M0/12),M0%12+N,0).getDate()}일까지 쓴 돈을 모두 더했어요.</p>`;
   h+=`<div style="margin:14px 0 10px">${seg([["category","카테고리별"],["method","결제수단별"]],catBy,"setCatBy","예산 묶는 방식")}</div>`;
   if(byCat&&BUD_STATE==="missing"&&(f===ALL||N>1)) h+=budInstall();
   // 예산 있는 것(많이 찬 순) → 없는 것(많이 쓴 순)
@@ -3398,17 +3409,17 @@ function viewAnalysis(){
   else if(x.early){ say="지난달과 비교하기엔 일러요"; sub=`이번 달 ${x.prog.day}일째, 지금까지 ${wonMan(x.cur)} 썼어요. ${Math.ceil(x.prog.len*PACE_MIN)}일째부터 비교해요.`; }
   else if(!x.diff){ say="지난달 이맘때와 똑같이 썼어요"; sub=`지금까지 ${wonMan(x.cur)}이에요.`; }
   else { say=`지난달 이맘때보다 ${wonMan(Math.abs(x.diff))} ${x.diff>0?"더":"덜"} 썼어요`; sub=`${esc(top.k)}에서 가장 많이 ${x.diff>0?"늘었어요":"줄었어요"}.`; }
-  let h=`<div class="sec">${weekBars(x.by[AN_PERIODS-1].filter(r=>r.type!=="입금"&&!isNeutral(r)&&!PUB_OF.includes(r.category)&&!skip.has(r.id)))}<div class="sec-t">${say}</div>${sub?`<p class="h-s">${sub}</p>`:""}`;
+  let h=`<div class="sec">${weekBars((x.early?x.by.slice(-2).flat():x.by[AN_PERIODS-1]).filter(r=>r.type!=="입금"&&!isNeutral(r)&&!PUB_OF.includes(r.category)&&!skip.has(r.id)), x.early&&x.has)}<div class="sec-t">${say}</div>${sub?`<p class="h-s">${sub}</p>`:""}`;
   if(cmp&&x.rows.length) h+=diffList(x);
   const big=bigSpends(x.by.flat(), skip);
   h+=`<div class="sec-t">평소보다 컸던 지출</div>`+(big.length?big.map(r=>rowHtml(r,`${dayLabel(r.date)}, 평소의 ${r.ratio<10?r.ratio.toFixed(1):Math.round(r.ratio)}배`)).join(""):`<p class="h-s">석 달 동안 크게 튄 지출이 없어요.</p>`);
   return h+`<div class="sec-t">언제 크게 썼는지 석 달을 나란히</div>`+dotMonths(x)+(mixedPeriods()?`<p class="h-s pad">사람마다 시작일이 달라서 금액은 각자의 달로 셌어요.</p>`:"")+`</div>`;
 }
 /* 요일별 쓴 돈 — 가장 많이 쓴 요일이 노랑 */
-function weekBars(rows){
+function weekBars(rows, two){
   const w=[0,0,0,0,0,0,0]; rows.forEach(r=>w[parseDate(r.date).getDay()]+=r.amount);
   const mx=Math.max(...w), b=w.indexOf(mx); if(!mx) return "";
-  return `<h2 class="big" style="margin-top:14px">${DOW[b]}요일에\n가장 많이 썼어요</h2><p class="big-s">이번 달 ${DOW[b]}요일에만 ${wonMan(mx)}이에요. 고정비와 경조사, 고정 지출은 뺐어요.</p>
+  return `<h2 class="big" style="margin-top:14px">${DOW[b]}요일에\n가장 많이 썼어요</h2><p class="big-s">${two?"지난달부터":"이번 달"} ${DOW[b]}요일에만 ${wonMan(mx)}이에요. 고정비와 경조사, 고정 지출은 뺐어요.</p>
     <div class="wk wk-b" role="img" aria-label="${w.map((v,i)=>`${DOW[i]}요일 ${won(v)}`).join(", ")}">${w.map((v,i)=>`<div>${v?man(v):"없음"}<i class="${i===b?"top":"d"+i}" style="height:${Math.round(v/mx*122)}px"></i></div>`).join("")}</div><div class="wk" aria-hidden="true">${DOW.map((d,i)=>`<span class="wk-n d${i}">${d}</span>`).join("")}</div>`;
 }
 /* 위 막대가 이번 달, 아래 옅은 막대가 지난달 이맘때. 줄을 누르면 그 카테고리의 내역으로 */
@@ -3429,7 +3440,7 @@ function dotMonths(x){
     let g=""; for(let j=d.getDay();ymd(d)<=e;d.setDate(d.getDate()+1),j++){ const v=o[ymd(d)]||0, w=d.getDay();
       g+=`<circle cx="${(9+j%7*14.6).toFixed(1)}" cy="${8+Math.floor(j/7)*17}" r="${v?Math.max(2.2,8*Math.sqrt(v/mx)).toFixed(1):1.4}" fill="var(--${!v?"dim":w?w===6?"inc":"ink":"exp"})"/>`; }
     const none=!x.by[i].some(r=>!isNeutral(r));
-    return `<div><span class="num">${mNo(Math.min(...ps.map(monthOf)))}월</span><svg viewBox="0 0 106 106" aria-hidden="true">${g}</svg><b>${none?"기록 없음":wonMan(x.nets[i].expTot)}</b>${i===n?"<small>진행 중</small>":""}</div>`; }).join("")}</div>`;
+    return `<div><span class="num">${i===n?"이번 달":mNo(Math.min(...ps.map(monthOf)))+"월"}</span><svg viewBox="0 0 106 106" aria-hidden="true">${g}</svg><b>${none?"기록 없음":wonMan(x.nets[i].expTot)}</b></div>`; }).join("")}</div>`;
 }
 // 이번 달에 안 쓴 카테고리는 지난 주기를 연다 — 빈 목록으로 보내면 왜 줄었는지 알 수 없다
 function diffDrill(k){ scope="current"; periodOffset=periodRows(0).some(r=>r.category===k&&r.type==="지출")?0:-1; listBy="day"; drillTo(k); }
@@ -4224,7 +4235,7 @@ function drawTip(){
     if(!(ROWS_PARTIAL && M<curM(memberVal))) [ALL,memberVal].some(f=>{
       const k=budKey(f,c), l=budMonth(f,M)[k]; if(!l) return false;
       const left=l-n-Object.values(monthUse(f,monthRows(f,M,1),"category")[0]).reduce((s,u)=>s+(u[k]||0),0);
-      bad=left<0; t=`${f===ALL?"부부":f} ${k}, ${n?"이걸 쓰면":`${mNo(M)}월에`} ${bad?`${won(-left)} 넘어요`:`${won(left)} 남아요`}`;
+      bad=left<0; t=`${f===ALL?"부부":f} ${k}, ${n?"이걸 쓰면":(M===nowM(f)?"이번 달에":`${mNo(M)}월에`)} ${bad?`${won(-left)} 넘어요`:`${won(left)} 남아요`}`;
       return true;
     });
   }
