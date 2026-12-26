@@ -112,6 +112,29 @@ grant select, insert, update, delete on public.fixed_expenses to authenticated;
 > - `unique (member, name)`: 두 기기가 같은 후보를 함께 등록하면 홈에서 두 번 빠진다. 중복이면 `23505`가 오고 앱이 한국어로 알린다.
 > - `app_settings`에 JSON으로 넣지 않는 이유: 두 기기가 동시에 고치면 서로 덮어쓴다.
 
+## budgets
+부부가 함께 쓰는 예산과, 기간별로 따로 정한 예산. 2026-12-26 설계. ⚠️ **실 DB에는 아직 만들지 않았다** — 만들기 전에는 앱이 예산 화면에 설치 안내를 띄우고 나머지는 전처럼 돈다.
+```sql
+create table public.budgets (
+  owner      text not null,
+  category   text not null,
+  period     text not null default '' check (period ~ '^(|y[0-9]{4}|h[0-9]{4}-[12]|q[0-9]{4}-[1-4]|m[0-9]{4}-(0[1-9]|1[0-2]))$'),
+  amount     numeric not null check (amount > 0),
+  created_at timestamptz default now(),
+  primary key (owner, category, period)
+);
+alter table public.budgets enable row level security;
+create policy family_only on public.budgets
+  for all to authenticated using (true) with check (true);
+revoke all on public.budgets from anon;
+grant select, insert, update, delete on public.budgets to authenticated;
+```
+> ⚠️ **이 SQL은 앱 안에도 있다**(`BUDGETS_DDL`). `test_budget.js`가 둘을 대조하므로 함께 고칠 것.
+> - `owner`는 `전체`(부부) 또는 멤버 이름이다. `전체` 때문에 외래키를 걸지 않았다 → 멤버를 지울 때 앱(`delMember`)이 직접 지운다.
+> - `period`: `''` = 매달, `m2026-12`·`q2026-4`·`h2026-2`·`y2026` = 그 기간만. 달의 이름은 주기가 **끝나는 달**이다(11/25~12/24 = 12월).
+> - 개인의 매달 예산은 여기가 아니라 `category_limits`에 있다. 개인도 기간별로 따로 정한 것은 여기에 둔다.
+> - 부부의 `공용비`는 고정비와 경조사를 묶은 것이다(`PUB_OF`). 그런 이름의 카테고리가 따로 있는 게 아니다.
+
 ## app_settings
 ```sql
 key   text primary key

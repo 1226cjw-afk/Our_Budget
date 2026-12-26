@@ -25,7 +25,7 @@ function boot() {
   const els = new Map();
   const el = () => { const cls = new Set();
     return { style: {}, classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c), toggle(){} },
-             addEventListener(){}, focus(){}, innerHTML: "", textContent: "", value: "" }; };
+             addEventListener(){}, setAttribute(){}, focus(){}, innerHTML: "", textContent: "", value: "" }; };
   const doc = { getElementById: id => { if (!els.has(id)) els.set(id, el()); return els.get(id); },
                 createElement: () => el(), head: { appendChild(){} }, body: el(), documentElement: el(),
                 querySelector: () => null, querySelectorAll: () => [], addEventListener(){} };
@@ -65,9 +65,9 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
   const h = ev("viewBudget()");
   const want = (Math.min(1, p.day / p.len) * 100).toFixed(1);
   const marks = [...h.matchAll(/class="l-pace" style="left:([\d.]+)%"/g)].map(m => m[1]);
-  ok(`한도 있는 막대마다 오늘 눈금 (${p.day}/${p.len}일 → ${want}%)`, marks.length === 3 && marks.every(x => x === want),
+  ok(`한도 있는 막대마다 오늘 눈금 (${p.day}/${p.len}일 → ${want}%)`, marks.length === 2 && marks.every(x => x === want),
      JSON.stringify(marks));
-  ok("맨 위에 진행 일수", h.includes(`${p.day}/${p.len}일째`));
+  ok("맨 위에 진행 일수", h.includes(`${p.len}일 중 ${p.day}일째`));
 }
 
 // ── ② 속도 경고 ──────────────────────────────────────────
@@ -78,7 +78,7 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
   const h = ev("viewBudget()");
   const expectWarn = pace >= 0.25 && 90000 / pace > 300000;
   ok(`주기 ${Math.round(pace*100)}% 경과 · 30% 사용 → 경고 ${expectWarn ? "있음" : "없음"}`,
-     /지금 속도면/.test(h) === expectWarn);
+     /이 속도면/.test(h) === expectWarn);
 
   // 경고 '임박'(80%) 아래인데 속도가 빠른 경우 — 이게 이 기능이 새로 잡는 상태다
   if (pace >= 0.25 && pace < 0.79) {
@@ -86,13 +86,13 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
     setup(C.ev, startLate, [row(today, 237000, "식비")]);       // 79% 사용
     const hc = C.ev("viewBudget()");
     ok(`주기 ${Math.round(pace*100)}% 경과 · 79% 사용 → 주기 말 초과 예상 경고`,
-       /식비[\s\S]*?b-sub pace">지금 속도면 [\d,.]+만?원쯤 넘어요/.test(hc));
+       /식비[\s\S]*?b-sub pace">이 속도면 [\d,.]+만?원쯤 넘쳐요/.test(hc));
   } else console.log("     (경과율이 범위 밖이라 '빠른 속도' 경우를 건너뜀)");
 
   if (startFirstDay) {
     const B = boot();
     setup(B.ev, startFirstDay, [row(today, 90000, "식비")]);
-    ok("주기 첫날엔 어림 경고를 안 띄운다(1/4 전)", !/지금 속도면/.test(B.ev("viewBudget()")),
+    ok("주기 첫날엔 어림 경고를 안 띄운다(1/4 전)", !/이 속도면/.test(B.ev("viewBudget()")),
        "첫날 사용액을 30배 하면 늘 '한도 초과 예상'이 뜬다");
   } else console.log("     (오늘이 29~31일이라 '첫날' 경우를 만들 수 없다 — 건너뜀)");
 }
@@ -108,7 +108,7 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
   for (const [k, what] of [["교통", "쓴 카테고리"], ["의료", "안 쓴 카테고리"]]) {
     ev(`budOpen='${k}'`);
     const h1 = ev("viewBudget()");
-    ok(`누른 ${what} 하나만 펴진다`, (h1.match(/id="budLim"/g) || []).length === 1 && h1.includes(`aria-label="${k} 한도"`));
+    ok(`누른 ${what} 하나만 펴진다`, (h1.match(/id="budLim"/g) || []).length === 1 && new RegExp(`aria-label="${k} \\d+월 예산"`).test(h1));
   }
 }
 

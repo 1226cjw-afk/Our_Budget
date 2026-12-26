@@ -31,6 +31,8 @@
      바이트·요청 수도 동일(494KB/12개)하고 폰트는 그대로 92개 다 로드된다 — 실측으로 확인했다.
      ⚠️ rel="stylesheet" 단독으로 되돌리지 말 것. test_head.js 가 이 배선을 검사한다. -->
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" media="print" onload="this.media='all'">
+<!-- 큰 숫자와 제목에만 쓰는 포스터 글꼴. 배선(비블로킹, 정확한 버전, 조각 폰트)은 위 Pretendard 와 같다 -->
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/black-han-sans@5.2.6/index.css" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet"></noscript>
 <!-- defer: HTML 파싱을 막지 않음(헤더·스피너 즉시 페인트). DOMContentLoaded 이후에만 쓰여 안전.
      ⚠️ 한 화면에서만 쓰는 라이브러리를 여기에 추가하지 말 것 — defer는 DOMContentLoaded를 막으므로
@@ -59,32 +61,35 @@ const FAMILY_EMAIL  = "1226cjw@gmail.com";
 
 /* ══════════════════════════════════════════════════════════════
    디자인 토큰 — 라이트가 기본, 다크는 OS 설정일 때만
-   기준 화면: docs/superpowers/2026-12-23-redesign-mockup (사용자가 고른 목업. 부품 크기·글자·간격은 여기에 맞춘다)
-   계약: docs/superpowers/specs/2026-08-24-light-redesign-design.md
+   기준 화면: 벽달력 시안(2026-12-26, docs/superpowers/specs/2026-12-26-wall-calendar-design.md)
    검사: node scripts/check_theme.js
 
-   ⚠️ 색 예산은 3종뿐이다. 늘리지 말 것.
-      ① --exp 지출  ② --inc 수입  ③ --s1..3 연말정산 결제수단
-      나머지는 전부 무채색이다. 액센트조차 --ink 다 —
-      초록을 액센트로 쓰면 '수입'과 '선택됨' 두 뜻이 겹쳐
-      한도 막대가 무엇을 뜻하는지 알 수 없어진다.
+   ⚠️ 색마다 뜻이 정해져 있다. 늘리지 말 것.
+      ① --yel 노랑: 오늘, 정우(첫째 사람), 그 화면의 주 버튼
+      ② --exp 빨강: 일요일, 예산을 넘음, 곧 나갈 고정 지출, 지우기
+      ③ --inc 파랑: 토요일, 지현(둘째 사람), 들어온 돈
+      ④ --s1..3 연말정산 결제수단. 나머지는 전부 무채색이다.
    ══════════════════════════════════════════════════════════════ */
 :root{
   color-scheme:light dark;   /* 자체 다크가 있다고 알린다 — 'light' 만 적으면 다크가 없는 줄 알고 브라우저가 멋대로 어둡게 칠한다 */
   --bg:#FFFFFF;
-  --fill:#F4F4F2;      /* 아이콘 바탕·상자·토글 판 */
-  --fill-2:#EAEAE7;    /* 막대 바탕·눌림 */
-  --seg:#FFFFFF;       /* 토글 판에서 고른 칸 */
-  --ink:#14161A;       /* 본문·제목·액센트(선택됨) */
-  --ink-2:#5A6068;     /* 보조 글 */
-  --ink-3:#6F757E;     /* 안 고른 탭·입력 예시 — 4.64:1 */
-  --dim:#B3B6BB;       /* 글이 아닌 것만: 덜 쓴 막대, 못 누르는 화살표, 빈 금액 0 */
-  --line:#E4E5E7;      /* 1px 룰선 */
-  --line-2:#CFD2D6;    /* 섹션 경계·입력 테두리 */
-  --exp:#C0392B;       /* 지출 금액 — 오직 이 뜻 */
-  --inc:#0F6B4F;       /* 수입 금액 — 오직 이 뜻 */
-  --warn:#9A5B14;      /* 한도 임박 */
+  --fill:#F1F2F4;      /* 상자·고른 날 */
+  --fill-2:#E6E7EA;    /* 막대 바탕·눌림 */
+  --ink:#000000;       /* 본문·제목·선택됨 */
+  --rule:#000000;      /* 구역을 가르는 3px 선, 버튼과 입력칸의 2px 테두리 */
+  --ink-2:#55585E;     /* 보조 글 */
+  --ink-3:#6B6E75;     /* 입력 예시 */
+  --dim:#B5B8BE;       /* 글이 아닌 것만: 못 누르는 화살표, 빈 금액 0, 안 쓴 날의 점 */
+  --line:#C9CCD1;      /* 1px 룰선, 지난달 막대 */
+  --line-2:#85888E;    /* 점선·밑줄 */
+  --yel:#FFD42E;       /* 노랑 바탕. 글자색으로 쓰지 않는다 */
+  --on-yel:#000000;
+  --exp:#D3222E;
+  --inc:#1B56B8;
+  --warn:#9A5B14;      /* 경고 카드 */
   --on-ink:#FFFFFF;    /* 잉크 채움 위 글자 */
+  --pink:#FDEBEC; --on-pink:#B0141F;   /* 홈의 알림 줄 */
+  --poster:'Black Han Sans','Pretendard Variable','Pretendard','Noto Sans KR',sans-serif;   /* 큰 숫자와 제목. 굵기는 하나뿐이다 */
   /* 연말정산 막대의 세 색(체크·신용·현금영수증) — validate_palette.js 로 확인(surface #FFFFFF). 빨강·초록 예약색은 쓰지 않는다 */
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a;
 }
@@ -96,18 +101,21 @@ const FAMILY_EMAIL  = "1226cjw@gmail.com";
     --bg:#101215;
     --fill:#22262C;
     --fill-2:#353A42;
-    --seg:#424851;
     --ink:#E9EBEE;
     --num:#CDD3DA;       /* 다크의 금액·결론 문장 — 맨 아래 '다크의 굵은 글씨' */
+    --rule:#6F7883;      /* 선까지 희면 눈이 부시다 */
     --ink-2:#B4BAC2;
     --ink-3:#959CA5;
     --dim:#6A717B;
-    --line:#30353C;
-    --line-2:#525964;
+    --line:#3A4048;
+    --line-2:#7A828D;
+    --yel:#F2C82E;
+    --on-yel:#101215;
     --exp:#FF7A6B;
-    --inc:#4FCB96;
+    --inc:#7FB2FF;
     --warn:#D9A054;
     --on-ink:#101215;
+    --pink:#3A2125; --on-pink:#FF9C90;
     /* 같은 세 색을 다크 서피스(#101215)에 다시 스텝한 것 — 자동 반전이 아니다 */
     --s1:#3987e5; --s2:#d95926; --s3:#199e70;
   }
@@ -124,20 +132,20 @@ body{
 }
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
 
-.app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:calc(154px + env(safe-area-inset-bottom,0px))}
+.app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 button{font:inherit;letter-spacing:inherit;cursor:pointer;border:none;background:none;color:inherit}
 
 /* ── 버튼 ── 앱의 모든 네모 버튼은 이 모양 하나다. .k = 채운 것(그 화면의 주 동작) */
 .s-x,.picker-cl,.wc-btn,.b-go,.l-edit button,.a-fit,.fx-b,.m-add button,.m-save{
-  min-height:42px;padding:0 15px;border:1px solid var(--line-2);border-radius:8px;
-  font-size:.875rem;font-weight:620;color:var(--ink);white-space:nowrap;flex-shrink:0;
+  min-height:44px;padding:0 14px;border:2px solid var(--rule);border-radius:4px;
+  font-size:.9375rem;font-weight:700;color:var(--ink);white-space:nowrap;flex-shrink:0;
 }
 .s-x:active,.picker-cl:active,.b-go:active,.a-fit:active,.fx-b:active,.m-add button:active,.m-save:active{border-color:var(--ink)}
 .wc-btn,.l-edit button{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .wc-btn:disabled{opacity:.5}
 /* 입력칸 */
 .inp,.search-inp,.l-edit input,.m-add input,.auth-pw{
-  width:100%;height:44px;padding:0 13px;border:1px solid var(--line-2);border-radius:8px;
+  width:100%;height:46px;padding:0 12px;border:2px solid var(--rule);border-radius:4px;
   background:var(--bg);color:var(--ink);font-family:inherit;font-size:1rem;outline:none;appearance:none;transition:border-color .15s;
 }
 .inp:focus,.search-inp:focus,.l-edit input:focus,.m-add input:focus,.auth-pw:focus{border-color:var(--ink)}
@@ -145,128 +153,144 @@ input::placeholder{color:var(--ink-3);opacity:1}
 
 /* ── 헤더 ── */
 .hd{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:12px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 20px 6px;
   background:var(--bg);
-  border-bottom:1px solid var(--line);
   position:sticky;top:0;z-index:20;
 }
-.hd-t{font-size:1rem;font-weight:680;letter-spacing:-.02em}
+.hd-t{font-family:var(--poster);font-weight:700;font-synthesis:none;font-size:1.625rem;line-height:44px;letter-spacing:-.01em}
+.hd-r{display:flex;align-items:center;gap:14px;margin-left:auto}
+.hd-add{min-height:44px;padding:0 22px;border-radius:4px;background:var(--yel);color:var(--on-yel);font-size:1rem;font-weight:700}
+.hd-add:active{opacity:.8}
+/* 누구 것을 볼지 — 홈·내역·예산·분석이 함께 쓰는 왼쪽 위 메뉴 */
+.who{position:relative}
+.who-b{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:650}
+.who-b svg{width:16px;height:16px}
+.who-m{display:none;position:absolute;left:0;top:48px;min-width:132px;background:var(--bg);border:2px solid var(--rule);flex-direction:column}
+.who.open .who-m{display:flex}
+.who-m button{min-height:46px;padding:0 14px;text-align:left;font-weight:600}
+.who-m button.on{background:var(--ink);color:var(--on-ink)}
 .hd-btn{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink-2);transition:color .15s}
 .hd-btn:active,.hd-btn.on{color:var(--ink)}
-.hd-btn svg{width:20px;height:20px}
+.hd-btn svg{width:22px;height:22px}
 .hd-btn .x,.hd-btn.on .o{display:none}
 .hd-btn.on .x{display:block}
 
 /* ── 터치 영역 넓히기 ── 보이는 크기는 그대로 두고 **누르는 영역만** ::after 로 키운다(audit_ux.js 가 실측한다).
    ⚠️ 가로 확장은 이웃 대상과의 간격 절반 이하로 둘 것 — 넘으면 옆 버튼을 누른 게 이 버튼으로 간다. */
 .m-del,.m-ico,.sec-a{position:relative}
-.hd-btn::after{content:"";position:absolute;inset:-8px -10px}
+.hd-btn::after{content:"";position:absolute;inset:-6px -7px}
 .m-del::after{content:"";position:absolute;inset:-8px -4px}                           /* 옆 셀렉트와 8px */
 .m-ico::after{content:"";position:absolute;inset:-5px}
 .sec-a::after{content:"";position:absolute;inset:-13px -8px}
 
 /* ── 네비 (하단 고정 탭바) ──
-   선택 표시는 색이 아니라 잉크 + 상단 2px 인디케이터다. */
+   선택 표시는 색이 아니라 글자 굵기와 잉크다. */
 .nav{
   position:fixed;bottom:0;left:50%;transform:translateX(-50%);
   width:100%;max-width:480px;
   display:flex;
   background:var(--bg);
-  border-top:1px solid var(--line-2);
-  padding:0 4px calc(8px + env(safe-area-inset-bottom,0px));
+  border-top:3px solid var(--rule);
+  padding:2px 4px calc(8px + env(safe-area-inset-bottom,0px));
   z-index:30;
 }
 .tab{
   flex:1;min-width:0;display:grid;justify-items:center;gap:2px;
-  padding:9px 0 3px;font-size:.71875rem;font-weight:550;color:var(--ink-3);
-  border-top:2px solid transparent;margin-top:-1px;transition:color .15s;
+  padding:8px 0 3px;font-size:.75rem;font-weight:500;color:var(--ink-2);transition:color .15s;
 }
-.tab.on{color:var(--ink);border-top-color:var(--ink);font-weight:680}
+.tab.on{color:var(--ink);font-weight:700}
 .tab:active{color:var(--ink)}
-.tab-ic{display:block;height:20px}
-.tab-ic svg{display:block;width:20px;height:20px}
+.tab-ic{display:block;height:23px}
+.tab-ic svg{display:block;width:23px;height:23px}
 
-/* ── 누구 것을 볼지 ── */
-.filter{display:flex;align-items:center;gap:6px;padding:14px 20px 0;overflow-x:auto;scrollbar-width:none}
-.filter::-webkit-scrollbar{display:none}
+/* ── 한 번 누르는 이름표 ── */
 .pill{
-  flex-shrink:0;min-height:36px;padding:0 13px;border-radius:8px;
-  font-size:.8125rem;font-weight:600;
-  border:1px solid var(--line-2);color:var(--ink-2);
-  white-space:nowrap;transition:background .15s,border-color .15s,color .15s;
+  flex-shrink:0;min-height:44px;padding:0 13px;border-radius:4px;
+  font-weight:550;border:2px solid var(--rule);white-space:nowrap;transition:background .15s;
 }
-.pill:active{border-color:var(--ink)}
-.pill.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
-/* 줄 오른쪽 끝의 '전체 기간' — 사람 버튼과 헷갈리지 않게 밑줄 글자로 둔다 */
-.f-all{margin-left:auto;flex-shrink:0;min-height:36px;padding-left:10px;font-size:.8125rem;font-weight:550;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2);white-space:nowrap}
+.pill:active{background:var(--fill)}
 .sec{padding:0 20px}
 .g{color:var(--inc)}.r{color:var(--exp)}.w{color:var(--warn)}
 
-/* ── 주기 네비 (‹ 기간 ›) ── */
-.pnav{display:flex;align-items:center;margin:12px 20px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.pnav button{width:44px;height:42px;flex-shrink:0;display:grid;place-items:center}
+/* ── 기간 (‹ 12월 ›) ── */
+.two{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:14px 0 12px}
+.two b{display:block;font-size:1.125rem;font-weight:700}
+.pnav{display:flex;align-items:center;margin:2px 10px 0}
+.pnav button{width:44px;height:44px;flex-shrink:0;display:grid;place-items:center}
 .pnav button svg{width:20px;height:20px}
 .pnav button:disabled{color:var(--dim)}
-.pnav-t{flex:1;min-width:0;min-height:42px;display:grid;place-items:center;text-align:center;font-size:.875rem;font-weight:640;cursor:pointer}
+.pnav-t{flex:1;min-width:0;min-height:44px;display:grid;place-items:center;text-align:center;font-weight:700;cursor:pointer}
+.pnav .f-all{width:auto;padding:0 10px;font-weight:550;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+/* 화면의 결론 — 큰 제목과 그 아랫줄 */
+.big{font-family:var(--poster);font-weight:700;font-synthesis:none;font-size:2.0625rem;line-height:1.16;letter-spacing:-.01em;margin:2px 0 4px;white-space:pre-line}
+.big-s{line-height:1.5}
+.big-s button{text-decoration:underline;text-underline-offset:3px;font-weight:650;min-height:32px}
+/* 포스터 글꼴의 날짜 숫자. 요일 색은 .d0(일) .d6(토) */
+.num{display:block;font-family:var(--poster);font-weight:700;font-synthesis:none;line-height:.9;letter-spacing:-.01em}
+.d0{color:var(--exp)}.d6{color:var(--inc)}
 
 /* ── 내역 검색 ── */
-.searchw{padding:12px 20px 0}
+.searchw{padding:12px 20px 10px}
 .searchw>div{position:relative}
-.search-inp{padding-right:46px}
+.search-inp{padding:0 46px 0 40px}
+.search-i{position:absolute;left:13px;top:50%;margin-top:-9px;width:18px;height:18px;pointer-events:none}
 .search-x{
-  position:absolute;right:1px;top:1px;width:42px;height:42px;
+  position:absolute;right:2px;top:2px;width:42px;height:42px;
   color:var(--ink-2);display:flex;align-items:center;justify-content:center;
 }
 .search-x svg{width:18px;height:18px}
 
-/* ── 지출·수입 두 칸 ── */
-.two{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:14px 0 12px}
-.two b{display:block;font-size:1.125rem;font-weight:700}
-.lb,.h-l,.flb{font-size:.8125rem;font-weight:550;color:var(--ink-2)}
-.cnt{display:flex;justify-content:space-between;gap:12px;padding-top:14px;font-size:.8125rem;color:var(--ink-2)}
+.lb,.h-l,.flb{font-size:.875rem;font-weight:550;color:var(--ink-2)}
+.cnt{display:flex;justify-content:space-between;gap:12px;font-size:.8125rem;color:var(--ink-2)}
 
-/* ── 날짜 그룹 / 내역 행 ── */
-.dhead{
-  display:flex;justify-content:space-between;align-items:baseline;
-  padding:18px 0 7px;
-  border-bottom:1px solid var(--line-2);
-  font-size:.84375rem;font-weight:660;
-  /* 스크롤해도 날짜가 헤더 밑에 붙어 있다(헤더 높이 61px). 배경이 없으면 아래 행이 비친다 */
-  position:sticky;top:61px;z-index:5;background:var(--bg);
-}
-.dtot{color:var(--ink-2);font-weight:550}
+/* ── 날짜 묶음 ── 왼쪽에 큰 날짜, 오른쪽에 그날 내역 */
+.day{display:flex;gap:10px;padding:10px 0 8px;border-top:3px solid var(--rule)}
+.day-l{width:78px;flex:none;font-size:.8125rem}
+.day-l .num{font-size:2.75rem;margin-bottom:4px}
+.day-l b{display:block;font-weight:700}
+.day-l small{display:block;font-size:.8125rem;color:var(--ink-2)}
+.day-r{flex:1;min-width:0}
+.day .item{min-height:48px;padding:5px 0;border:0}
+/* 한 줄짜리 내역(홈) */
+.day.ln{padding:10px 0;border-top:0;border-bottom:1px solid var(--line)}
+.day.ln .num{font-size:2.25rem}
+.ln-r{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:34px;text-align:left}
+.ln-r:active{opacity:.55}
+.ln-r span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln-r span:last-child{font-weight:600;white-space:nowrap}
+.ln-r.r span{color:var(--exp)}
 /* 행 하나가 버튼 하나 — 누르면 수정 시트가 열리고, 삭제는 그 안에 있다. 안의 요소는 전부 span 이다(버튼 안에 div 는 안 된다) */
 .item{
-  display:flex;gap:12px;align-items:center;width:100%;text-align:left;
+  display:flex;gap:10px;align-items:center;width:100%;text-align:left;
   padding:12px 0;border-bottom:1px solid var(--line);transition:opacity .15s;
 }
 .item:active{opacity:.55}
-.i-ic{width:36px;height:36px;flex:none;border-radius:9px;background:var(--fill);display:grid;place-items:center;font-size:1.0625rem}
+.i-ic{width:26px;height:26px;flex:none;display:grid;place-items:center;font-size:1.25rem;line-height:1}
 .i-bd{flex:1;min-width:0}
 .i-t,.i-sub{display:block}
 .i-t{font-weight:550;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .i-t.wr{white-space:normal}
 .i-sub{font-size:.8125rem;color:var(--ink-2);overflow-wrap:anywhere}
 .i-sub.r{color:var(--exp)}
-.i-amt{font-weight:630;white-space:nowrap}
+.i-amt{font-size:1rem;font-weight:700;white-space:nowrap}
 .i-go{width:20px;height:20px;flex-shrink:0}
 
 /* ── 맨 위 숫자 ── .s = 예산·고정 지출의 작은 것
    ⚠️ 금액의 자간은 -.01em 보다 좁히지 말 것 — -.045em 일 때 숫자가 붙고 '원'과의 틈이 0.6px 뿐이었다(2026-12-25 사용자 지적). check_theme.js 가 잡는다 */
-.hero{padding:22px 0 4px}
+.hero{padding:14px 0 4px}
 .h-l{display:block;line-height:1.40625rem}
-.h-v{font-size:2.375rem;font-weight:740;letter-spacing:-.01em;line-height:1.15;margin:3px 0 6px;font-variant-numeric:proportional-nums}   /* 혼자 서는 큰 숫자 — 자리 맞춤 숫자는 1 앞이 비어 들여 쓴 것처럼 보인다 */
-.h-v small{font-size:.58em;font-weight:680;margin-left:.08em;font-variant-numeric:tabular-nums}
-.hero.s{padding-top:18px}
-.hero.s .h-v{font-size:1.75rem}
+.h-v{font-family:var(--poster);font-synthesis:none;font-size:2.5rem;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:3px 0 6px;font-variant-numeric:proportional-nums}   /* 혼자 서는 큰 숫자 — 자리 맞춤 숫자는 1 앞이 비어 들여 쓴 것처럼 보인다 */
+.h-v small{font-size:1em;font-weight:700;margin-left:.04em;font-variant-numeric:tabular-nums}
+.hero.s{padding-top:14px}
+.hero.s .h-v{font-size:2.25rem}
 .h-p b,.h-s b{font-weight:680}
 .h-s{font-size:.8125rem;color:var(--ink-2)}
 .h-s b{color:var(--ink)}
 .h-s.pad{padding:14px 0}
 /* 권하는 상자 */
-.nolim{background:var(--fill);border-radius:10px;padding:14px;margin-top:14px}
-.nolim p{font-size:.875rem;margin-bottom:11px}
+.nolim{border-top:3px solid var(--rule);padding:14px 0;margin-top:12px}
+.nolim p{margin-bottom:10px}
 
 /* ── 홈 누적 지출 선 ── 옆으로 문지르면 그날 값, 위아래는 화면 스크롤 */
 .ch{display:block;width:100%;margin-top:12px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
@@ -278,90 +302,146 @@ input::placeholder{color:var(--ink-3);opacity:1}
 @media(max-width:374px){ .ch-tip{min-height:3em} }   /* 좁은 폰에서만 두 줄이 된다 — 짚는 동안 아래가 밀리지 않게 자리를 비워 둔다 */
 .ch-tip b{color:var(--ink);font-weight:660}
 
-/* ── 구역 제목 ── 오른쪽은 작은 글(small)이나 밑줄 버튼(.sec-a) */
+/* ── 구역 제목 ── 위에 3px 선. 오른쪽은 작은 글(small)이나 밑줄 버튼(.sec-a) */
 .sec-t{
-  display:flex;justify-content:space-between;align-items:baseline;gap:10px;
-  padding:26px 0 8px;border-bottom:1px solid var(--line-2);
-  font-size:.875rem;font-weight:680;letter-spacing:-.01em;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  margin-top:14px;padding:12px 0 6px;border-top:3px solid var(--rule);
+  font-size:1.0625rem;font-weight:700;letter-spacing:-.01em;line-height:1.35;
 }
-.sec-t small,.sec-a{font-size:.8125rem;font-weight:550;color:var(--ink-2)}
+.sec-t small,.sec-a{font-size:.875rem;font-weight:550;color:var(--ink-2)}
 .sec-a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2);white-space:nowrap}
 
+/* ── 홈 ── */
+.hm{display:flex;align-items:flex-end;gap:16px;padding-top:2px}
+.hm .num{font-size:6.5rem;line-height:.82;padding-top:6px}
+.hm-h{font-size:1.375rem;font-weight:700;line-height:1.3;white-space:pre-line}
+.hm-s{margin-top:12px;line-height:1.5}
+.hm-s button{text-align:left;text-decoration:underline;text-underline-offset:3px;font-weight:600;min-height:32px}
+/* 알림 한 줄 — 누르면 그 자리로 */
+.al{display:block;width:100%;min-height:44px;margin-top:8px;padding:9px 12px;text-align:left;line-height:1.45;font-weight:550;background:var(--pink);color:var(--on-pink)}
+.al:active{opacity:.7}
+.al-m{min-height:44px;font-size:.875rem;font-weight:600;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
+.sec>.seg{margin-top:12px}
+/* 달력 — 쓴 만큼 커지는 노란 원. 붉은 동그라미는 나갈 돈 */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-h{margin-top:8px;border-bottom:1px solid var(--rule);font-size:.8125rem;font-weight:700;text-align:center;line-height:27px}
+.cd{position:relative;height:62px;min-width:0;display:flex;flex-direction:column;align-items:center;border-top:1px solid var(--line)}
+.cd.w0{border-top-color:transparent}
+.cd.sel{background:var(--fill)}
+.cd-n{position:relative;margin-top:3px;min-width:32px;height:28px;display:grid;place-items:center;font-size:1.3125rem;font-weight:700;letter-spacing:-.01em;border-radius:4px}
+.cd.now .cd-n{background:var(--ink);color:var(--on-ink)}
+.cd-n svg{position:absolute;left:50%;top:-3px;margin-left:-22px;width:44px;height:35px;stroke:var(--exp)}
+.cd-a{position:relative;width:100%;height:28px;display:grid;place-items:center;font-size:.8125rem;font-weight:550;white-space:nowrap}
+.cd-a i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--yel)}
+.cd-a b{position:relative;font-weight:550}
+.cd-f{max-width:100%;margin-top:5px;padding:0 1px;font-size:.75rem;font-weight:550;color:var(--exp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal+.sec-t{margin-top:0}
+
 /* ── 예산 행 ── 행이 버튼이고, 펼친 내용은 버튼 밖(아래)에 있다 */
-.b-rows{margin-top:12px}
-.b-w{border-bottom:1px solid var(--line)}
-.b-row{display:block;width:100%;text-align:left;padding:13px 0 11px;transition:opacity .15s}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:.8125rem;color:var(--ink-2)}
+.lgd span{display:flex;align-items:center;gap:6px}
+.lgd i{width:18px;height:10px}
+.lgd i.t{width:2px;height:14px;background:var(--ink)}
+.b-w{border-top:3px solid var(--rule)}
+.b-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 0;transition:opacity .15s}
 .b-row:active{opacity:.55}
-.b-h{display:flex;align-items:center;gap:10px}
-.b-nm{flex:1;min-width:0;font-weight:550;overflow-wrap:anywhere}
-.b-amt{font-weight:630;text-align:right}
-.b-amt em{font-style:normal;font-weight:450;color:var(--ink-2)}
-.b-sub{display:block;font-size:.8125rem;color:var(--ink-2)}
-.b-sub.in{padding-left:46px}
-.b-sub.over{color:var(--exp)}.b-sub.warn,.b-sub.pace{color:var(--warn)}
-.b-more{display:grid;gap:12px;padding:2px 0 16px}
-.b-hist{display:grid;gap:7px;font-size:.8125rem;color:var(--ink-2)}
-.b-hist>div{display:grid;grid-template-columns:72px 1fr 78px;align-items:center;gap:10px}
-.b-hist b{color:var(--ink);font-weight:600;text-align:right;white-space:nowrap}
-.b-go{width:100%}
-.b-none{display:flex;flex-wrap:wrap;gap:7px;padding:12px 0}
-.barw{height:6px;background:var(--fill-2);border-radius:3px;overflow:hidden}
-.bar{display:block;height:100%;border-radius:3px;background:var(--ink-2)}
-/* 막대 + '오늘' 눈금. 눈금은 막대보다 위아래로 4px 길게 — overflow:hidden 인 막대 밖에 둔다 */
-.l-track{display:block;position:relative;margin:8px 0 5px}
-.l-bar-w{display:block;height:6px;background:var(--fill-2);border-radius:3px;overflow:hidden}
+.b-bd{flex:1;min-width:0;display:block}
+.b-h{display:flex;align-items:baseline;gap:10px;font-size:1.0625rem}
+.b-nm{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.b-nm small{font-size:.8125rem;font-weight:450;color:var(--ink-2)}
+.b-amt{font-weight:700;text-align:right;white-space:nowrap}
+.b-amt em{font-style:normal;font-size:.875rem;font-weight:450;color:var(--ink-2)}
+.b-ch{width:18px;height:18px;flex-shrink:0;transition:transform .15s}
+[aria-expanded="true"]>.b-ch{transform:rotate(180deg)}
+.b-sub{display:block;font-size:.8125rem;line-height:1.4;color:var(--ink-2)}
+.b-sub.over,.b-sub.warn,.b-sub.pace{color:var(--exp)}
+.b-more{display:grid;gap:8px;padding:0 0 14px 38px}
+.b-more>.b-spl{font-weight:600}
+.b-hist{display:grid;gap:6px;font-size:.8125rem}
+.b-hist>div{display:grid;grid-template-columns:58px 1fr 62px;align-items:center;gap:10px}
+.b-hist b{font-weight:700;text-align:right;white-space:nowrap}
+.b-hist span:first-child{white-space:nowrap}
+.b-none{display:flex;flex-wrap:wrap;gap:7px;padding:4px 0 12px}
+.b-lk{justify-self:start;min-height:44px;font-weight:550;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.barw{display:block;height:10px;background:var(--fill-2)}
+.bar{display:block;height:100%;background:var(--ink)}
+/* 막대(사람별로 나눠 칠한다) + '오늘' 눈금. 눈금은 막대보다 위아래로 4px 길다 */
+.l-track{display:block;position:relative;margin:7px 0 6px}
+.l-bar-w{display:flex;height:12px;background:var(--fill-2);overflow:hidden}
 .l-pace{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
-.l-bar{display:block;height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1)}
-.l-bar.ok{background:var(--ink-2)}
-.l-bar.warn{background:var(--warn)}
-.l-bar.over{background:var(--exp)}
-.l-edit{display:flex;gap:8px}
-.l-edit input{flex:1;min-width:0}
-.l-edit button{min-height:44px}
+.l-bar{display:block;height:100%;flex:none}
+.l-bar.ok{background:var(--yel)}
+.l-bar.warn,.l-bar.over{background:var(--exp)}
+.l-bar.gr{background:var(--ink)}
+.c0{background:var(--yel)}.c1{background:var(--inc)}.c2{background:var(--ink-3)}   /* 첫째·둘째·그 밖의 사람 */
+/* 달마다 쓴 예산(분기·반기·년) */
+.mc-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px;font-weight:700}
+.mc-t small{font-size:.8125rem;font-weight:450;color:var(--ink-2);text-align:right}
+.mc{position:relative;display:flex;gap:12px;height:122px;margin-top:4px;border-bottom:3px solid var(--rule)}
+.mc>i{position:absolute;left:0;right:0;border-top:2px dashed var(--line-2)}
+.mc>div,.mc-n span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.mc>div span{position:relative;padding:0 2px;background:var(--bg);font-size:.8125rem;font-weight:550;line-height:1.2;white-space:nowrap}
+.mc>div b{position:relative;display:block;width:100%;background:var(--ink)}
+.mc>div.over b{background:var(--exp)}.mc>div.now b{background:var(--yel)}
+.mc-n{display:flex;gap:12px;padding-top:4px;font-size:.8125rem;font-weight:700;white-space:nowrap}
+.mc.y,.mc-n.y{gap:4px}
+.mc.y>div span{font-size:.75rem}
+.l-edit{display:grid;gap:8px;margin-top:4px}
+.l-edit>div{display:flex;gap:8px}
+.l-edit input{font-weight:700}
+.l-edit button{flex:1;padding:0 8px;min-height:46px}
+.l-edit button.o{background:var(--bg);border-color:var(--rule);color:var(--ink)}
 
 /* ── 분석 ── */
-.say{font-size:1.25rem;font-weight:680;letter-spacing:-.01em;line-height:1.42;padding:20px 0 4px}   /* 화면의 결론 한 문장. 설정 하위 화면의 제목도 쓴다 */
-/* 어디서 달라졌나 — 가운데 선이 '지난 주기와 같음'. 오른쪽(진하게)은 더, 왼쪽(옅게)은 덜 쓴 것 */
-.df{display:grid;grid-template-columns:74px 1fr 76px;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;line-height:1.3;border-bottom:1px solid var(--line);font-size:.875rem}
+.say{font-family:var(--poster);font-synthesis:none;font-size:1.625rem;font-weight:700;letter-spacing:-.01em;line-height:1.25;padding:16px 0 6px}   /* 화면의 결론 한 문장. 설정 하위 화면의 제목도 쓴다 */
+/* 요일별 막대 */
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:6px}
+.wk-b{height:150px;margin-top:10px;border-bottom:3px solid var(--rule)}
+.wk-b div{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:.8125rem;font-weight:550;text-align:center;white-space:nowrap}
+.wk-b i{display:block;background:var(--ink)}
+.wk-b i.d0{background:var(--exp)}.wk-b i.d6{background:var(--inc)}.wk-b i.top{background:var(--yel)}
+.wk-n{padding-top:5px;font-size:1rem;font-weight:700;text-align:center}
+/* 어디서 달라졌나 — 위 막대가 이번 달, 아래 막대가 지난달 이맘때 */
+.df{display:grid;grid-template-columns:62px 1fr 56px 60px;align-items:center;gap:8px;width:100%;min-height:46px;text-align:left;line-height:1.3;border-top:1px solid var(--line)}
 button.df{transition:opacity .15s}
 button.df:active{opacity:.55}
-.df-n{min-width:0;overflow-wrap:anywhere}
-.df-x{position:relative;align-self:stretch}
-.df-x::before{content:"";position:absolute;left:50%;top:9px;bottom:9px;width:1px;background:var(--line-2)}
-.df-x i{position:absolute;top:50%;height:14px;margin-top:-7px}
-.df-x .up{left:50%;background:var(--ink);border-radius:0 4px 4px 0}
-.df-x .dn{right:50%;background:var(--dim);border-radius:4px 0 0 4px}
-.df-d{text-align:right;font-weight:620;white-space:nowrap}
+.df-n{min-width:0;font-weight:700;overflow-wrap:anywhere}
+.df-x{display:grid;gap:3px}
+.df-x i{display:block;height:11px;background:var(--ink)}
+.df-x i+i{background:var(--line)}
+.df-v{text-align:right;font-weight:550;white-space:nowrap}
+.df-d{text-align:right;font-size:.8125rem;font-weight:700;white-space:nowrap;color:var(--ink-2)}
+.df-d.up{color:var(--exp)}.df-d.dn{color:var(--inc)}
+/* 석 달 점 달력 */
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px;margin-top:4px}
+.tri .num{font-size:1.375rem;line-height:1.2}
+.tri svg{display:block;width:100%;margin:4px 0}
+.tri b{font-weight:600}
+.tri small{display:block;font-size:.8125rem;color:var(--ink-2)}
 
 /* ── 계좌 ── */
-.acard{border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.a-hd{display:flex;align-items:center;gap:8px;margin-top:14px;padding:12px 0 8px;border-top:3px solid var(--rule);font-size:1.0625rem;font-weight:700}
+.a-hd i{width:18px;height:10px}
+.a-hd b{margin-left:auto;font-weight:700}
+.acard{border-top:1px solid var(--line)}
+.acard:first-of-type{border-top:0}
+.a-row{display:flex;align-items:center;gap:12px}
 .a-go{flex:1;min-width:0;text-align:left;padding:12px 0}   /* 이름 쪽을 누르면 그 계좌의 내역으로 */
 .a-go:active{opacity:.55}
 .a-nm,.a-sub{display:block;overflow-wrap:anywhere}
-.a-nm{font-weight:550;letter-spacing:-.01em}
+.a-nm{font-size:1.0625rem;font-weight:700;letter-spacing:-.01em}
 .a-sub{font-size:.8125rem;color:var(--ink-2)}
-.a-bal{font-weight:630;white-space:nowrap}
+.a-bal{font-size:1.0625rem;font-weight:700;white-space:nowrap}
+.a-fm{padding-bottom:14px}
+.a-fm .inp{margin-top:6px;font-weight:700}
+.a-fm .wc-btn{width:100%;min-height:48px}
+.rl{border-top:3px solid var(--rule);margin-top:0;padding-top:14px}
 
-/* ── FAB ── */
-.fab{
-  position:fixed;bottom:calc(78px + env(safe-area-inset-bottom,0px));
-  right:calc(50% - 240px + 18px);
-  width:52px;height:52px;
-  background:var(--ink);color:var(--on-ink);border-radius:12px;
-  box-shadow:0 2px 8px rgba(0,0,0,.18);
-  z-index:30;display:grid;place-items:center;
-  transition:transform .15s;
-}
-.fab svg{width:24px;height:24px}
-.fab:active{transform:scale(.94)}
-@media(max-width:480px){.fab{right:18px}}
-
-/* ⚠️ ＋ 버튼(78+52) 위에 뜬다 — 목업처럼 겹치면 이어 적으려고 ＋를 누르다 '되돌리기'를 누른다 */
 .toast{
-  position:fixed;bottom:calc(142px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);
+  position:fixed;bottom:calc(84px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);
   width:calc(100% - 32px);max-width:448px;min-height:48px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  background:var(--ink);color:var(--on-ink);border-radius:10px;padding:5px 16px;
+  background:var(--ink);color:var(--on-ink);border-radius:4px;padding:5px 16px;
   font-size:.875rem;font-weight:600;
   z-index:70;opacity:0;transition:opacity .22s;   /* 입력 시트(50)·피커(60) 위 — 옛 40 은 시트 뒤에 가려 '필수' 안내가 안 보였다 */
   pointer-events:none;
@@ -396,11 +476,11 @@ body.sheet-open{overflow:hidden}
 .fs .s-bd{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .s-top{
   display:flex;justify-content:space-between;align-items:center;gap:12px;flex:none;
-  padding:10px 12px 10px 20px;   /* 제목 24 + 건수 18 = 닫기 버튼 42. 둘째 줄이 생겨도 높이가 그대로 — 아래 버튼이 밀리면 잘못 누른다 */
+  padding:10px 20px 8px;   /* 제목 24 + 건수 18 = 닫기 버튼 42. 둘째 줄이 생겨도 높이가 그대로 — 아래 버튼이 밀리면 잘못 누른다 */
   background:var(--bg);
-  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;
+  position:sticky;top:0;z-index:2;
 }
-.s-t{font-size:1rem;font-weight:680;letter-spacing:-.02em;min-width:0}
+.s-t{font-family:var(--poster);font-synthesis:none;font-size:1.625rem;line-height:1.2;font-weight:700;letter-spacing:-.01em;min-width:0}
 .s-hd{min-width:0;flex:1}
 .s-done{font-size:.75rem;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s-bd{padding:14px 20px 16px;flex:1;min-height:0}
@@ -412,22 +492,24 @@ body.sheet-open{overflow:hidden}
 .flb{display:block;margin-bottom:7px}
 .flb-hint{font-weight:450;margin-left:6px}
 /* 금액 — 시트에서 가장 중요한 값이라 크기·굵기와 밑줄로 위계를 준다(색 예산은 늘리지 않는다) */
-.amtw{display:flex;align-items:baseline;border-bottom:2px solid var(--ink)}
+.amtw{display:flex;align-items:baseline;border-bottom:3px solid var(--rule)}
 .amtw input{
-  flex:1;min-width:0;border:0;border-radius:0;background:none;outline:none;color:var(--ink);font-family:inherit;
-  font-size:2.125rem;font-weight:720;letter-spacing:-.01em;padding:4px 0;line-height:1.5;
+  flex:1;min-width:0;border:0;border-radius:0;background:none;outline:none;color:var(--ink);
+  font-family:var(--poster);font-synthesis:none;font-size:2.625rem;font-weight:700;letter-spacing:-.01em;padding:4px 0;line-height:1.3;
 }
 .amtw input::placeholder{color:var(--dim)}
-#balAmt::placeholder{font-size:1.375rem;letter-spacing:-.02em}
 .amt-u{flex-shrink:0;font-size:1.125rem;font-weight:600;color:var(--ink-2);padding-left:8px}
-#rowAmount{margin-top:14px}
+#rowAmount{margin-top:8px}
+.tip{min-height:22px;margin-top:8px;font-size:.875rem;color:var(--ink-2)}
+.tip.r{color:var(--exp)}
+.tip+.frow{margin-top:10px}
 .inp option{background:var(--bg)}
 
 /* 고르는 버튼 묶음 — 값은 숨은 <select> 에 있고 updateSelBtn() 이 그걸 비춰 그린다 */
 .opts{display:flex;flex-wrap:wrap;gap:7px}
 .opt{
-  min-height:42px;min-width:48px;padding:5px 13px;
-  border:1px solid var(--line-2);border-radius:8px;font-size:.875rem;font-weight:560;line-height:1.25;
+  min-height:44px;min-width:48px;padding:5px 13px;
+  border:2px solid var(--rule);border-radius:4px;font-size:.9375rem;font-weight:560;line-height:1.25;
   display:inline-flex;align-items:center;justify-content:center;gap:5px;overflow-wrap:anywhere;
 }
 .opt.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:650}
@@ -446,7 +528,7 @@ body.sheet-open{overflow:hidden}
 .opt-tag{font-size:.75rem;font-weight:450;color:var(--ink-2)}
 
 /* 날짜 하루씩 — 한 상자 안에 양옆 화살표, 가운데는 투명 네이티브 입력 */
-.dnav{display:flex;border:1px solid var(--line-2);border-radius:8px}
+.dnav{display:flex;border:2px solid var(--rule);border-radius:4px}
 .dnav-b{width:50px;height:46px;flex-shrink:0;display:grid;place-items:center}
 .dnav-b svg{width:20px;height:20px}
 .dnav-b:disabled{color:var(--dim);cursor:not-allowed}
@@ -474,12 +556,13 @@ body.sheet-open{overflow:hidden}
 .datew:focus-within .date-disp{outline:2px solid var(--ink);outline-offset:-2px;border-radius:4px}
 
 /* 토글 판 — 둘·셋 중 하나를 고르는 자리는 전부 이것이다(구분·누가·카테고리별·분석·고정 지출) */
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:9px;padding:3px}
-.seg button{min-width:0;min-height:38px;border-radius:7px;font-size:.875rem;font-weight:600;color:var(--ink-2);transition:background .15s,color .15s}
-.seg button.on{background:var(--seg);color:var(--ink);box-shadow:0 0 0 1px var(--line-2)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:2px solid var(--rule);border-radius:4px;overflow:hidden}
+.seg button{min-width:0;min-height:44px;font-weight:700;transition:background .15s,color .15s}
+.seg button:focus-visible{outline-offset:-4px}
+.seg button.on{background:var(--ink);color:var(--on-ink)}
 /* 화면 위쪽(분석·예산)에 놓일 때의 자리 */
-.seg-w{padding:14px 20px 0}
-.pnav+.seg-w{padding-top:12px}
+.seg-w{padding:6px 20px 0}
+.seg-w+.seg-w{padding-top:10px}
 .s-who{display:flex;gap:8px}
 .s-who .seg:first-child{flex:3}
 .s-who .seg{flex:2}
@@ -487,16 +570,16 @@ body.sheet-open{overflow:hidden}
 /* 시트 바닥 버튼 — 늘 화면 바닥(키보드가 떠 있으면 그 위)에 붙는다.
    예전엔 작은 폰(667px)에서 카테고리를 고른 뒤 스크롤해야 저장 버튼이 보였다 */
 .s-foot{
-  position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line);
+  position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:3px solid var(--rule);
   display:flex;gap:8px;flex:none;
   padding:10px 20px calc(14px + max(0px, env(safe-area-inset-bottom,0px) - var(--kb,0px)));
 }
 .s-btn{
   flex:1;min-height:48px;padding:0 8px;
-  border:1px solid var(--line-2);border-radius:8px;background:var(--bg);
-  font-size:.9375rem;font-weight:620;white-space:nowrap;transition:opacity .15s;
+  border:2px solid var(--rule);border-radius:4px;background:var(--bg);
+  font-size:.9375rem;font-weight:700;white-space:nowrap;transition:opacity .15s;
 }
-.s-btn.main{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.s-btn.main{background:var(--yel);border-color:var(--yel);color:var(--on-yel)}
 .s-btn.del{flex:0 0 auto;padding:0 14px;color:var(--exp)}
 .s-btn:active{opacity:.8}
 .s-btn:disabled{opacity:.5;cursor:not-allowed}
@@ -512,16 +595,16 @@ body.sheet-open{overflow:hidden}
 }
 .m-bd{flex:1;min-width:0}
 .m-nm{font-weight:550;letter-spacing:-.01em;overflow-wrap:anywhere}
-.m-del{min-height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:7px;color:var(--ink-2);font-size:.8125rem;font-weight:550;white-space:nowrap;flex-shrink:0}
+.m-del{min-height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:4px;color:var(--ink-2);font-size:.8125rem;font-weight:550;white-space:nowrap;flex-shrink:0}
 .m-del:active{color:var(--exp);border-color:var(--exp)}
 .m-empty{font-size:.8125rem;color:var(--ink-2);padding:14px 0}
 .m-add{display:flex;gap:8px;padding-bottom:4px}
 /* ⚠️ min-width:0 을 지우지 말 것 — flex 안의 input 은 글꼴의 평균 글자폭으로 정한 최소폭 밑으로 안 줄어들어,
    글꼴에 따라 옆 버튼('추가'·'저장')이 화면 밖으로 25px 밀려났다(2026-11-26 리눅스 크로뮴 실측 scrollWidth 415 > 390) */
 .m-add input{flex:1;min-width:0}
-.m-add button,.fx-day .m-save{min-height:44px}
+.m-add button,.fx-day .m-save{min-height:46px}
 /* 카테고리 아이콘 편집 버튼 (설정 탭) */
-.m-ico{width:36px;height:36px;flex:none;border-radius:9px;background:var(--fill);font-size:1.0625rem;display:grid;place-items:center}
+.m-ico{width:36px;height:36px;flex:none;border-radius:4px;background:var(--fill);font-size:1.0625rem;display:grid;place-items:center}
 /* 목록의 한 줄 = 버튼 하나. 오른쪽에 지금 값 */
 .set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line);transition:opacity .15s}
 .set-row:active{opacity:.55}
@@ -532,7 +615,7 @@ body.sheet-open{overflow:hidden}
 .s-back+.say{padding-top:4px}
 /* 이모지 선택 그리드 (아이콘 피커) */
 .emo-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;padding:16px 20px 10px}
-.emo{font-size:1.375rem;min-height:46px;border-radius:9px;background:var(--fill);border:1px solid transparent}
+.emo{font-size:1.375rem;min-height:46px;border-radius:4px;background:var(--fill);border:1px solid transparent}
 .emo.on{border-color:var(--ink);background:var(--fill-2)}
 .emo-f{padding:6px 20px 18px;display:flex;gap:8px}
 .emo-f .inp{flex:1;min-width:0}
@@ -542,13 +625,13 @@ body.sheet-open{overflow:hidden}
 .err-card{
   background:color-mix(in srgb,var(--exp) 8%,transparent);
   border:1px solid color-mix(in srgb,var(--exp) 36%,transparent);
-  border-radius:10px;padding:16px;margin-top:16px;
+  border-radius:4px;padding:16px;margin-top:16px;
 }
 /* 앱은 계속 쓸 수 있으나 화면 숫자를 의심해야 하는 상태 */
 .warn-card{
   background:color-mix(in srgb,var(--warn) 9%,transparent);
   border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);
-  border-radius:10px;padding:14px;margin-top:14px;
+  border-radius:4px;padding:14px;margin-top:14px;
 }
 .wc-t{font-size:.875rem;font-weight:680;color:var(--warn);margin-bottom:6px}
 .wc-b{font-size:.8125rem;color:var(--ink-2)}
@@ -577,8 +660,8 @@ body.sheet-open{overflow:hidden}
 }
 .picker-sht{
   width:100%;max-width:480px;
-  background:var(--bg);border-radius:14px 14px 0 0;
-  border:1px solid var(--line-2);border-bottom:none;
+  background:var(--bg);
+  border-top:3px solid var(--rule);
   box-shadow:0 -4px 24px rgba(0,0,0,.22);   /* 시트가 뜬 면임을 알리는 1단계 */
   max-height:65vh;max-height:65dvh;            /* dvh: 모바일 툴바 가려짐 방지 */
   display:flex;flex-direction:column;overflow:hidden;
@@ -591,7 +674,7 @@ body.sheet-open{overflow:hidden}
   display:flex;justify-content:space-between;align-items:center;gap:12px;
   padding:10px 12px 10px 20px;border-bottom:1px solid var(--line);flex-shrink:0;
 }
-.picker-t{font-size:1rem;font-weight:680;letter-spacing:-.02em}
+.picker-t{font-size:1.0625rem;font-weight:700}
 .picker-hd+.h-s{padding:14px 20px 6px}
 .picker-opts{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 20px 8px}
 .picker-opt{padding:13px 0;font-weight:550;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;cursor:pointer}
@@ -602,7 +685,6 @@ body.sheet-open{overflow:hidden}
 
 /* ── 잔액 맞추기 ── */
 .bal-note{font-size:.8125rem;color:var(--ink-2);padding-top:12px;min-height:4em}   /* 두 줄 자리를 늘 비워 둔다 — 글이 바뀌어도 화면이 안 움직인다 */
-#balForm{margin-top:14px}
 #balBody p+p{margin-top:8px}
 
 /* ── 한도 제안 ── 끈 것은 흐리게 */
@@ -614,14 +696,19 @@ body.sheet-open{overflow:hidden}
 .fx{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;border-bottom:1px solid var(--line)}
 .fx-m{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 0;transition:opacity .15s}
 button.fx-m:active{opacity:.55}
-.fx-m .i-ic svg{width:18px;height:18px}
-.fx-d{flex:1 0 100%;padding:0 0 12px 48px}
+.fx-m .i-ic svg{width:20px;height:20px}
+.fx.dt{border-bottom:0;border-top:3px solid var(--rule)}
+.fx.dt .num{width:52px;flex:none;font-size:2.5rem;color:var(--exp)}
+.fx.dt+.fx:not(.dt){border-top:3px solid var(--rule)}
+.fx-d{flex:1 0 100%;padding:0 0 12px 38px}
+.dt .fx-d{padding-left:64px}
 .fx-w .fx-m{padding-bottom:6px}
 .fx-w .fx-b{margin-top:6px}
+.fx.dt .fx-b{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .fx-day{display:flex;align-items:center;gap:8px}
 .fx-day .inp{width:76px;text-align:center}
 .fx-h{font-size:.8125rem;color:var(--ink-2);margin-top:6px}
-.fx-sql{background:var(--fill);border-radius:10px;padding:14px;margin:12px 0;overflow-x:auto;font-size:.75rem;line-height:1.6;color:var(--ink-2)}
+.fx-sql{background:var(--fill);border-radius:4px;padding:14px;margin:12px 0;overflow-x:auto;font-size:.75rem;line-height:1.6;color:var(--ink-2)}
 /* 고르는 칸 — 화살표를 직접 그린다. 브라우저 것은 칸 끝에 붙고 글자 시작 자리도 옆 칸과 어긋난다 */
 .selw{position:relative}
 .selw::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
@@ -633,16 +720,16 @@ button.fx-m:active{opacity:.55}
 .auth-ov{align-items:center;padding:20px}
 .auth-card{
   width:100%;max-width:360px;background:var(--bg);
-  border:1px solid var(--line-2);border-radius:14px;padding:26px 22px 22px;
+  border:3px solid var(--rule);border-radius:4px;padding:26px 22px 22px;
   transform:translateY(10px);opacity:0;
   transition:transform .28s ease,opacity .28s ease;
 }
 .picker-ov.open .auth-card{transform:translateY(0);opacity:1}
-.auth-t{font-size:1.25rem;font-weight:680;margin-bottom:4px;letter-spacing:-.03em}
+.auth-t{font-family:var(--poster);font-synthesis:none;font-size:1.75rem;font-weight:700;margin-bottom:4px}
 .auth-d{font-size:.8125rem;color:var(--ink-2);margin-bottom:18px}
 .auth-pw+.auth-pw{margin-top:8px}
 .auth-msg{min-height:20px;margin-top:8px;font-size:.8125rem;color:var(--exp)}
-.auth-btn{width:100%;margin-top:8px;min-height:48px;background:var(--ink);color:var(--on-ink);border-radius:8px;font-weight:620}
+.auth-btn{width:100%;margin-top:8px;min-height:48px;background:var(--yel);color:var(--on-yel);border-radius:4px;font-weight:700}
 .auth-btn:disabled{opacity:.5}
 .auth-card .picker-cl{width:100%;min-height:48px;margin-top:8px;font-size:.9375rem}
 
@@ -665,7 +752,7 @@ button.fx-m:active{opacity:.55}
 .ch+.h-s{margin-top:6px}
 /* 카테고리 막대 — 바탕 칸을 깔지 않는다. 깔면 예산의 한도 막대처럼 '전체 중 얼마'로 읽힌다. 세로선(.l-pace)은 지난 주기 평균 */
 .rp-b{display:block;position:relative;height:8px;margin:9px 0 7px}
-.rp-b i{display:block;height:100%;min-width:2px;background:var(--ink-2);border-radius:0 4px 4px 0}
+.rp-b i{display:block;height:100%;min-width:2px;background:var(--ink-2);}
 .rp-b .l-pace{box-shadow:0 0 0 2px var(--bg)}   /* 막대 위에 놓여도 선이 보이게 양옆을 바탕색으로 띄운다 */
 /* 짚을 점·제안 — 제목 한 줄과 설명. 누르는 행이 아니다 */
 .rp-pt{align-items:flex-start}
@@ -691,7 +778,7 @@ div.item:active,div.b-row:active{opacity:1}
 /* 연말정산 구분 고르기(설정의 카테고리·결제수단) */
 .tym-a{font-size:.8125rem;color:var(--ink-2)}
 .tym-sel{flex-shrink:0;min-height:36px;background:var(--bg);border:1px solid var(--line-2);color:var(--ink);
-  border-radius:8px;padding:0 9px;font-size:.8125rem;font-weight:600;font-family:inherit}
+  border-radius:4px;padding:0 9px;font-size:.8125rem;font-weight:600;font-family:inherit}
 .tym-sel.un{border-color:var(--warn);color:var(--warn)}
 /* ⚠️ 입력칸 글자는 16px 이상 — iOS 사파리는 그보다 작은 칸에 포커스하면 화면을 확대하고
    되돌리지 않는다(금액·메모·검색·한도가 전부 14~15px였다). 위 입력칸들은 전부 1rem 이상이다.
@@ -702,15 +789,22 @@ div.item:active,div.b-row:active{opacity:1}
 /* ── 다크의 굵은 글씨 ──
    어두운 바탕의 굵은 흰 글씨는 번져 보여 숫자를 읽기 어렵다(2026-12-24 사용자 지적).
    그래서 다크에서만 금액은 굵기를 빼고 색을 한 단계 누르고, 나머지 흰 글씨도 600 을 넘기지 않는다.
-   빨강·초록 금액은 굵기만 뺀다. ⚠️ 새로 만든 굵은 글씨는 여기에도 넣을 것 — shot_theme.js 가 600 넘는 흰 글씨를 잡는다 */
+   빨강·초록 금액은 굵기만 뺀다. ⚠️ 새로 만든 굵은 글씨는 여기에도 넣을 것 — shot_theme.js 가 600 넘는 흰 글씨를 잡는다.
+   금액이 든 큰 제목은 포스터 글꼴도 쓰지 않는다(획이 두꺼워 굵은 흰 글씨와 똑같이 번진다). 날짜 숫자에만 남긴다. */
 @media (prefers-color-scheme:dark){
-  .h-v:not(.r),.two b:not(.r):not(.g),.i-amt:not(.r):not(.g),.b-amt,.a-bal,.df-d,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,#balBody b,.amtw input,.say{color:var(--num)}
+  .h-v,.big,.say,.amtw input,.hm-h{font-family:inherit}
+  .h-v:not(.r),.big:not(.r),.hm-h,.i-amt:not(.g),.b-amt,.a-bal,.a-hd,.df-v,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,.two b:not(.g),#balBody b,.amtw input,.say,.ln-r span,.num:not(.d0):not(.d6),.wk-b,.tri b,.mc>div span{color:var(--num)}
+  .ln-r.r span,.fx.dt .num{color:var(--exp)}
   .ch .ch-me{fill:var(--num)}
-  .h-v,.amtw input{font-weight:560}
-  .h-v small,.i-amt,.b-amt,.a-bal,.df-d,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,#balBody b,.ch .ch-me{font-weight:500}
-  .say,.two b{font-weight:560}
-  .hd-t,.s-t,.picker-t,.auth-t,.sec-t,.dhead,.tab.on,.rp-hl,.wc-b b,.wc-row b,.picker-opt.on,.mo button.on{font-weight:600}
-  .pnav-t,.date-disp,.s-x,.picker-cl,.b-go,.a-fit,.fx-b,.m-add button,.m-save,.s-btn:not(.main){font-weight:560}
+  .cd-a i{opacity:.4}   /* 금액은 원 밖으로 나가기도 한다 — 밝은 글자가 노랑에 묻히지 않게 원을 가라앉힌다 */
+  .h-v,.amtw input,.big,.hm-h{font-weight:560}
+  .h-v small,.i-amt,.b-amt,.a-bal,.a-hd b,.df-v,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,.two b,#balBody b,.ch .ch-me{font-weight:500}
+  .say{font-weight:560}
+  .num{font-weight:400}
+  .cd-n,.b-nm,.a-nm,.a-hd,.df-n,.cal-h,.day-l b,.mc-t,.mc-n,.wk-n,.l-edit input,.a-fm .inp{font-weight:560}
+  .hd-t,.s-t,.auth-t{font-weight:400;color:var(--num)}
+  .picker-t,.sec-t,.tab.on,.who-b,.rp-hl,.wc-b b,.wc-row b,.picker-opt.on,.mo button.on,.seg button:not(.on),.fxn{font-weight:600}
+  .pnav-t,.date-disp,.s-x,.picker-cl,.b-go,.a-fit,.fx-b,.m-add button,.m-save,.s-btn:not(.main),.l-edit button.o{font-weight:560}
 }
 
 /* ── 진입 모션 (탭에 들어올 때 한 번) ──
@@ -718,10 +812,10 @@ div.item:active,div.b-row:active{opacity:1}
    예전엔 모든 재렌더에서 돌아서, 앱을 열 때(캐시→최근→전량 3번 그림) 요약이 세 번 깜빡였고
    행을 펼칠 때마다 화면 전체가 다시 떠올랐다. */
 @keyframes riseIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-.anim .two,.anim .say,.anim .hero{
+.anim .big,.anim .say,.anim .hero,.anim .hm{
   animation:riseIn .3s cubic-bezier(.22,.61,.36,1) both}
 @media(prefers-reduced-motion:reduce){
-  .anim .two,.anim .say,.anim .hero{animation:none}
+  .anim .big,.anim .say,.anim .hero,.anim .hm{animation:none}
 }
 </style>
 <script>
@@ -747,16 +841,14 @@ try{ applyLook(localStorage.getItem("ourbudget.look")); }catch(e){}
 <div class="app" id="appView">
   <header class="hd">
     <h1 class="hd-t" id="hdTitle">우리집 가계부</h1>
-    <button class="hd-btn" id="hdSet" onclick="toggleSet()" aria-label="설정">
+    <div class="who" id="hdWho" style="display:none"><button type="button" class="who-b" id="hdWhoB" aria-haspopup="true" aria-expanded="false" onclick="toggleWho()"></button><div class="who-m" id="hdWhoM"></div></div>
+    <div class="hd-r"><button class="hd-btn" id="hdSet" onclick="toggleSet()" aria-label="설정">
       <svg class="o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
       <svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-    </button>
+    </button><button class="hd-add" id="hdAdd" onclick="openSheet()">적기</button></div>
   </header>
   <nav class="nav" id="nav"></nav>
   <main id="main"><div class="spin"></div></main>
-  <button class="fab" onclick="openSheet()" aria-label="내역 추가">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
-  </button>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -766,13 +858,8 @@ try{ applyLook(localStorage.getItem("ourbudget.look")); }catch(e){}
     <div class="s-top"><div class="s-t" id="balTitle"></div><button class="s-x" onclick="closeBal()">닫기</button></div>
     <div class="s-bd">
       <div id="balBody"></div>
-      <form id="balForm" onsubmit="saveBal();return false">
-        <div class="amtw"><input id="balAmt" inputmode="numeric" aria-label="실제 잔액" placeholder="실제 잔액" autocomplete="off" enterkeyhint="done" oninput="fmtNum(this);drawBal()"><span class="amt-u" aria-hidden="true">원</span></div>
-        <p class="bal-note" id="balNote"></p>
-      </form>
     </div>
-    <!-- 버튼은 폼 밖에 있어도 form= 으로 묶여 있어 키보드의 '완료'가 그대로 저장이 된다 -->
-    <div class="s-foot"><button type="submit" form="balForm" class="s-btn main" id="balBtn">맞추기</button><button type="button" class="s-btn del" id="balDel">삭제</button></div>
+    <div class="s-foot"><button type="button" class="s-btn del" id="balDel">삭제</button></div>
   </div>
 </div>
 
@@ -780,7 +867,7 @@ try{ applyLook(localStorage.getItem("ourbudget.look")); }catch(e){}
   <div class="sheet" role="dialog" aria-labelledby="sugTitle">
     <div class="s-top"><div class="s-t" id="sugTitle"></div><button class="s-x" onclick="closeSug()">닫기</button></div>
     <div class="s-bd" id="sugBody">
-      <p class="h-s">지난 두 주기에 쓴 평균을 만원 단위로 올렸어요. 빼고 싶은 건 눌러서 끄세요.</p>
+      <p class="h-s">지난 두 달에 쓴 평균을 만원 단위로 올렸어요. 빼고 싶은 건 눌러서 끄세요.</p>
       <div id="sugList"></div>
     </div>
     <div class="s-foot"><button type="button" class="s-btn main" id="sugBtn" onclick="saveSug()"></button></div>
@@ -856,7 +943,7 @@ try{ applyLook(localStorage.getItem("ourbudget.look")); }catch(e){}
   <div class="sheet">
     <div class="s-top">
       <div class="s-hd">
-        <div class="s-t" id="sheetTitle">내역 추가</div>
+        <div class="s-t" id="sheetTitle">적기</div>
         <div class="s-done" id="sheetDone" role="status"></div>
       </div>
       <button class="s-x" onclick="closeSheet()">닫기</button>
@@ -875,6 +962,7 @@ try{ applyLook(localStorage.getItem("ourbudget.look")); }catch(e){}
       <div class="frow" id="rowAmount">
         <div class="amtw"><input id="fAmount" aria-label="금액" inputmode="numeric" placeholder="0" autocomplete="off"><span class="amt-u" aria-hidden="true">원</span></div>
       </div>
+      <p class="tip" id="sheetTip" role="status"></p>
       <div class="frow" id="rowOften" style="display:none"><div class="flb" id="oftenLb">자주 쓰는 내역</div>
         <div class="opts opts-row" id="oftenChips" role="group" aria-labelledby="oftenLb"></div>
       </div>
@@ -939,7 +1027,7 @@ const RECENT_DAYS     = 70;                   // 1차 로드 창 — 주기는 �
 // 구글 시트 백업 (Apps Script 웹앱). URL 비우면 백업 비활성.
 const GAS_BACKUP_URL    = "https://script.google.com/macros/s/AKfycbweq9PLy5VDBa68VN-76aWL8wUW6nvLZOlVaktn5oZE-HMkwg_iuXNGP6dBfcqjH56G/exec";  // Apps Script 웹앱
 const GAS_BACKUP_SECRET = "ourbudget-backup-2026";  // GAS 코드의 SECRET과 동일하게
-const CAT_ICON     = {생활비:"🛒",고정비:"🏠",월급:"💵",이자:"📈",데이트:"❤️",식비:"🍽️",교통:"🚌",의료:"💊",쇼핑:"👜",문화:"🎬",교육:"📚",통신:"📱",보험:"🛡️",기타:"📌","계좌간 이동":"🔄","잔액 맞추기":"⚖️"};
+const CAT_ICON     = {생활비:"🛒",고정비:"🏠",월급:"💵",이자:"📈",데이트:"❤️",식비:"🍽️",교통:"🚌",의료:"💊",쇼핑:"👜",문화:"🎬",교육:"📚",통신:"📱",보험:"🛡️",공용비:"🏠",기타:"📌","계좌간 이동":"🔄","잔액 맞추기":"⚖️"};
 /* 연말정산 — 결제수단별 소득공제 구분.
    공제율은 체크·현금영수증이 동일(30%)하지만, 사용 추이를 따로 보려고 화면에선 셋을 분리한다. */
 const TY_KINDS     = {credit:"신용", check:"체크", cash:"현금영수증", none:"제외"};   // ⚠️ cash 라벨을 '현금'으로 되돌리지 말 것 — 영수증 없는 현금을 고르게 만든다   // 지출: 결제수단별 공제 구분
@@ -1008,6 +1096,25 @@ create policy family_only on public.fixed_expenses
   for all to authenticated using (true) with check (true);
 revoke all on public.fixed_expenses from anon;
 grant select, insert, update, delete on public.fixed_expenses to authenticated;`;
+/* 예산 — 부부가 함께 쓰는 예산과, 기간별로 따로 정한 예산. 개인의 매달 예산은 전부터 있던 category_limits 에 그대로 있다.
+   이 SQL은 docs/schema.md 와 같아야 한다(test_budget.js 가 대조한다).
+   owner 에 members 외래키를 걸지 않는 이유: 부부 예산의 owner 는 '전체'다 */
+const BUDGETS_DDL = `create table public.budgets (
+  owner      text not null,
+  category   text not null,
+  period     text not null default '' check (period ~ '^(|y[0-9]{4}|h[0-9]{4}-[12]|q[0-9]{4}-[1-4]|m[0-9]{4}-(0[1-9]|1[0-2]))$'),
+  amount     numeric not null check (amount > 0),
+  created_at timestamptz default now(),
+  primary key (owner, category, period)
+);
+alter table public.budgets enable row level security;
+create policy family_only on public.budgets
+  for all to authenticated using (true) with check (true);
+revoke all on public.budgets from anon;
+grant select, insert, update, delete on public.budgets to authenticated;`;
+const ALL = "전체";                         // 부부 합산. 멤버 필터의 값이자 부부 예산의 owner
+const PUB = "공용비", PUB_OF = ["고정비","경조사"];   // '전체'의 예산에서는 이 둘을 공용비 하나로 묶어 본다
+const BUD_UNITS = [["m","월"],["q","분기"],["h","반기"],["y","년"]], BUD_N = {m:1,q:3,h:6,y:12};
 // 탭 아이콘 — Lucide 스타일 인라인 SVG (이모지는 OS별 렌더가 제각각이라 구조 아이콘엔 미사용)
 const NI = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 /* 설정은 여기 없다 — 매일 쓰는 화면이 아니라 헤더 버튼(#hdSet)으로 연다. 전환은 똑같이 goTab 을 탄다 */
@@ -1040,12 +1147,23 @@ let TY_SALARY      = {};    // {멤버: 총급여 수동값} — app_settings의
 let FIXED          = [];    // 고정 지출 행(금액은 숫자) — setFixed 로만 바꾼다. 표가 없으면 비어 있다(FIXED_READY)
 let FIXED_READY    = false; // 고정 지출을 받았는가 — false면 고정 지출 화면이 설치 안내(표 없음)나 재시도를 띄운다. 홈은 그대로 돈다
 
+let BUDGETS        = {};    // {owner: {기간: {카테고리: 금액}}} — 기간 "" = 매달, m2026-12 · q2026-4 · h2026-2 · y2026 = 그 기간만
+let BUD_STATE      = "wait"; // budgets 표: wait(아직 안 옴) | ready | missing(표 없음) | error
+
 let tab          = "home";
 let scope        = "current";
 let periodOffset = 0;       // 내역·예산 탭 주기 탐색: 0=이번 주기, -1=한 주기 전 …
 let memberFilter = "전체";  // 홈·내역·예산·분석·계좌 탭 공통 필터
 let searchQ      = "";      // 내역 탭 검색어
 let catBy        = "category"; // 예산 탭 집계 기준: 'category' | 'method'
+let budUnit      = "m";     // 예산 탭의 기간 단위 (BUD_UNITS)
+let budAt        = 0;       // 분기·반기·년의 이동(0 = 지금). 월은 내역과 같은 periodOffset 을 쓴다
+let homeView     = "cal";   // 홈: cal 달력 | list 목록
+let homeDay      = null;    // 홈 달력에서 고른 날 (null = 오늘)
+let homeMore     = false;   // 홈의 알림을 다 펼쳤는가
+let listBy       = "day";   // 내역 묶기: day | category | method
+let listOpen     = null;    // 내역에서 펼친 묶음
+let listRange    = null;    // scope==="range" 일 때 {M0,N,label} — 예산의 분기·반기·년에서 넘어온 내역
 let budOpen      = null;    // 예산 탭에서 펼친 행 (한 번에 하나)
 let masterMember = null;    // 설정 탭 전용
 let anView       = "spend"; // 분석 탭 세그먼트: spend(지출분석) | tax(연말정산)
@@ -1078,6 +1196,8 @@ const amtVal   = id => Number($(id).value.replace(/[^0-9]/g,""))||0;
 const _nf      = new Intl.NumberFormat("ko-KR");
 const comma    = n => _nf.format(Number(n||0));
 const won      = n => comma(n)+"원";
+// 달력 칸처럼 좁은 자리 — '35.2만'
+const man      = n => Math.abs(n)>=1e7 ? comma(Math.round(n/1e4))+"만" : Math.abs(n)>=10000 ? comma(Math.round(n/1000)/10)+"만" : comma(n);
 // 훑어보는 자리의 금액 — '35.2만원'. 정확한 원 단위가 필요한 자리(행의 금액, 내역, 계좌)는 won
 const wonMan   = n => Math.abs(n)>=10000 ? comma(Math.round(n/1000)/10)+"만원" : won(n);
 const icon     = c => esc(USER_ICONS[c] || CAT_ICON[c] || "💳");   // ⚠️esc 필수 — 직접 입력 아이콘은 사용자 문자열이다(`<!--` 한 개로 목록이 통째로 깨졌다)
@@ -1106,13 +1226,13 @@ function runUndo(){
 const empty    = msg => `<p class="empty">${msg.replace(/\n/g,"<br>")}</p>`;
 // Supabase 응답 에러 공통 처리 — 에러면 토스트 후 true (호출부는 if(dbErr(res))return; 한 줄)
 const dbErr    = (res,pre="오류") => { if(res.error){ toast(pre+": "+res.error.message); return true; } return false; };
-// 필 바(.filter) / 세그먼트(.seg) 버튼 공통 빌더 — items: [값,라벨] 쌍 또는 문자열 배열
 // ⚠️ <button>이어야 한다 — 옛 <span onclick>은 키보드로 갈 수 없고 스크린리더가 '버튼'으로 읽지 않았다(audit_ux.js)
-const pill     = (on,onclick,label) => `<button type="button" class="pill${on?' on':''}" aria-pressed="${on}" onclick="${onclick}">${esc(label)}</button>`;
-const pills    = (items,cur,fn) => `<div class="filter">${items.map(it=>{const[v,lb]=Array.isArray(it)?it:[it,it];return pill(cur===v,`${fn}('${jsq(v)}')`,lb);}).join("")}</div>`;
+const pill     = (onclick,label) => `<button type="button" class="pill" onclick="${onclick}">${esc(label)}</button>`;
+// 세그먼트(.seg) 버튼 — items: [값,라벨] 쌍 또는 문자열 배열
 const segBtns  = (items,cur,fn) => items.map(it=>{const[v,lb]=Array.isArray(it)?it:[it,it];return `<button type="button" class="${cur===v?'on':''}" aria-pressed="${cur===v}" onclick="${fn}('${jsq(v)}')">${esc(lb)}</button>`;}).join("");
 // 화면 위쪽의 토글 판
-const segBar   = (items,cur,fn) => `<div class="seg-w"><div class="seg">${segBtns(items,cur,fn)}</div></div>`;
+const seg      = (items,cur,fn,label="") => `<div class="seg" role="group"${label?` aria-label="${label}"`:""}>${segBtns(items,cur,fn)}</div>`;
+const segBar   = (...a) => `<div class="seg-w">${seg(...a)}</div>`;
 // onclick 이 달린 div(행·카드)를 키보드·스크린리더에서도 버튼으로 — Enter/Space 처리는 아래 keydown 리스너
 const asBtn    = (extra="") => ` role="button" tabindex="0"${extra}`;
 // 기기 기본 사용자가 멤버 목록에 있으면 그 사람을, 없으면 첫 멤버를 기본값으로
@@ -1252,6 +1372,49 @@ function periodRows(off, rows=myRows()){
   const pc={};  // 멤버별 주기 캐시 — 행마다 Date 를 다시 만들지 않도록
   return rows.filter(r=>inPeriodRow(r, pc[r.member]||(pc[r.member]=periodAt(r.member, off))));
 }
+
+/* ── 예산 계산 ── 달은 '연도*12+월'(0부터)이라는 정수 하나로 다룬다. 주기의 이름은 그 주기가 **끝나는 달**이다
+   (11/25~12/24 = 12월). 분기·반기·년은 끝나는 달이 그 안에 드는 주기를 모은 것이라 사람마다 시작일이 달라도 겹치거나 빠지지 않는다. */
+const monthOf  = p => p.end.getFullYear()*12+p.end.getMonth();
+const curM     = m => monthOf(billingPeriod(m));                       // 그 사람이 지금 있는 달
+const whoIs    = (f=memberFilter) => f===ALL ? MEMBERS : [f];
+/* 부부의 '이번 달'은 더 늦은 쪽에 맞춘다 — 21일에 시작하는 사람이 1월로 넘어가도 25일에 시작하는 사람은 아직 12월을 쓰는 중이다 */
+const nowM     = (f=memberFilter) => Math.min(...whoIs(f).map(curM));
+const mNo      = M => M%12+1;
+const budKey   = (f,c) => f===ALL && PUB_OF.includes(c) ? PUB : c;
+const pkOf     = (u,M) => { const y=Math.floor(M/12), i=M%12; return u==="y" ? `y${y}` : `${u}${y}-${u==="m"?String(i+1).padStart(2,"0"):Math.floor(i/BUD_N[u])+1}`; };
+const unitName = (u,M) => u==="m" ? `${mNo(M)}월` : u==="q" ? `${Math.floor(M%12/3)+1}분기` : u==="h" ? (M%12<6?"상반기":"하반기") : `${Math.floor(M/12)}년`;
+function budSet(f,pk,c,v){ const o=BUDGETS[f]||(BUDGETS[f]={}), p=o[pk]||(o[pk]={}); if(v>0) p[c]=v; else delete p[c]; }
+const budOwn   = (f,pk) => (BUDGETS[f]||{})[pk]||{};                    // 그 기간만 따로 정한 것
+const budBase  = f => f===ALL ? budOwn(ALL,"") : limitsOf(f);           // 매달 예산
+const budMonth = (f,M) => ({...budBase(f), ...budOwn(f,pkOf("m",M))});  // 그 달의 예산
+const limitsAt = (m,off=0) => budMonth(m, curM(m)+off);                 // 그 사람의 off번째 주기의 예산
+/* 한 기간의 예산 {lims 쓰는 값, auto 따로 안 정했을 때의 값, own 따로 정한 것}.
+   분기·반기·년은 달 예산의 합이고, 따로 정하면 그 기간에만 그 값을 쓴다(다른 기간의 값은 바뀌지 않는다) */
+function budFor(f,u,M0){
+  const own=budOwn(f,pkOf(u,M0)), auto=u==="m"?{...budBase(f)}:{};
+  if(u!=="m") for(let i=0;i<BUD_N[u];i++) Object.entries(budMonth(f,M0+i)).forEach(([k,v])=>auto[k]=(auto[k]||0)+v);
+  return {lims:{...auto,...own}, auto, own};
+}
+/* M0 부터 N달의 내역 → [{멤버: 행[]}, …]. 행마다 그 멤버의 주기로 가른다(bucketByPeriod 와 같은 원칙) */
+function monthRows(f,M0,N){
+  const out=Array.from({length:N},()=>({}));
+  whoIs(f).forEach(m=>{
+    const c=curM(m), ps=out.map((_,i)=>periodAt(m,M0+i-c)); out.forEach(o=>o[m]=[]);
+    ROWS.forEach(r=>{ if(r.member!==m) return; const t=rowTime(r); if(t<ps[0].sT||t>ps[N-1].eT) return; out[ps.findIndex(p=>t<=p.eT)][m].push(r); });
+  });
+  return out;
+}
+// 위의 것을 묶음별 쓴 돈으로 — [{멤버: {묶음: 금액}}, …]
+const monthUse = (f,months,by) => months.map(o=>Object.fromEntries(Object.entries(o).map(([m,rs])=>{
+  const u={}; Object.entries(spendBy(rs,by)).forEach(([k,v])=>{ if(v>0){ const g=by==="method"?k:budKey(f,k); u[g]=(u[g]||0)+v; } }); return [m,u]; })));
+/* 아직 안 나간 고정 지출의 합 {예산 묶음: 금액} — 이번 달에만 뜻이 있다 */
+function fixDue(f,M){
+  const o={}; whoIs(f).forEach(m=>{ if(curM(m)===M) fixedOf(m).forEach(x=>{ if(x.wait){ const k=budKey(f,x.category); o[k]=(o[k]||0)+x.amount; } }); });
+  return o;
+}
+// 그 기간이 얼마나 지났나(0~1). 부부는 사람마다 다르다
+const budFrac = (m,M0,N) => { const p=periodProgress(m); return Math.max(0, Math.min(1, (curM(m)-M0+p.day/p.len)/N)); };
 
 /* ── 초기화 ── */
 // ⚠️ load가 아니라 DOMContentLoaded다. load는 폰트·이미지 등 모든 서브리소스를 기다리므로
@@ -1454,7 +1617,9 @@ function saveSnapshot(res){
     // 대신 null 로 적어 두고, 복원할 때 '표 없음'으로 되돌린다(빈 목록과 구별되게)
     const noFix = !res.fix || noTable(res.fix.error);
     if(!noFix && res.fix.error) return false;
-    const base = { fix:noFix?null:res.fix.data||[], v:SNAP_V, at:Date.now(), mem:res.mem.data||[], lim:res.lim.data||[],
+    const noBud = !res.bud || noTable(res.bud.error);
+    if(!noBud && res.bud.error) return false;
+    const base = { fix:noFix?null:res.fix.data||[], bud:noBud?null:res.bud.data||[], v:SNAP_V, at:Date.now(), mem:res.mem.data||[], lim:res.lim.data||[],
                    mst:res.mst.data||[], cfg:res.cfg.data||[], mtm:res.mtm.data||[] };
     // ⚠️ _t(주기 판정용 숫자)는 빼고 담는다. applyLoad의 stampRows가 응답 객체에 **직접** 심은 파생값이라
     // 그대로 직렬화하면 위의 '원본 응답만 담는다' 원칙이 조용히 깨진다(2026-10-25까지 그랬다).
@@ -1485,7 +1650,8 @@ function readSnapshot(){
     // partial: 한도를 넘어 최근 창만 담긴 스냅샷. bootFromSnapshot이 이걸 보고 가드를 켠다
     return { partial: !!p.partial,
              mem:w(p.mem), tx:w(p.tx), lim:w(p.lim), mst:w(p.mst), cfg:w(p.cfg), mtm:w(p.mtm),
-             fix:Array.isArray(p.fix) ? w(p.fix) : {data:null, error:{code:"PGRST205"}} };
+             fix:Array.isArray(p.fix) ? w(p.fix) : {data:null, error:{code:"PGRST205"}},
+             bud:Array.isArray(p.bud) ? w(p.bud) : p.bud===null ? {data:null, error:{code:"PGRST205"}} : undefined };   // undefined = 예산 표가 생기기 전의 캐시
   }catch(e){ return null; }
 }
 function clearSnapshot(){ try{ localStorage.removeItem(SNAP_KEY); }catch(e){} }
@@ -1504,9 +1670,9 @@ const noTable = e => !!e && (e.code==="PGRST205" || e.code==="42P01");
 // 고정 지출 목록을 바꾸는 유일한 길 — 늘 같은 순서여야 동기화가 끝날 때 다시 그리지 않는다(stateSig)
 const setFixed = rows => { FIXED = rows.map(r=>({...r, amount:Number(r.amount)})).sort((a,b)=>a.due_day-b.due_day || (a.id<b.id?-1:1)); };
 
-// 응답 7종 → 전역. 순수 변환이라 DB에서 왔든 캐시에서 왔든 같은 결과가 나온다
+// 응답 8종 → 전역. 순수 변환이라 DB에서 왔든 캐시에서 왔든 같은 결과가 나온다
 // fix(고정 지출)는 없어도 된다 — 월간 리포트(scripts/monthly_report.js)는 주지 않는다
-function applyLoad({mem, tx, lim, mst, cfg, mtm, fix:fx}){
+function applyLoad({mem, tx, lim, mst, cfg, mtm, fix:fx, bud}){
   loadError = null;
   loadWarn  = [];
 
@@ -1527,7 +1693,7 @@ function applyLoad({mem, tx, lim, mst, cfg, mtm, fix:fx}){
 
   // 아래 세 테이블은 실패해도 앱을 세우지 않고 폴백으로 넘어간다. 대신 무엇이 안 왔는지 배너로 알린다
   // — 폴백값(빈 한도·DEFAULT_CATS·기본 설정)이 '사용자가 지운 것'처럼 보이면 안 되므로.
-  if(lim.error) loadWarn.push("한도 설정");
+  if(lim.error) loadWarn.push("예산 설정");
   if(mst.error) loadWarn.push("카테고리·결제수단·계좌 설정");
   if(cfg.error) loadWarn.push("결제주기·앱 설정");
   // tax_map 실패는 TAX_READY=false로 연말정산 화면이 직접 안내하므로 여기서 중복 경고하지 않는다
@@ -1536,6 +1702,12 @@ function applyLoad({mem, tx, lim, mst, cfg, mtm, fix:fx}){
   FIXED_READY = !!fx && !fx.error;
   setFixed(FIXED_READY ? fx.data||[] : []);
   if(fx && fx.error && !noTable(fx.error)) loadWarn.push("고정 지출");
+
+  // 예산 표도 같다. 없으면 부부 예산과 기간별 예산만 못 정하고 개인의 매달 예산은 그대로 돈다
+  BUD_STATE = !bud ? "wait" : !bud.error ? "ready" : noTable(bud.error) ? "missing" : "error";
+  BUDGETS = {};
+  if(BUD_STATE==="ready")(bud.data||[]).forEach(b => budSet(b.owner, b.period, b.category, Number(b.amount)));
+  if(BUD_STATE==="error") loadWarn.push("예산");
 
   // LIMITS: {멤버: {카테고리: 금액}}
   LIMITS = {};
@@ -1587,7 +1759,7 @@ function applyLoad({mem, tx, lim, mst, cfg, mtm, fix:fx}){
 }
 
 /* 로드 — 첫 렌더를 '전체 히스토리'에서 떼어낸다.
-   작은 표 6개 + 최근 RECENT_DAYS일 거래가 오면 1차 렌더(onPartial), 전량이 오면 2차 렌더.
+   작은 표 7개 + 최근 RECENT_DAYS일 거래가 오면 1차 렌더(onPartial), 전량이 오면 2차 렌더.
    ⚠️ 8개를 **한꺼번에** 던진다. 1차를 기다렸다 2차를 시작하면 싱가포르 왕복이 직렬로 쌓인다.
    ⚠️ 1차 렌더 동안 ROWS는 최근분뿐이다 — 창 밖 숫자를 그리지 않게 needsFullRows()가 막는다.
    onPartial을 안 주면(CRUD 후 reloadAndRender·retryLoad) 전량만 기다렸다 한 번에 끝난다.
@@ -1607,7 +1779,8 @@ async function loadFrom(seq, onPartial){
     sb.from("master_data").select("*"),
     sb.from("app_settings").select("*"),
     sb.from("tax_map").select("*"),
-    sb.from("fixed_expenses").select("*")
+    sb.from("fixed_expenses").select("*"),
+    sb.from("budgets").select("*")
   ]);
   // 1차 창은 그걸 그릴 사람(onPartial)이 있을 때만 받는다 — 예전엔 CRUD 재로드마다 버려질 쿼리가 하나 더 나갔다
   const recent = onPartial
@@ -1617,25 +1790,25 @@ async function loadFrom(seq, onPartial){
   const full = fetchTransactions();
   full.catch(()=>{});   // 전량이 1차보다 먼저 실패해도 unhandled rejection이 되지 않게
 
-  const [[mem, lim, mst, cfg, mtm, fix], rec] = await Promise.all([small, recent]);
+  const [[mem, lim, mst, cfg, mtm, fix, bud], rec] = await Promise.all([small, recent]);
   if(seq !== _loadSeq) return false;   // 그새 더 새 로드가 출발했다 — 그쪽이 반영한다
   // 1차: 최근분으로 먼저 그린다. 실패하면 조용히 건너뛰고 전량을 기다린다(판정은 2차가 한다)
   if(onPartial && rec && !mem.error && !rec.error){
     ROWS_PARTIAL = true;
-    applyLoad({mem, tx:rec, lim, mst, cfg, mtm, fix});
+    applyLoad({mem, tx:rec, lim, mst, cfg, mtm, fix, bud});
     onPartial();
   }
   // 2차: 전량. applyLoad가 던지면 ROWS_PARTIAL을 내리지 않는다(부분인 채로 '전량'이라 표시하면 안 됨)
   const tx = await full;
   if(seq !== _loadSeq) return false;
-  applyLoad({mem, tx, lim, mst, cfg, mtm, fix});
+  applyLoad({mem, tx, lim, mst, cfg, mtm, fix, bud});
   ROWS_PARTIAL = false;
   _lastSync = Date.now(); clearTimeout(_syncFailT);
   // ⚠️ 캐시 쓰기는 **화면을 그린 뒤** 한가할 때 한다. 여기서 동기로 하면 직렬화가
   // 마지막 렌더 앞에 끼어든다 — 40,000행에서 72ms(폰 ~290ms)였다. 크리티컬 패스 밖으로.
   // 못 쓰고 탭이 닫혀도 손해는 '다음 접속에 캐시가 없다'뿐이다
   const idle = window.requestIdleCallback ? window.requestIdleCallback.bind(window) : (f=>setTimeout(f,0));
-  idle(() => saveSnapshot({mem, tx, lim, mst, cfg, mtm, fix}));
+  idle(() => saveSnapshot({mem, tx, lim, mst, cfg, mtm, fix, bud}));
   return true;
 }
 
@@ -1666,7 +1839,7 @@ function patchRows(add, removeIds){
 // 화면에 영향을 주는 전역 전부 — 동기화 결과가 로컬 반영과 같으면 다시 그리지 않는다
 // (같은 화면을 또 그리면 진입 애니메이션이 한 번 더 돌아 깜빡여 보인다)
 const stateSig = () => JSON.stringify([MEMBERS,ROWS,LIMITS,MASTER,BILLING_STARTS,USER_ICONS,
-                                       WARN_TH,MTMAP,CTMAP,TAX_READY,TY_SALARY,FIXED,FIXED_READY,loadWarn]);
+                                       WARN_TH,MTMAP,CTMAP,TAX_READY,TY_SALARY,FIXED,FIXED_READY,BUDGETS,BUD_STATE,loadWarn]);
 /* auto: 0 = 저장 직후의 동기화(실패해도 로컬 반영은 끝났으니 조용히) · 1 = 자동 갱신(실패하면 한 번 더) · 2 = 실패를 알린다 */
 async function syncInBackground(auto=0){
   const before = loadError ? null : stateSig();   // 오류 카드가 떠 있었으면 성공했을 때 반드시 다시 그린다
@@ -1735,6 +1908,7 @@ function syncFoot(){
   $("saveBtn").textContent = saving&&!savingMore ? "저장 중..." : e?"수정":"저장";
   ["delBtn","copyBtn","moreBtn","saveBtn"].forEach(id=>{ $(id).disabled=saving; });
   $("sheetDone").textContent = savingMore ? "저장 중..." : sheetDoneText();
+  drawTip();
 }
 function sheetDoneText(){
   if(editLegs && !(editLegs.out && editLegs.inn)) return `${editLegs.out?"입금":"출금"}계좌가 빠졌어요. 골라서 저장해주세요`;
@@ -1853,7 +2027,7 @@ async function delFromSheet(){
 function copyEntry(){
   if(saving) return;
   editId=editLegs=null;
-  $("sheetTitle").textContent="내역 추가";
+  $("sheetTitle").textContent="적기";
   showTypes(["지출","입금","이동"]);
   $("fDate").value=todayStr(); syncDateDisp();
   acctAuto=false; showAcctHint();
@@ -1904,24 +2078,23 @@ async function restoreRows(rows, afterSent){
 let bal = null;
 const balOf = (m,a) => ROWS.reduce((s,r)=> r.member===m && (r.account||"미분류")===a ? s+(r.type==="입금"?r.amount:-r.amount) : s, 0);
 function openBal(m,a){
-  bal={ m, a, seen:balOf(m,a), busy:false };
-  $("balTitle").textContent=`${a} 잔액 맞추기`;
-  $("balForm").style.display=$("balBtn").style.display=""; $("balDel").style.display="none"; $("balAmt").value="";
-  drawBal(); showBal();
-  $("balAmt").focus();        // 탭 핸들러 안에서 동기로 — iOS 키보드(openSheet 주석)
+  if(bal&&bal.m===m&&bal.a===a){ closeBal(); return; }
+  bal={ m, a, seen:balOf(m,a), v:"", busy:false };
+  renderKeepScroll();
+  const el=$("balAmt"); if(el){ el.focus(); if(el.scrollIntoView) el.scrollIntoView({block:"nearest"}); }   // 탭 핸들러 안에서 동기로 — iOS 키보드(openSheet 주석)
 }
 function showBal(){ $("balOv").classList.add("open"); document.body.classList.add("sheet-open"); syncKb(); }
 function closeBal(){
-  bal=null; $("balOv").classList.remove("open");
+  const was=bal; bal=null; $("balOv").classList.remove("open");
   if(!$("overlay").classList.contains("open")) document.body.classList.remove("sheet-open");
-  syncKb();
+  syncKb(); if(was && tab==="acct") renderKeepScroll();
 }
+const balNote = () => { const diff=(Number(bal.v.replace(/[^0-9]/g,""))||0)-bal.seen;
+  return bal.v==="" ? `가계부에는 ${won(bal.seen)}이 있다고 나와요.` : !diff ? "이미 맞아요." : `차이 ${diff>0?"+":"-"}${won(Math.abs(diff))}이 적혀요. 수입·지출에는 넣지 않아요.`; };
+const balForm = () => `<form class="a-fm" onsubmit="saveBal();return false"><label for="balAmt">은행 앱에 보이는 금액을 그대로 적어주세요.</label><input class="inp" id="balAmt" inputmode="numeric" placeholder="실제 잔액" autocomplete="off" enterkeyhint="done" value="${esc(bal.v)}" oninput="fmtNum(this);drawBal()"><p class="bal-note" id="balNote" role="status">${balNote()}</p><button type="submit" class="wc-btn" id="balBtn"${bal.busy?" disabled":""}>${bal.busy?"확인하는 중...":"맞추기"}</button></form>`;
 function drawBal(){
-  if(!bal) return;
-  $("balBody").innerHTML=`<p>가계부에는 ${memberFilter==="전체"?`${esc(bal.m)}의 ${esc(bal.a)}에 `:""}<b>${won(bal.seen)}</b>이 있다고 나와요.</p>`;
-  const diff=amtVal("balAmt")-bal.seen, none=$("balAmt").value==="";
-  $("balNote").textContent = none ? "은행 앱에 보이는 금액을 그대로 적어주세요."
-    : !diff ? "이미 맞아요." : `차이 ${diff>0?"+":"-"}${won(Math.abs(diff))}이 적혀요. 수입·지출에는 넣지 않아요.`;
+  if(!bal || !$("balAmt")) return;
+  bal.v=$("balAmt").value; $("balNote").textContent=balNote();
   $("balBtn").disabled=bal.busy; $("balBtn").textContent=bal.busy?"확인하는 중...":"맞추기";
 }
 /* ⚠️ 저장 직전에 최신 내역을 받아 다시 센다. 오래 열어 둔 화면이면 다른 폰에서 적은 내역이 아직 없어서,
@@ -1958,10 +2131,9 @@ async function saveBal(){
 function openAdjust(r){
   bal=null;
   $("balTitle").textContent="잔액 맞추기";
-  $("balForm").style.display=$("balBtn").style.display="none";
   $("balBody").innerHTML=`<p>${dayLabel(r.date)}에 ${esc(r.member)}의 <b>${esc(r.account)}</b> 잔액을 맞추면서 <b>${r.type==="입금"?"+":"-"}${won(r.amount)}</b>이 적혔어요. 수입·지출에는 넣지 않아요.</p>
     <p>금액을 바꾸려면 계좌 화면에서 다시 맞추면 돼요.</p>`;
-  const d=$("balDel"); d.style.display=""; d.onclick=()=>delAdjust(d,r.id);
+  const d=$("balDel"); d.onclick=()=>delAdjust(d,r.id);
   showBal();
 }
 async function delAdjust(btn,id){
@@ -1969,25 +2141,55 @@ async function delAdjust(btn,id){
   try{ if(await delEntry(id)) closeBal(); } finally{ btn.disabled=false; }
 }
 
-/* ── 한도 저장 (멤버별) — 빈값/0이면 한도 삭제 ── */
+/* ── 예산 저장 ── 빈값/0이면 지운다. 개인의 매달 예산은 category_limits, 부부의 것과 기간별로 따로 정한 것은 budgets */
 async function saveLimit(member, cat){
   const v = amtVal("budLim");
   const res = v>0
     ? await sb.from("category_limits").upsert({member, category:cat, monthly_limit:v},{onConflict:"member,category"})
     : await sb.from("category_limits").delete().eq("member",member).eq("category",cat);
-  if(dbErr(res,"한도 저장 오류")) return;
+  if(dbErr(res,"예산 저장 오류")) return;
   if(!LIMITS[member]) LIMITS[member]={};
   if(v>0) LIMITS[member][cat]=v; else delete LIMITS[member][cat];
-  budOpen=null;   // 저장했으면 접는다
-  renderKeepScroll(); toast(v>0?`${cat} 한도를 ${won(v)}으로 정했어요`:`${cat} 한도를 없앴어요`);
-  syncInBackground();
+  await budSaved(member, cat, v);
 }
+async function putBud(owner, category, period, amount){
+  const t=sb.from("budgets"), res = amount>0
+    ? await t.upsert({owner, category, period, amount},{onConflict:"owner,category,period"})
+    : await t.delete().eq("owner",owner).eq("category",category).eq("period",period);
+  if(dbErr(res,"예산 저장 오류")) return false;
+  budSet(owner, period, category, amount); return true;
+}
+/* 매달 예산을 바꿨으면 보고 있던 달에 따로 정한 값은 지운다 — 남겨 두면 저장했는데 화면 숫자가 그대로다 */
+async function budSaved(f, cat, v){
+  const pk=pkOf("m",budRange(f).M0);
+  if(budUnit==="m" && budOwn(f,pk)[cat] && !(await putBud(f,cat,pk,0))) return;
+  budDone(v>0?`${cat} 예산을 매달 ${won(v)}으로 정했어요`:`${cat} 예산을 없앴어요`);
+}
+function budDone(msg){ budOpen=null; renderKeepScroll(); toast(msg); syncInBackground(); }   // 저장했으면 접는다
+let _budBusy=false;
+async function budBusy(run){ if(_budBusy) return; _budBusy=true; try{ await run(); } finally{ _budBusy=false; } }
+const saveBase = cat => budBusy(async()=>{
+  const f=memberFilter; if(f!==ALL) return saveLimit(f,cat);
+  const v=amtVal("budLim"); if(await putBud(ALL,cat,"",v)) await budSaved(ALL,cat,v);
+});
+/* 보고 있는 기간에만 저장. 비우면 따로 정한 것을 지운다(= 되돌리기) */
+const saveOnly = (cat, v=amtVal("budLim")) => budBusy(async()=>{
+  const f=memberFilter, {M0}=budRange(f), nm=unitName(budUnit,M0);
+  if(!(await putBud(f,cat,pkOf(budUnit,M0),v))) return;
+  const a=budFor(f,budUnit,M0).auto[cat];
+  budDone(v>0?`${cat} ${nm} 예산을 ${won(v)}으로 정했어요`:a?`${budUnit==="m"?"매달":"달마다 정한"} 예산으로 되돌렸어요`:`${cat} ${nm} 예산을 없앴어요`);
+});
 
-/* ── 한도 한꺼번에 정하기 ── 지난 두 주기 평균을 만원 단위로 올려 제안한다. 기록이 한 주기뿐이면 그 값이다
+/* ── 예산 한꺼번에 정하기 ── 지난 두 달 평균을 만원 단위로 올려 제안한다. 기록이 한 주기뿐이면 그 값이다
    ⚠️ 전체 내역이 와야 두 주기 전이 보인다 — 부분 로드 중엔 빈 배열이다(반쪽 평균으로 한도를 정하지 않게) */
 function suggestLimits(m){
   if(ROWS_PARTIAL) return [];
-  const mine=ROWS.filter(r=>r.member===m), have=[-1,-2].map(z=>periodRows(z,mine)).filter(rs=>rs.length).map(limitUsage), lims=limitsOf(m);
+  if(m===ALL){
+    const base=budBase(ALL), M=nowM(ALL), have=monthUse(ALL,monthRows(ALL,M-2,2)).map(o=>Object.values(o)).filter(us=>us.some(u=>Object.keys(u).length)), sum={};
+    have.flat().forEach(u=>Object.entries(u).forEach(([k,v])=>sum[k]=(sum[k]||0)+v));
+    return Object.entries(sum).filter(([k])=>!base[k]).map(([k,v])=>[k, Math.ceil(v/have.length/10000)*10000]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  }
+  const mine=ROWS.filter(r=>r.member===m), have=[-1,-2].map(z=>periodRows(z,mine)).filter(rs=>rs.some(r=>!isNeutral(r))).map(limitUsage), lims=limitsOf(m);
   if(!have.length) return [];
   return catsOf(m).filter(c=>!lims[c])
     .map(c=>[c, Math.ceil(have.reduce((s,u)=>s+(u[c]||0),0)/have.length/10000)*10000])
@@ -1996,9 +2198,9 @@ function suggestLimits(m){
 let sug=null;   // {m, items:[[카테고리,금액]], off:끈 카테고리, busy}
 function openSug(m){
   const items=suggestLimits(m);
-  if(!items.length){ toast("지난 두 주기에 쓴 기록이 없어요. 예산 화면에서 하나씩 정할 수 있어요"); return; }
+  if(!items.length){ toast("지난 두 달에 쓴 기록이 없어요. 예산 화면에서 하나씩 정할 수 있어요"); return; }
   sug={m, items, off:new Set(), busy:false};
-  $("sugTitle").textContent=`${m} 한도 정하기`;
+  $("sugTitle").textContent=m===ALL?"부부 예산 정하기":`${m} 예산 정하기`;
   drawSug(); $("sugBody").scrollTop=0;
   document.body.classList.add("sheet-open");
   $("sugOv").classList.add("open");
@@ -2012,7 +2214,7 @@ function drawSug(){
   const n=sug.items.length-sug.off.size;
   $("sugList").innerHTML=sug.items.map(([c,v])=>{ const on=!sug.off.has(c);
     return `<button type="button" class="item sug-r${on?' on':''}" aria-pressed="${on}" onclick="toggleSug('${jsq(c)}')"><span class="i-ic" aria-hidden="true">${icon(c)}</span><span class="i-bd"><span class="i-t">${esc(c)}</span><span class="i-sub">${on?"정할게요":"정하지 않음"}</span></span><span class="i-amt">${won(v)}</span></button>`; }).join("");
-  const b=$("sugBtn"); b.disabled=!n||sug.busy; b.textContent=n?`${n}개 한도로 저장`:"남긴 카테고리가 없어요";
+  const b=$("sugBtn"); b.disabled=!n||sug.busy; b.textContent=n?`예산 ${n}개 저장`:"남긴 카테고리가 없어요";
 }
 /* ⚠️ ignoreDuplicates 를 빼지 말 것 — 그사이 다른 기기에서 정한 한도를 덮어쓰고, 되돌리기가 그것까지 지운다.
    돌아온 행(res.data)이 곧 '실제로 새로 만든 것'이라 되돌리기는 그것만 지운다 */
@@ -2020,17 +2222,19 @@ async function saveSug(){
   if(!sug||sug.busy) return;
   const {m}=sug, pick=sug.items.filter(([c])=>!sug.off.has(c)); if(!pick.length) return;
   sug.busy=true; drawSug();
-  const res=await sb.from("category_limits").upsert(pick.map(([category,monthly_limit])=>({member:m,category,monthly_limit})),
-    {onConflict:"member,category", ignoreDuplicates:true}).select("*");
-  if(res.error){ if(sug){ sug.busy=false; drawSug(); } dbErr(res,"한도 저장 오류"); return; }
+  const all=m===ALL, t=()=>sb.from(all?"budgets":"category_limits");
+  const res=await t().upsert(pick.map(([category,v])=>all?{owner:ALL,category,period:"",amount:v}:{member:m,category,monthly_limit:v}),
+    {onConflict:all?"owner,category,period":"member,category", ignoreDuplicates:true}).select("*");
+  if(res.error){ if(sug){ sug.busy=false; drawSug(); } dbErr(res,"예산 저장 오류"); return; }
   const made=res.data||[], cats=made.map(r=>r.category);
-  LIMITS[m]={...LIMITS[m]}; made.forEach(r=>{ LIMITS[m][r.category]=r.monthly_limit; });
+  if(all) made.forEach(r=>budSet(ALL,"",r.category,Number(r.amount)));
+  else { LIMITS[m]={...LIMITS[m]}; made.forEach(r=>{ LIMITS[m][r.category]=r.monthly_limit; }); }
   closeSug(); renderKeepScroll();
   if(!cats.length) toast("다른 기기에서 이미 정했어요");
-  else toastUndo(`한도 ${cats.length}개를 정했어요`, async()=>{
-    const r=await sb.from("category_limits").delete().eq("member",m).in("category",cats);
+  else toastUndo(`예산 ${cats.length}개를 정했어요`, async()=>{
+    const r=await (all?t().delete().eq("owner",ALL).eq("period",""):t().delete().eq("member",m)).in("category",cats);
     if(dbErr(r,"되돌리기 오류")) return;
-    cats.forEach(c=>{ if(LIMITS[m]) delete LIMITS[m][c]; });
+    cats.forEach(c=>{ if(all) budSet(ALL,"",c,0); else if(LIMITS[m]) delete LIMITS[m][c]; });
     renderKeepScroll(); toast("되돌렸어요"); syncInBackground();
   });
   syncInBackground();
@@ -2060,10 +2264,11 @@ function fixRow(f){
   const id=jsq(f.id), day=mdLabel(f.due);
   // 메모가 이름과 다르면 무엇을 보고 '기록됨'이라 했는지 적는다 — 엉뚱한 내역이 붙었을 때 알아볼 수 있게
   const sub = f.hit ? `${mdLabel(f.hit.date)}에 ${nameKey(f.hit.memo)===nameKey(f.name)?"":`'${f.hit.memo}' 메모로 `}기록했어요`
-    : f.marked ? "이번 주기는 적은 것으로 표시했어요"
-    : f.left<0 ? `${day}, 아직 기록이 없어요` : f.left>1 ? `${day}, ${f.left}일 뒤` : leftWord(f.left);
+    : f.marked ? "이번 달은 적은 것으로 표시했어요"
+    : f.left<0 ? `${day}, 아직 기록이 없어요` : f.left>1 ? `${DOW[parseDate(f.due).getDay()]}요일, ${f.left}일 뒤` : leftWord(f.left);
   const act = f.marked ? `markFix('${id}',false)">표시 취소` : f.wait&&f.left<=FIX_SOON ? `markFix('${id}',true)">이미 적었어요` : "";
-  return `<div class="fx${act?" fx-w":""}"><button type="button" class="fx-m" aria-label="${esc(f.name)} ${won(f.hit?f.hit.amount:f.amount)}, ${esc(sub)}. 고치기" onclick="openFixForm('${id}')"><span class="i-ic" aria-hidden="true">${f.wait?icon(f.category):CHECK_IC}</span><span class="i-bd"><span class="i-t">${esc(f.name)}</span><span class="i-sub">${esc(sub)}</span></span><span class="i-amt">${won(f.hit?f.hit.amount:f.amount)}</span></button>${
+  const lead=f.wait?`<span class="num" aria-hidden="true">${parseDate(f.due).getDate()}</span>`:`<span class="i-ic" aria-hidden="true">${CHECK_IC}</span>`;
+  return `<div class="fx${f.wait?" dt":""}${act?" fx-w":""}"><button type="button" class="fx-m" aria-label="${esc(f.name)} ${won(f.hit?f.hit.amount:f.amount)}, ${esc(sub)}. 고치기" onclick="openFixForm('${id}')">${lead}<span class="i-bd"><span class="i-t">${esc(f.name)}</span><span class="i-sub">${esc(sub)}</span></span><span class="i-amt">${won(f.hit?f.hit.amount:f.amount)}</span></button>${
     f.wait?`<button type="button" class="fx-b" aria-label="${esc(f.name)} 기록" onclick="recordFix('${id}')">기록</button>`:""}${
     act?`<div class="fx-d"><button type="button" class="sec-a" onclick="${act}</button></div>`:""}</div>`;
 }
@@ -2076,13 +2281,13 @@ function drawFix(){
     foot.style.display="none";
     $("fixBody").innerHTML = loadWarn.includes("고정 지출")
       ? `<p class="h-p">고정 지출을 불러오지 못했어요.</p><button type="button" class="wc-btn" onclick="refreshData()">다시 시도</button>`
-      : `<p class="h-p">고정 지출을 저장할 표가 아직 없어요.</p><p class="h-s">Supabase 대시보드의 SQL Editor에서 아래를 한 번만 실행해주세요.</p><pre class="fx-sql">${esc(FIXED_DDL)}</pre><button type="button" class="wc-btn" onclick="copyFixedDDL()">SQL 복사</button>`;
+      : `<p class="h-p">고정 지출을 저장할 표가 아직 없어요.</p><p class="h-s">Supabase 대시보드의 SQL Editor에서 아래를 한 번만 실행해주세요.</p><pre class="fx-sql">${esc(FIXED_DDL)}</pre><button type="button" class="wc-btn" onclick="copyDDL(FIXED_DDL)">SQL 복사</button>`;
     return;
   }
   const list=fixedOf(m), wait=list.filter(f=>f.wait), cands=fix.cands=fixedCands(m);
   let h=MEMBERS.length>1?`<div class="seg" role="group" aria-label="누구의 고정 지출">${segBtns(MEMBERS,m,"setFixMember")}</div>`:"";
   h+=list.length
-    ? `<div class="hero s"><span class="h-l">이번 주기에 더 나갈 돈</span><div class="h-v">${comma(wait.reduce((s,f)=>s+f.amount,0))}<small>원</small></div></div>`+list.map(fixRow).join("")
+    ? `<div class="hero s"><span class="h-l">이번 달에 더 나갈 돈</span><div class="h-v">${comma(wait.reduce((s,f)=>s+f.amount,0))}<small>원</small></div></div>`+wait.map(fixRow).join("")+(wait.length<list.length?`<div class="sec-t">이번 달에 나간 것</div>`+list.filter(f=>!f.wait).map(fixRow).join(""):"")
     : `<p class="h-s pad">월세·보험·구독처럼 매달 나가는 돈을 등록해 두면, 나갈 날에 알려드리고 더 쓸 수 있는 돈에서 미리 빼 드려요.</p>`;
   if(ROWS_PARTIAL) h+=`<p class="h-s" style="margin-top:14px">지난 내역을 불러오는 중이에요.</p>`;
   else if(cands.length) h+=`<div class="sec-t">매번 나가는 것 같은 내역</div>`+cands.map((c,i)=>
@@ -2107,7 +2312,7 @@ function openFixForm(id){
     <div class="frow"><label class="flb" for="fxCat">카테고리</label><div class="selw"><select class="inp" id="fxCat">${opts(catsOf(m).filter(c=>!isNeutral({category:c})), f&&f.category, pick(f&&f.category))}</select></div></div>
     <div class="frow"><label class="flb" for="fxMet">결제수단</label><div class="selw"><select class="inp" id="fxMet">${opts(md.methods, met, `<option value="?"${met==null?" selected":""}>기록할 때 고르기</option><option value=""${met===""?" selected":""}>없음</option>`)}</select></div></div>
     <div class="frow" style="margin-bottom:4px"><label class="flb" for="fxAcc">계좌</label><div class="selw"><select class="inp" id="fxAcc">${opts(md.accounts, f&&f.account, pick(f&&f.account))}</select></div></div>${
-    early?`<p class="fx-h" style="margin:18px 0 6px">이번 주기에 미리 냈고 내역에도 적었나요? <button type="button" class="sec-a" onclick="markFix('${jsq(f.id)}',true)">이미 적었어요</button></p>`:""}`;
+    early?`<p class="fx-h" style="margin:18px 0 6px">이번 달에 미리 냈고 내역에도 적었나요? <button type="button" class="sec-a" onclick="markFix('${jsq(f.id)}',true)">이미 적었어요</button></p>`:""}`;
   $("fixFoot").style.display="";
   $("fixFoot").innerHTML=`${f?`<button type="button" class="s-btn del" onclick="delFix()">삭제</button>`:""}<button type="button" class="s-btn main" onclick="saveFix()">${f?"고치기":"추가"}</button>`;
   $("fixBody").scrollTop=0;
@@ -2168,7 +2373,7 @@ async function markFix(id, on){
   const f=FIXED.find(x=>x.id===id); if(!f) return;
   const set=v=>()=>fixTable().update({done_period:v}).eq("id",id).select("*").single();
   await fixWrite(set(on?ymd(billingPeriod(f.member).start):null), r=>{ putFixed(r); if(fix) fix.form=null;
-    if(on) toastUndo("이번 주기는 적은 것으로 표시했어요", ()=>fixWrite(set(f.done_period||null), x=>{ putFixed(x); toast("되돌렸어요"); })); });
+    if(on) toastUndo("이번 달은 적은 것으로 표시했어요", ()=>fixWrite(set(f.done_period||null), x=>{ putFixed(x); toast("되돌렸어요"); })); });
 }
 /* 기록 — 바로 저장하지 않고 입력 시트를 채워서 연다(가스·전기처럼 금액이 달마다 다르다).
    날짜는 나갈 날이 지났으면 그날, 아니면 오늘. 자동이체를 며칠 뒤에 몰아 적을 때 날짜를 일일이 고치지 않게 */
@@ -2178,9 +2383,9 @@ function recordFix(id){
   openSheet({...f, date:f.left<0?f.due:todayStr()});
   _fixBack=f.member;
 }
-function copyFixedDDL(){
+function copyDDL(sql){
   const fail=()=>toast("복사하지 못했어요. 화면의 SQL을 직접 선택해 복사해주세요");
-  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(FIXED_DDL).then(()=>toast("SQL을 복사했어요. SQL Editor에 붙여넣어 주세요"),fail); else fail();
+  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(sql).then(()=>toast("SQL을 복사했어요. SQL Editor에 붙여넣어 주세요"),fail); else fail();
 }
 
 /* ── 멤버 추가/삭제 (설정 탭) ── */
@@ -2201,9 +2406,10 @@ async function delMember(name){
       `거래를 다른 멤버로 옮기거나 먼저 정리한 뒤 다시 시도해주세요.`);
     return;
   }
-  if(!confirm(`'${name}' 멤버를 삭제하시겠습니까?\n이 멤버의 카테고리·결제수단·계좌 설정, 한도, 고정 지출, 연말정산 매핑이 함께 삭제됩니다.\n(거래는 0건이라 사라질 내역은 없어요)`)) return;
+  if(!confirm(`'${name}' 멤버를 삭제하시겠습니까?\n이 멤버의 카테고리·결제수단·계좌 설정, 예산, 고정 지출, 연말정산 매핑이 함께 삭제됩니다.\n(거래는 0건이라 사라질 내역은 없어요)`)) return;
   const res=await sb.from("members").delete().eq("name",name);
   if(dbErr(res)) return;
+  if(BUD_STATE==="ready") await sb.from("budgets").delete().eq("owner",name);   // 외래키가 없어 저절로 지워지지 않는다(BUDGETS_DDL)
   await reloadAndRender();
 }
 
@@ -2297,7 +2503,7 @@ function setSearch(v){
   clearTimeout(_searchT);
   _searchT=setTimeout(function(){
     const res=$("listResults");
-    if(tab==="list" && $("searchBox") && res){ res.innerHTML=listResultsHtml(); armListMore(); }  // input 유지, 결과만 갱신
+    if(tab==="list" && $("searchBox") && res){ const all=scoped(); if($("listHead")) $("listHead").innerHTML=listHeadHtml(all); res.innerHTML=listResultsHtml(all); armListMore(); }  // input 유지, 결과만 갱신
     else render();  // 다른 탭이거나 구조가 없으면(초기) 전체 렌더
   },200);
 }
@@ -2312,6 +2518,7 @@ function fmtNum(el){ const r=el.value.replace(/[^0-9]/g,""); el.value=r?comma(r)
 function syncDateDisp(){
   const el=$("fDate"), d=$("fDateDisp");
   if(!el || !d) return;
+  drawTip();
   const today=todayStr();
   $("dateNext").disabled = !!el.value && el.value>=today;      // ›는 오늘에서 멈춘다(미래는 달력으로)
   if(!el.value){ d.textContent="날짜 선택"; d.classList.add("ph"); return; }
@@ -2357,8 +2564,24 @@ function buildNav(){
     `<button class="tab${k===tab?' on':''}"${k===tab?' aria-current="page"':''} onclick="goTab('${k}')"><span class="tab-ic" aria-hidden="true">${ic}</span>${lb}</button>`
   ).join("");
   const s=$("hdSet"), on=tab==="master"; s.classList.toggle("on",on); s.setAttribute("aria-label", on?"설정 닫기":"설정");
-  $("hdTitle").textContent = on?"설정":"우리집 가계부";
+  drawHead();
 }
+/* 왼쪽 위 — 사람을 고르는 화면(홈·내역·예산·분석›지출)은 메뉴, 나머지는 화면 이름.
+   연말정산·월간 리포트·계좌·설정은 화면 안에서 따로 고른다 */
+function drawHead(){
+  const pick=MEMBERS.length>0 && (["home","list","budget"].includes(tab) || tab==="analysis"&&anView==="spend");
+  $("hdWho").style.display=pick?"":"none"; $("hdTitle").style.display=pick?"none":""; closeWho();
+  $("hdTitle").textContent = {master:"설정", analysis:"분석", acct:"계좌"}[tab]||"우리집 가계부";
+  if(!pick) return;
+  $("hdWhoB").innerHTML=`${esc(memberFilter)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+  $("hdWhoB").setAttribute("aria-label", `${memberFilter} 보는 중. 누구 것을 볼지 바꾸기`);
+  $("hdWhoM").innerHTML=segBtns([...MEMBERS,ALL], memberFilter, "setMemberFilter");
+}
+const whoOpen = () => $("hdWho").classList.contains("open");
+function setWho(on){ $("hdWho").classList.toggle("open",on); $("hdWhoB").setAttribute("aria-expanded",on); }
+function closeWho(){ setWho(false); }
+function toggleWho(){ setWho(!whoOpen()); }
+document.addEventListener("click", e=>{ if(whoOpen() && !$("hdWho").contains(e.target)) closeWho(); });
 /* ── 뒤로가기 = 이전 탭 (2026-11-26) ──
    예전엔 탭 이동이 history 에 안 남아, 폰에서 뒤로가기를 누르면 앱이 통째로 닫혔다.
    · 탭을 바꿀 때마다 기록을 하나 쌓는다(같은 탭을 다시 누르면 안 쌓는다)
@@ -2383,6 +2606,7 @@ function toggleSet(){
 const navOpen = id => { const e=$(id); return !!e && e.classList.contains("open"); };
 function closeTopLayer(){
   // 위에 뜨는 순서대로 — ESC 처리와 같은 순서(피커가 시트 위에 뜬다)
+  if(whoOpen()){ closeWho(); return true; }
   if(navOpen("pickerOv")){ closePicker(); return true; }
   if(navOpen("pwOv")){ closePwChange(); return true; }
   if(navOpen("duOv")){ closeDeviceUser(); return true; }
@@ -2390,13 +2614,14 @@ function closeTopLayer(){
   if(navOpen("sugOv")){ closeSug(); return true; }
   if(navOpen("fixOv")){ fixBack(); return true; }
   if(navOpen("overlay")){ closeSheet(); return true; }
+  if(tab==="acct" && bal){ closeBal(); return true; }
   return false;
 }
 /* 탭을 바꾸는 유일한 길. sub = 설정의 하위 화면 이름 */
 function goTab(k, fromHistory, sub){
   const to = k==="master" && SET_VIEWS[sub] ? sub : null, moved = !fromHistory && (k!==tab || to!==setView);
   if(moved){ _setUp = tab==="master" && !setView; _setN = k!=="master" ? 0 : tab!=="master" ? 1 : _setN && _setN+1; }
-  tab=k; setView=to;
+  tab=k; setView=to; bal=null; homeDay=null; homeMore=false;
   if(moved){ try{ history.pushState(navState(), ""); }catch(e){} }
   buildNav(); render();
   if(moved) window.scrollTo(0,0);   // 앞 화면을 내려 본 만큼 새 화면이 중간부터 보이지 않게
@@ -2417,7 +2642,12 @@ window.addEventListener("popstate", onNavBack);
 // 시트가 아니라 앱이 닫힌다. 누르는 순간에 쌓아야 브라우저가 건너뛰지 않는다
 document.addEventListener("click", ()=>{ try{ if(history.state&&history.state.base) history.pushState(navState(), ""); }catch(e){} }, true);
 function setScope(s){ scope=s; render(); }
-function setMemberFilter(m){ memberFilter=m; budOpen=null; render(); }
+function setMemberFilter(m){ memberFilter=m; budOpen=listOpen=homeDay=bal=null; homeMore=false; render(); }
+function setBudUnit(u){ budUnit=u; budAt=0; budOpen=null; render(); }
+function setHomeView(v){ homeView=v; renderKeepScroll(); }
+function pickDay(d){ homeDay=d; renderKeepScroll(); }
+function setListBy(v){ listBy=v; listOpen=null; renderKeepScroll(); }
+function toggleList(k){ listOpen = listOpen===k ? null : k; renderKeepScroll(); }
 function setCatBy(v){ catBy=v; budOpen=null; render(); }
 function setMasterMember(m){ masterMember=m; render(); }
 function setAnView(v){ anView=v; render(); }
@@ -2446,6 +2676,7 @@ function setDeviceUser(name){
 
 function myRows(){ return memberFilter==="전체" ? ROWS : ROWS.filter(r=>r.member===memberFilter); }
 function scoped(){
+  if(scope==="range" && listRange) return monthRows(memberFilter,listRange.M0,listRange.N).flatMap(o=>Object.values(o).flat()).sort(rowOrder);
   return scope==="current" ? periodRows(periodOffset) : myRows();
 }
 
@@ -2460,8 +2691,8 @@ let _animView = null; // 마지막으로 진입 모션을 돌린 화면 — 같�
 //   홈은 이번 주기와 지난 주기만 쓴다 — RECENT_DAYS 가 둘을 늘 덮는다. 예산의 펼친 내용(3주기)과 한도 제안은 그 자리에서 따로 막는다
 function needsFullRows(){
   if(tab === "analysis") return true;
-  if(tab === "list") return scope === "all" || periodOffset < 0;
-  if(tab === "budget") return periodOffset < 0;
+  if(tab === "list") return scope !== "current" || periodOffset < 0;
+  if(tab === "budget") return budUnit !== "m" || periodOffset < 0;
   if(tab === "master") return setView === "categories" || setView === "methods";
   return tab === "acct";
 }
@@ -2481,7 +2712,7 @@ function renderKeepScroll(){
 }
 
 function render(){
-  _renderDay=todayStr();
+  _renderDay=todayStr(); drawHead();
   if(_listObs){ _listObs.disconnect(); _listObs=null; }   // 다른 탭으로 가도 옛 #listMore(=옛 목록 전체)를 붙잡고 있었다. 내역 탭이면 after 의 armListMore 가 다시 건다
   const m=$("main");
   if(loadError){
@@ -2513,11 +2744,11 @@ function render(){
   else if(tab==="list"){    body = filterBar() + viewList(); after = armListMore; }  // 목록 감시자는 주입 후에 걸어야 한다
   else if(tab==="budget")   body = viewBudget();
   else if(tab==="analysis"){
-    const seg = segBar([["spend","지출"],["tax","연말정산"],["report","월간 리포트"]], anView, "setAnView");
+    const top = segBar([["spend","지출"],["tax","연말정산"],["report","월간 리포트"]], anView, "setAnView");
     // 연말정산은 개인 단위라 '전체' 없는 멤버 바를 쓴다 (합산하면 각자의 25% 문턱이 뒤섞임)
-    if(anView==="tax"){ body = seg + memberBar(tyMember,"setTyMember") + viewTaxYear(); }
-    else if(anView==="report"){ body = seg + memberBar(rpMember,"setRpMember") + viewReports(); after = ()=>ensureReports(); }
-    else body = seg + memberFilterPills() + viewAnalysis();
+    if(anView==="tax"){ body = top + memberBar(tyMember,"setTyMember") + viewTaxYear(); }
+    else if(anView==="report"){ body = top + memberBar(rpMember,"setRpMember") + viewReports(); after = ()=>ensureReports(); }
+    else body = top + viewAnalysis();
   }
   else if(tab==="acct")     body = viewAccount();
   else if(tab==="master")   body = viewMaster();
@@ -2550,47 +2781,52 @@ async function retryLoad(){
   render();
 }
 
-/* ── 필터 바 ── */
-// 멤버 필터 필 바 ('전체' 포함) — 홈·내역·예산·분석·계좌 공통
-function memberFilterPills(){
-  return pills(["전체",...MEMBERS], memberFilter, "setMemberFilter");
-}
-// 주기 탐색은 위아래 룰선 사이의 한 줄(.pnav)이다. 순서는 어느 화면이든 사람 → 주기.
-function periodNav(allOn){
-  const one = memberFilter!=="전체";
-  const label = allOn ? "전체 기간" : one ? `${periodOffset?"":"이번 주기 "}${viewedPeriod(memberFilter).label}`
-              : periodOffset ? `${-periodOffset}주기 전, 각자 기준` : "이번 주기 각자 기준";
-  const arrow = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+/* ── 기간 줄 ── ‹ 12월 (11/25 ~ 12/24) › */
+const navRow = (label, go, noPrev, noNext, extra="", tap="resetPeriod()") => {
+  const arrow = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   return `<div class="pnav">
-    <button onclick="movePeriod(-1)" aria-label="이전 주기"${allOn?" disabled":""}>${arrow("m15 18-6-6 6-6")}</button>
-    <div class="pnav-t"${asBtn(' aria-label="'+esc(label)+' — 누르면 이번 주기로"')} onclick="resetPeriod()">${esc(label)}</div>
-    <button onclick="movePeriod(1)" aria-label="다음 주기"${(allOn||periodOffset>=0)?" disabled":""}>${arrow("m9 18 6-6-6-6")}</button>
+    <button onclick="${go}(-1)" aria-label="이전 기간"${noPrev?" disabled":""}>${arrow("m15 18-6-6 6-6")}</button>
+    <div class="pnav-t"${asBtn(' aria-label="'+esc(label)+' — 누르면 지금으로"')} onclick="${tap}">${esc(label)}</div>
+    <button onclick="${go}(1)" aria-label="다음 기간"${noNext?" disabled":""}>${arrow("m9 18 6-6-6-6")}</button>${extra}
   </div>`;
-}
-// ⚠️ '전체 기간'을 사람 버튼과 같은 모양으로 두지 말 것 — '전체'(사람) 옆에 '전체'(기간)가 나란히 서서 헷갈렸다
+};
+const agoWord = off => ["이번 달","지난달","지지난달"][-off]||`${-off}달 전`;
+// 내역의 기간. '전체'에서는 사람마다 주기가 달라 날짜 대신 '이번 달'이라고만 적는다
 function filterBar(){
-  const allOn = scope === "all";
-  return memberFilterPills().replace(/<\/div>$/,   // 치환은 함수형 — 문자열이면 $ 가 특수 패턴으로 읽힌다
-    () => `<button type="button" class="f-all" onclick="${allOn?"resetPeriod()":"setScope('all')"}">${allOn?"이번 주기만":"전체 기간"}</button></div>`) + periodNav(allOn);
+  const p=memberFilter===ALL?null:viewedPeriod(memberFilter), off=scope!=="current";
+  const label = scope==="all" ? "전체 기간" : off&&listRange ? listRange.label : p ? `${mNo(monthOf(p))}월 (${p.label})` : agoWord(periodOffset);
+  return navRow(label, "movePeriod", off, off||periodOffset>=0, `<button type="button" class="f-all" onclick="${off?"resetPeriod()":"setScope('all')"}">${off?"이번 달만":"전체 기간"}</button>`);
 }
 // 주기 이동 (◀ 과거 / ▶ 미래, 이번 주기까지) — 누르면 '이번 주기' 스코프로 전환
-function movePeriod(d){ periodOffset=Math.min(0,periodOffset+d); scope="current"; render(); }
+function movePeriod(d){ periodOffset=Math.min(0,periodOffset+d); scope="current"; budOpen=listOpen=null; render(); }
+function moveBud(d){ if(budUnit==="m") return movePeriod(d); budAt=Math.min(0,budAt+d); budOpen=null; render(); }
+function resetBud(){ budAt=0; resetPeriod(); }
 function resetPeriod(){ periodOffset=0; scope="current"; render(); }
 
 /* ── 멤버 전용 바 (연말정산·월간 리포트·설정: '전체' 없음) ── */
 function memberBar(current, fn){
-  return pills(MEMBERS, current, fn);
+  return segBar(MEMBERS, current, fn, "누구 것을 볼지");
 }
 
 /* ── 내역 탭 ── */
 function viewList(){
   const all=scoped();
-  if(!all.length) return `<div class="sec">${empty("내역이 없어요.\n＋ 버튼으로 추가해보세요.")}</div>`;
-  const searchBar=`<div class="searchw"><div>
-    <input class="search-inp" id="searchBox" aria-label="내역 검색" enterkeyhint="search" placeholder="메모, 카테고리, 결제수단 검색" value="${esc(searchQ)}" oninput="setSearch(this.value)">
+  if(!all.length) return `<div class="sec">${empty("내역이 없어요.\n위의 적기 버튼으로 추가해보세요.")}</div>`;
+  return `<div class="sec" id="listHead">${listHeadHtml(all)}</div><div class="searchw"><div>
+    <svg class="search-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input class="search-inp" id="searchBox" aria-label="내역 검색" enterkeyhint="search" placeholder="메모, 카테고리, 결제수단 검색" value="${esc(searchQ)}" oninput="setSearch(this.value)">
     <button class="search-x" id="searchClear" onclick="setSearch('')" aria-label="검색 지우기" style="display:${searchQ?'flex':'none'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-  </div></div>`;
-  return searchBar+`<div id="listResults">${listResultsHtml(all)}</div>`;
+  </div></div><div class="sec">${seg([["day","날짜별"],["category","카테고리별"],["method","결제수단별"]],listBy,"setListBy","내역 묶는 방식")}</div><div id="listResults">${listResultsHtml(all)}</div>`;
+}
+/* 찾는 말에 걸린 내역. '공용비'로 찾으면 그 안의 고정비·경조사가 나온다(예산의 '공용비 내역 보기').
+   ⚠️ 이동을 묶은 뒤에 찾는다 — 먼저 거르면 입금 계좌 이름으로 찾았을 때 한쪽만 남아 '짝 없는 이동'처럼 보인다 */
+function listRows(all){
+  const q=searchQ.trim().toLowerCase(), merged=mergeTransfers(all);
+  return q?merged.filter(r=>[r.memo,r.category,PUB_OF.includes(r.category)&&PUB,r.account,r.to,r.method,r.member].some(f=>f&&String(f).toLowerCase().includes(q))):merged;
+}
+function listHeadHtml(all){
+  const rows=listRows(all), inc=incOf(rows), q=searchQ.trim();
+  // 건수는 '그린 것'이 아니라 '걸린 것' 전체를 보여준다 — 점진 렌더링이 집계를 줄인 것처럼 보이면 안 된다
+  return `<h2 class="big">${won(expOf(rows))} 썼어요</h2><p class="big-s">들어온 돈 ${won(inc)}</p>${q||scope!=="current"?`<p class="cnt"><span>${q?`'${esc(searchQ)}' 검색 결과`:""}</span><span>${comma(rows.length)}건</span></p>`:""}`;
 }
 /* ── 내역 목록: 날짜 그룹 단위 점진 렌더링 ──
    ⚠️ 전량을 한 번에 innerHTML로 넣지 말 것. 행마다 DOM 노드가 여럿이라 '전체' 스코프에서 통째로 주입하면
@@ -2603,24 +2839,46 @@ let LIST_G = [];       // [[날짜, 행[]], …] 최신순 — 안 그린 것까
 let LIST_I = 0;        // 다음에 그릴 그룹 인덱스
 let _listObs = null;   // IntersectionObserver — 재렌더마다 갈아끼운다(안 끊으면 detached 노드를 잡고 샌다)
 
+// 날짜 옆의 글 — 오늘·어제가 아니면 요일. 달이 바뀐 날짜에는 달(지난해면 연도까지)을 붙인다
+function dayName(date){
+  const d=parseDate(date), w=DOW[d.getDay()]+"요일", n=new Date(), word=dayWord(date);
+  if(word==="오늘"||word==="어제") return `${word}, ${w}`;
+  return d.getFullYear()!==n.getFullYear() ? `${d.getFullYear()}년<br>${d.getMonth()+1}월 ${w}` : d.getMonth()!==n.getMonth() ? `${d.getMonth()+1}월 ${w}` : w;
+}
 function dayGroupHtml(date, dr){
-  const d=parseDate(date), de=expOf(dr);
-  let h=`<div><div class="dhead"><span>${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</span><span class="dtot">${de>0?won(de):''}</span></div>`;
-  dr.forEach(r=>h+=rowHtml(r));
-  return h+`</div>`;
+  const d=parseDate(date), de=expOf(dr), c="d"+d.getDay();
+  return `<div class="day"><div class="day-l"><span class="num ${c}">${d.getDate()}</span><b class="${c}">${dayName(date)}</b>${de>0?`<small>${won(de)}</small>`:""}</div><div class="day-r">${dr.map(r=>rowHtml(r)).join("")}</div></div>`;
+}
+/* 한 줄짜리 내역 — 홈과 내역의 묶음 안. date 를 켜면 앞에 날짜 */
+function lineHtml(r, date){
+  const nm=(r.to?trfMemo(r.account,r.to):r.memo||r.category)+(memberFilter===ALL&&r.member?` (${r.member})`:"");
+  return `<button type="button" class="ln-r" onclick="editEntry('${jsq(r.id)}')"><span>${date?`<small>${mdLabel(r.date)}</small> `:""}${esc(nm)}</span><span class="${r.type==="입금"&&!isNeutral(r)?"g":""}">${r.type==="입금"&&!r.to?"+":""}${won(r.amount)}</span></button>`;
+}
+/* 카테고리별·결제수단별. 금액은 돌려받은 돈을 빼기 전이고, 예산과 견주는 글만 예산 화면과 같은 계산(limitUsage)을 쓴다 */
+function listGroupHtml(rows){
+  const cat=listBy==="category", out=rows.filter(r=>r.type!=="입금"&&!isNeutral(r)), g={};
+  out.forEach(r=>{ const k=r[listBy]||"결제수단 없음"; (g[k]=g[k]||[]).push(r); });
+  const tot=expOf(out), sum=k=>expOf(g[k]), ks=Object.keys(g).sort((a,b)=>sum(b)-sum(a)), mx=Math.max(1,...ks.map(sum)), m=memberFilter;
+  const vs=cat&&m!==ALL&&scope==="current"&&!searchQ.trim(), lims=vs?limitsAt(m,periodOffset):{}, use=vs?limitUsage(rows):{};
+  if(!ks.length) return empty("쓴 돈이 없어요.");
+  return ks.map(k=>{
+    const x=sum(k), l=lims[k], u=use[k]||0, open=listOpen===k, j=!l?null:periodOffset?{kind:u>l?"over":"ok",msg:limDone(u,l)}:limJudge(u,l,m,pubOpt(m,k));
+    const note=j?`예산 ${wonMan(l)}, ${j.msg}${u<x?` (돌려받은 ${wonMan(x-u)} 빼고)`:""}`:`쓴 돈의 ${Math.round(x/tot*100)}%`;
+    return `<div class="b-w"><button type="button" class="b-row" aria-expanded="${open}" onclick="toggleList('${jsq(k)}')"><span class="i-ic" aria-hidden="true">${cat?icon(k):"💳"}</span><span class="b-bd"><span class="b-h"><span class="b-nm">${esc(k)} <small>${comma(g[k].length)}건</small></span><span class="b-amt">${won(x)}</span></span>${l?limBar(limPct(u,l),"ok",periodOffset?null:paceOf(m)):limBar(x/mx*100,"gr",null)}<span class="b-sub ${j?j.kind:""}">${note}</span></span><svg class="b-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>${
+      open?`<div class="b-more">${g[k].slice(0,LIST_CHUNK).map(r=>lineHtml(r,true)).join("")}${g[k].length>LIST_CHUNK?`<p class="h-s">가장 최근 ${LIST_CHUNK}건만 보여요. 나머지는 날짜별에서 볼 수 있어요.</p>`:""}</div>`:""}</div>`; }).join("");
 }
 /* 내역 한 줄. 제목은 메모(없으면 카테고리), 아랫줄은 나머지. r.to 가 있으면 mergeTransfers 가 묶은 이동이다.
    when 은 날짜 머리글이 없는 자리(홈)에서 아랫줄 앞에 붙일 날짜.
    ⚠️ 사용자 문자열은 전부 esc() 를 통과해야 한다 (계좌명·메모에 < 나 따옴표가 들어올 수 있다). */
 function rowHtml(r, when){
   const inn=r.type==="입금";
-  let title, sub, cls=inn?"g":"r", pf=inn?"+":"-";
+  let title, sub, cls=inn?"g":"", pf=inn?"+":"";      // 쓴 돈이 대부분이라 표시하지 않고, 들어온 돈만 파랑과 + 로 가른다
   if(isTransfer(r)){
     const route=r.to?trfMemo(r.account,r.to):`${r.account}, ${inn?"출금":"입금"} 쪽이 빠졌어요`;
     const own=r.memo && r.memo!==route;
     title=own?r.memo:r.to?route:TRANSFER_CAT; sub=own||!r.to?route:TRANSFER_CAT;
-    cls=""; if(r.to) pf="";                     // 내 돈끼리 옮긴 것 — 늘거나 줄지 않았다
-  } else if(isAdjust(r)){ title=ADJUST_CAT; sub=r.account; cls=""; }
+    cls=""; pf=r.to?"":inn?"+":"-";                     // 내 돈끼리 옮긴 것 — 늘거나 줄지 않았다
+  } else if(isAdjust(r)){ title=ADJUST_CAT; sub=r.account; cls=""; pf=inn?"+":"-"; }
   else { title=r.memo||r.category; sub=[r.memo&&r.category, r.method||r.account].filter(Boolean).join(", "); }
   if(memberFilter==="전체" && r.member) sub=`${r.member}, ${sub}`;
   if(when) sub=`${when}, ${sub}`;
@@ -2664,18 +2922,13 @@ function armListMore(){
 /* 검색 결과 목록만 반환 (검색바 제외) — setSearch가 #listResults만 부분 갱신할 때 재사용 */
 function listResultsHtml(all){
   all = all || scoped();
-  const q=searchQ.trim().toLowerCase();
-  // ⚠️ 이동을 묶은 뒤에 찾는다 — 먼저 거르면 입금 계좌 이름으로 찾았을 때 한쪽만 남아 '짝 없는 이동'처럼 보인다
-  const merged=mergeTransfers(all);
-  const rows=q?merged.filter(r=>[r.memo,r.category,r.account,r.to,r.method,r.member].some(f=>f&&String(f).toLowerCase().includes(q))):merged;
-  if(!rows.length){ LIST_G=[]; LIST_I=0; return `<div class="sec">${empty(`'${esc(searchQ)}' 검색 결과가 없어요.`)}</div>`; }
-  const inc=incOf(rows), exp=expOf(rows);
+  const rows=listRows(all); LIST_G=[]; LIST_I=0;
+  if(!rows.length) return `<div class="sec">${empty(`'${esc(searchQ)}' 검색 결과가 없어요.${scope==="current"?"<br>전체 기간으로 넓혀 보세요.":""}`)}</div>`;
+  if(listBy!=="day") return `<div class="sec" style="margin-top:10px">${listGroupHtml(rows)}</div>`;
   const groups={}; rows.forEach(r=>{(groups[r.date]=groups[r.date]||[]).push(r);});
   LIST_G = Object.keys(groups).sort((a,b)=>b.localeCompare(a)).map(d=>[d,groups[d]]);
   LIST_I = 0;
-  let h=`<div class="sec"><div class="two"><div><span class="lb">지출</span><b class="r">${won(exp)}</b></div><div><span class="lb">수입</span><b class="g">${won(inc)}</b></div></div>`;
-  // 건수는 '그린 것'이 아니라 '걸린 것' 전체를 보여준다 — 점진 렌더링이 집계를 줄인 것처럼 보이면 안 된다
-  if(q||scope==="all") h+=`<div class="cnt"><span>${q?`'${esc(searchQ)}' 검색 결과`:""}</span><span>${comma(rows.length)}건</span></div>`;
+  let h=`<div class="sec" style="margin-top:10px">`;
   h+=listChunkHtml();
   return h+listMoreHtml()+`</div>`;
 }
@@ -2745,23 +2998,31 @@ const PACE_MIN = .25;
 const limPct   = (used, limit) => limit ? Math.max(0, Math.floor(used/limit*100)) : 0;
 const limState = (used, limit) => used>=limit ? "over" : used/limit*100>=WARN_TH ? "warn" : "ok";
 const paceOf   = m => { const p=periodProgress(m); return Math.min(1, p.day/p.len); };
-// 이번 주기의 한도 하나 → {kind: over|warn|pace|ok, msg}
-function limJudge(used, limit, m){
-  const kind=limState(used,limit), pace=paceOf(m);
-  if(kind==="over") return {kind, msg: used>limit ? `${won(used-limit)} 넘었어요` : "한도를 다 썼어요"};
-  if(kind==="ok" && pace>=PACE_MIN && used/pace>limit)
-    return {kind:"pace", msg:`지금 속도면 ${wonMan(Math.max(1000, Math.round((used/pace-limit)/1000)*1000))}쯤 넘어요`};
-  return {kind, msg:`${won(limit-used)} 남았어요`};
+/* 이번 달의 예산 하나 → {kind: over|warn|pace|ok, msg}.
+   x = {pub 고정비·공용비처럼 한꺼번에 나가는 묶음, due 아직 안 나간 고정 지출, pace 지난 비율, proj 끝까지 가면 쓸 돈}.
+   ⚠️ pub 은 속도로 어림하지 않는다 — 월세가 첫날 나가면 늘 '열 배 넘쳐요'가 된다. 대신 곧 나갈 돈을 빼서 본다 */
+function limJudge(used, limit, m, x={}){
+  const kind=limState(used,limit), pace=x.pace==null?paceOf(m):x.pace, proj=x.proj==null?used/pace:x.proj, left=`${won(limit-used)} 남았어요`;
+  if(kind==="over") return {kind, msg: used>limit ? `${won(used-limit)} 넘었어요` : "예산을 다 썼어요"};
+  if(x.pub){
+    const z=limit-used-(x.due||0);
+    return x.due ? {kind:z<0?"pace":"ok", msg:`${left}. 곧 나갈 ${wonMan(x.due)}까지 빼면 ${z<0?`${wonMan(-z)} 모자라요`:`${wonMan(z)} 남아요`}`} : {kind:"ok", msg:left};      // 다 나갔고 남았으면 80%를 썼어도 알릴 일이 아니다
+  }
+  if(kind==="ok" && pace>=PACE_MIN && proj>limit)
+    return {kind:"pace", msg:`이 속도면 ${wonMan(Math.max(1000, Math.round((proj-limit)/1000)*1000))}쯤 넘쳐요`};
+  return {kind:x.long&&proj<=limit?"ok":kind, msg:left};     // 분기·년의 끝 무렵에는 80%를 쓴 게 당연하다
 }
+const isPub  = k => k===PUB || PUB_OF.includes(k);
+const pubOpt = (f,k,due) => isPub(k) ? {pub:1, due:(due||fixDue(f,nowM(f)))[k]||0} : {};
 // 끝난 주기의 한도 문구 — 예산의 지난 주기와 월간 리포트가 같이 쓴다
-const limDone = (u, l) => u>l?`${won(u-l)} 넘었어요`:u===l?"한도를 다 썼어요":`${won(l-u)} 남겼어요`;
+const limDone = (u, l) => u>l?`${won(u-l)} 넘었어요`:u===l?"예산을 다 썼어요":`${won(l-u)} 남겼어요`;
 // 막대 + '오늘' 눈금. pace = 주기 경과율(0~1), null 이면 눈금 없음(지난 주기). 버튼 안에 들어가므로 전부 span 이다
 const limBar = (pct, st, pace) =>
   `<span class="l-track" aria-hidden="true"><span class="l-bar-w"><span class="l-bar ${st}" style="width:${Math.min(pct,100)}%"></span></span>${pace==null?"":`<span class="l-pace" style="left:${(pace*100).toFixed(1)}%"></span>`}</span>`;
 /* 한도를 정한 카테고리만의 합계. rest = 한도 − 쓴 돈(예산 화면), free = rest − 아직 안 나간 고정 지출(홈의 '더 쓸 수 있는 돈').
    daily = free 를 오늘 포함 남은 날로 나눈 금액(100원 단위 내림, 0 아래로 안 간다). 지난 주기(off<0)엔 고정 지출을 섞지 않는다 */
 function budgetOf(m, off=0){
-  const lims=limitsOf(m), ks=Object.keys(lims), rows=periodRows(off, ROWS.filter(r=>r.member===m)), use=limitUsage(rows);
+  const lims=limitsAt(m,off), ks=Object.keys(lims), rows=periodRows(off, ROWS.filter(r=>r.member===m)), use=limitUsage(rows);
   const lim=ks.reduce((s,k)=>s+lims[k],0), used=ks.reduce((s,k)=>s+(use[k]||0),0), rest=lim-used;
   const wait=off?0:fixedOf(m,rows).reduce((s,f)=>s+(f.wait&&lims[f.category]?f.amount:0),0), free=rest-wait;
   const p=periodProgress(m), days=p.len-p.day+1;
@@ -2841,12 +3102,23 @@ function spendCurve(off){
 /* 챙길 것 — 넘은 한도 → 임박 → 이대로면 넘을 것 → 곧 나가거나 지난 고정 지출 → 며칠째 안 적은 사람 */
 const GAP_DAYS = 4, FIX_SOON = 3;
 const leftWord = n => n<0 ? "나갈 날이 지났는데 기록이 없어요" : n>1 ? `${n}일 뒤 나가요` : n ? "내일 나가요" : "오늘 나가요";
+// 부부 예산을 이번 달 기준으로 하나씩 판정 — 홈의 알림과 '부부 예산은 …'이 함께 쓴다
+function budJudged(){
+  const M=nowM(ALL), lims=budMonth(ALL,M), ks=Object.keys(lims); if(!ks.length) return [];
+  const use=monthUse(ALL,monthRows(ALL,M,1),"category")[0], due=fixDue(ALL,M);
+  return ks.map(k=>({k, l:lims[k], ...budParts(k,use,M,1), due})).map(x=>({...x, j:limJudge(x.u,x.l,null,{...pubOpt(ALL,x.k,due), pace:x.pace, proj:x.proj})}));
+}
+// 한 묶음을 사람별로 나눈 값 {a 사람별, u 합, pace 지난 비율, proj 끝까지 가면}. 사람마다 지난 날이 달라 따로 어림해서 더한다
+function budParts(k, use, M0, N, f=ALL){
+  const ms=whoIs(f), a=ms.map(m=>(use[m]||{})[k]||0), fr=ms.map(m=>budFrac(m,M0,N));
+  return {a, u:a.reduce((s,v)=>s+v,0), pace:fr.reduce((s,v)=>s+v,0)/fr.length, proj:a.reduce((s,v,i)=>s+(v?v/Math.max(fr[i],.01):0),0)};
+}
 function homeTodos(){
   const all=memberFilter==="전체", t0=todayStr(), noon=parseDate(t0).getTime(), out=[];
   (all?MEMBERS:[memberFilter]).forEach(m=>{
-    const lims=limitsOf(m), rows=periodRows(0, ROWS.filter(r=>r.member===m)), use=limitUsage(rows);
+    const lims=limitsAt(m), rows=periodRows(0, ROWS.filter(r=>r.member===m)), use=limitUsage(rows), due=fixDue(m,curM(m));
     Object.keys(lims).forEach(cat=>{
-      const u=use[cat]||0, j=limJudge(u,lims[cat],m);
+      const u=use[cat]||0, j=limJudge(u,lims[cat],m,pubOpt(m,cat,due));
       if(j.kind!=="ok") out.push({kind:j.kind, m, cat, title:all?`${m} ${cat}`:cat, sub:j.msg, r:u/lims[cat]});
     });
     // 한 사람 것이 3건을 넘으면 한 줄로 — 몰아 적는 사람의 홈이 고정 지출로 다 차지 않게
@@ -2859,45 +3131,80 @@ function homeTodos(){
     if(gap>=GAP_DAYS){ const d=parseDate(last.date); d.setDate(d.getDate()+1);
       out.push({kind:"gap", m, date:ymd(d), title:`${m} 마지막 기록이 ${gap}일 전이에요`, sub:`${dayLabel(ymd(d))}부터 이어서 적기`, r:0}); }
   });
+  if(all) budJudged().forEach(({k,l,u,j})=>{ if(j.kind!=="ok") out.push({kind:j.kind, m:ALL, cat:k, title:`부부 ${k}`, sub:j.msg, r:9+u/l}); });   // 부부 예산이 먼저
   const ord={over:0,warn:1,pace:2,fix:3,gap:4};
   return out.sort((a,b)=>ord[a.kind]-ord[b.kind] || b.r-a.r);
 }
 const GO_IC = `<svg class="i-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
-const todoRow = t => {
-  const go = t.kind==="gap" ? `openSheetFor('${jsq(t.m)}','${t.date}')` : t.kind==="fix" ? `openFix('${jsq(t.m)}')` : `openBudget('${jsq(t.m)}','${jsq(t.cat)}')`;
-  return `<button type="button" class="item" onclick="${go}"><span class="i-ic" aria-hidden="true">${t.kind==="gap"?"✏️":t.cat?icon(t.cat):"📅"}</span><span class="i-bd"><span class="i-t wr">${esc(t.title)}</span><span class="i-sub${t.kind==="over"?" r":""}">${esc(t.sub)}</span></span>${GO_IC}</button>`;
-};
+const todoGo = t => t.kind==="gap" ? `openSheetFor('${jsq(t.m)}','${t.date}')` : t.kind==="fix" ? `openFix('${jsq(t.m)}')` : `openBudget('${jsq(t.m)}','${jsq(t.cat)}')`;
+const todoRow = t => `<button type="button" class="item" onclick="${todoGo(t)}"><span class="i-ic" aria-hidden="true">${t.cat?icon(t.cat):"📅"}</span><span class="i-bd"><span class="i-t wr">${esc(t.title)}</span><span class="i-sub">${esc(t.sub)}</span></span>${GO_IC}</button>`;
 function openSheetFor(m, date){ memberNew=m; openSheet(); $("fDate").value=date; syncDateDisp(); }
 function dayWord(s){ const y=new Date(); y.setDate(y.getDate()-1); return s===todayStr()?"오늘":s===ymd(y)?"어제":dayLabel(s); }
+const alertRow = t => `<button type="button" class="al" onclick="${todoGo(t)}">${esc(t.title)}${t.kind==="gap"?"":`, ${esc(t.sub)}`}</button>`;
 
+/* 홈 — 큰 달 숫자와 결론, 알림, 달력(또는 목록), 곧 나갈 돈, 지난달과 비교 */
 function viewHome(){
   if(!MEMBERS.length) return `<div class="sec">${empty("설정에서 멤버를 추가해주세요.")}</div>`;
-  const one=memberFilter!=="전체", m=memberFilter, b=one?budgetOf(m):null;
-  const cur=spendCurve(0), prev=spendCurve(-1), has=periodRows(-1).some(r=>!isNeutral(r));   // 지난 주기 기록이 없으면 비교하지 않는다
+  const all=memberFilter===ALL, m=memberFilter, ms=whoIs(), b=all?null:budgetOf(m), t0=todayStr();
+  const cur=spendCurve(0), prev=spendCurve(-1), has=periodRows(-1).some(r=>!isNeutral(r));   // 지난달 기록이 없으면 비교하지 않는다
   const tot=cur.v[cur.v.length-1], was=prev.v[-prev.from], diff=tot-was;
-  let h=memberFilterPills()+`<div class="sec"><div class="hero">`;
+  let head, sub="";
   if(b&&b.n){
-    const e=billingPeriod(m).end;
-    h+=`<span class="h-l">${e.getMonth()+1}월 ${e.getDate()}일까지 더 쓸 수 있는 돈</span><div class="h-v${b.free<0?" r":""}">${comma(b.free)}<small>원</small></div>
-      <p class="h-p">${b.rest<0?`한도를 넘었어요. 오늘 포함 ${b.days}일 남았어요`:b.free<0?`고정 지출까지 나가면 한도를 넘어요. 오늘 포함 ${b.days}일 남았어요`:b.daily?`하루 <b>${won(b.daily)}</b>씩, 오늘 포함 ${b.days}일`:`오늘 포함 ${b.days}일 남았어요`}</p>
-      <p class="h-s">한도 ${wonMan(b.lim)}에서 쓴 돈 ${wonMan(b.used)}${b.wait?`, 곧 나갈 고정 지출 ${wonMan(b.wait)}`:""}을 뺀 금액</p>`;
-  } else h+=`<span class="h-l">이번 주기에 쓴 돈</span><div class="h-v">${comma(tot)}<small>원</small></div>${
-    !has?"":`<p class="h-p">${diff===0?"지난 주기 이맘때와 똑같이 썼어요":`지난 주기 이맘때보다 <b>${wonMan(Math.abs(diff))} ${diff>0?"더":"덜"}</b> 썼어요`}</p>`}`;
-  h+=`</div>`;
+    head=b.rest<0?`예산을 ${wonMan(-b.rest)}\n넘었어요`:b.free<0?"고정 지출까지\n나가면 넘어요":b.daily?`하루 ${won(b.daily)}씩\n쓰면 딱 맞아요`:"예산을\n거의 다 썼어요";
+    const end=billingPeriod(m).end.getDate();
+    sub=`<p class="hm-s">${b.free<0?`${end}일까지 ${won(-b.free)} 모자라요`:`${end}일까지 쓸 돈 ${won(b.free)}, 오늘 넣어 ${b.days}일`}</p><p class="h-s">예산 ${wonMan(b.lim)}에서 쓴 돈 ${wonMan(b.used)}${b.wait?`, 곧 나갈 고정 지출 ${wonMan(b.wait)}`:""}을 뺀 금액이에요.</p>`;
+  } else {
+    head=`${!all?"이번 달에":MEMBERS.length===2?"둘이 합쳐":"모두 합쳐"}\n${wonMan(tot)} 썼어요`;
+    if(all){
+      const js=budJudged(), rest=js.reduce((s,x)=>s+x.l-x.u,0);
+      sub=`<p class="hm-s">${ms.map(x=>`${esc(x)} ${wonMan(netSplit(periodRows(0,ROWS.filter(r=>r.member===x))).expTot)}`).join(", ")}</p><p class="hm-s" style="margin-top:0"><button type="button" onclick="goTab('budget')">${js.length?`부부 예산은 ${won(Math.abs(rest))} ${rest<0?"넘었어요":"남았어요"}`:"부부 예산 정하기"}</button></p>`;
+    }
+  }
+  let h=`<div class="sec"><div class="hm"><span class="num">${mNo(nowM())}</span><h2 class="hm-h">${esc(head)}</h2></div>${sub}`;
+  const todo=homeTodos(), al=todo.filter(t=>t.kind!=="fix"), fx=todo.filter(t=>t.kind==="fix");
+  h+=(homeMore?al:al.slice(0,3)).map(alertRow).join("");
+  if(al.length>3&&!homeMore) h+=`<button type="button" class="al-m" onclick="homeMore=true;renderKeepScroll()">${al.length-3}개 더 보기</button>`;
   if(b&&!b.n) h+=noLimBox(m);
-  if(tot>0||has) h+=homeChart(cur, prev, has, has?`같은 날 지난 주기에는 ${wonMan(was)}을 썼어요`:"선을 짚으면 그날까지 쓴 돈이 나와요");
-  const todo=homeTodos();
-  h+=`<div class="sec-t">챙길 것<button type="button" class="sec-a" onclick="openFix('${jsq(one?m:defMember())}')">고정 지출 보기</button></div>`+(todo.length?todo.map(todoRow).join(""):`<p class="h-s pad">지금은 챙길 게 없어요.</p>`);
-  // 이동의 두 줄은 날짜가 같아 붙어 있다 — 앞쪽 일부만 묶어도 맨 위 네 줄은 정확하다
-  const recent=mergeTransfers(myRows().slice(0,80)).slice(0,4);
-  h+=`<div class="sec-t">최근 내역${recent.length?`<button type="button" class="sec-a" onclick="searchQ='';goTab('list')">전체 보기</button>`:""}</div>`;
-  return h+(recent.length?recent.map(r=>rowHtml(r,dayWord(r.date))).join(""):empty("아직 내역이 없어요.\n＋ 버튼으로 적어보세요."))+`</div>`;
+  h+=seg([["cal","달력"],["list","목록"]],homeView,"setHomeView","홈 보기 방식");
+  // 나갈 날이 지났는데 기록이 없는 것은 달력이 아니라 아래 '곧 나갈 돈'에 적는다
+  const wait=ms.flatMap(x=>fixedOf(x).filter(f=>f.wait)), days={}, soon={};
+  periodRows(0).forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
+  wait.forEach(f=>{ if(f.due>=t0) (soon[f.due]=soon[f.due]||[]).push(f); });
+  h+=homeView==="cal"?homeCal(ms,days,soon):homeList(days,soon);
+  h+=`<div class="sec-t"><span>${wait.length?`곧 나갈 돈 ${won(wait.reduce((s,f)=>s+f.amount,0))}`:FIXED.some(f=>ms.includes(f.member))?"고정 지출은 다 나갔어요":"고정 지출"}</span><button type="button" class="sec-a" onclick="openFix('${jsq(all?defMember():m)}')">고정 지출 보기</button></div>`+fx.map(todoRow).join("");
+  if(tot>0||has) h+=`<div class="sec-t">${!has?"이번 달에 쓴 돈":diff===0?"지난달 이맘때와 똑같이 썼어요":`지난달 이맘때보다 ${wonMan(Math.abs(diff))} ${diff>0?"더":"덜"} 썼어요`}</div>`+homeChart(cur, prev, has, has?`같은 날 지난달에는 ${wonMan(was)}을 썼어요`:"선을 짚으면 그날까지 쓴 돈이 나와요");
+  return h+`</div>`;
 }
+const fixLine = (f,all) => `<button type="button" class="ln-r r" onclick="openFix('${jsq(f.member)}')"><span>${esc(f.name)}${all?` (${esc(f.member)})`:""}</span><span>${won(f.amount)}</span></button>`;
+/* 달력 — 원의 넓이가 그날 쓴 돈이다. '전체'는 두 사람의 주기를 다 덮는 날짜를 그린다 */
+function homeCal(ms, days, soon){
+  const ps=ms.map(m=>billingPeriod(m)), e=ymd(new Date(Math.max(...ps.map(p=>p.eT)))), t0=todayStr(), all=memberFilter===ALL, d=new Date(Math.min(...ps.map(p=>p.sT))), pick=homeDay||t0;
+  d.setHours(12); let h=`<div class="cal cal-h">${DOW.map((x,i)=>`<span class="d${i}">${x}</span>`).join("")}</div><div class="cal">${"<span></span>".repeat(d.getDay())}`;
+  const mx=Math.max(1,...Object.values(days).map(expOf)), first=d.getDay();
+  for(let i=0;ymd(d)<=e;d.setDate(d.getDate()+1),i++){
+    const k=ymd(d), a=expOf(days[k]||[]), f=soon[k], sz=Math.round(42*Math.sqrt(a/mx));
+    h+=`<button type="button" class="cd${first+i<7?" w0":""}${k===t0?" now":k===pick?" sel":""}" aria-pressed="${k===pick}" aria-label="${dayLabel(k)}${a?`, ${won(a)}`:""}${f?`, ${esc(f.map(x=>x.name).join(", "))} 나갈 날`:""}" onclick="pickDay('${k}')"><span class="cd-n d${d.getDay()}">${d.getDate()}${f?`<svg viewBox="0 0 46 38" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M31 4.5C20 .8 6 5 4 16.5 2.5 28 13 35.5 25 34.5 37 33.5 44 25 42 15.5 40 6.5 28 1.5 16 5.5"/></svg>`:""}</span>${
+      a?`<span class="cd-a"><i style="width:${sz}px;height:${sz}px"></i><b>${man(a)}</b></span>`:f?`<span class="cd-f">${esc(f[0].name.length>4?f[0].name.split(" ")[0]:f[0].name)}</span>`:""}</button>`;
+  }
+  const rs=mergeTransfers(days[pick]||[]), f=soon[pick]||[], nm=pick===t0?"오늘":dayLabel(pick), sum=expOf(rs), out=f.reduce((s,x)=>s+x.amount,0);
+  h+=`</div><div class="sec-t"><span>${nm}${sum?` ${won(sum)}`:out?` 나갈 돈 ${won(out)}`:pick>t0?"은 예정이 없어요":"은 쓴 돈이 없어요"}</span><button type="button" class="sec-a" onclick="allList()">내역 전체 보기</button></div>`;
+  return h+f.map(x=>fixLine(x,all)).join("")+rs.map(r=>lineHtml(r)).join("");
+}
+const HOME_DAYS = 8;
+function homeList(days, soon){
+  const all=memberFilter===ALL, t0=todayStr(), noon=parseDate(t0).getTime();
+  const row=(k,cls,lb,body)=>`<div class="day ln"><div class="day-l"><span class="num ${cls}">${parseDate(k).getDate()}</span><b class="${cls}">${lb}</b></div><div class="day-r">${body}</div></div>`;
+  const f=Object.keys(soon).sort().reverse().map(k=>{ const n=Math.round((parseDate(k)-noon)/DAY_MS); return row(k,"d0",n?n===1?"내일 나가요":`${n}일 뒤`:"오늘 나가요",soon[k].map(x=>fixLine(x,all)).join("")); }).join("");
+  const l=Object.keys(days).sort().reverse().slice(0,HOME_DAYS).map(k=>row(k,"d"+parseDate(k).getDay(),dayName(k),mergeTransfers(days[k]).map(r=>lineHtml(r)).join(""))).join("");
+  return `<div style="margin-top:6px">${f}${l||empty("이번 달에는 아직 내역이 없어요.")}</div><button type="button" class="b-lk" onclick="allList()">내역 전체 보기</button>`;
+}
+function allList(){ searchQ=""; listOpen=null; listBy="day"; resetScope(); goTab("list"); }
+function resetScope(){ periodOffset=0; scope="current"; }
 function noLimBox(m){
   const ready=!ROWS_PARTIAL, can=ready&&suggestLimits(m).length;
-  return `<div class="nolim"><p>한도를 정하면 하루에 얼마까지 써도 되는지 여기에 나와요.</p>${
+  return `<div class="nolim"><p>예산을 정하면 하루에 얼마까지 써도 되는지 여기에 나와요.</p>${
     !ready?`<button type="button" class="wc-btn" disabled>지난 내역을 불러오는 중이에요</button>`
-    :can?`<button type="button" class="wc-btn" onclick="openSug('${jsq(m)}')">지난 두 주기 평균으로 정하기</button>`
+    :can?`<button type="button" class="wc-btn" onclick="openSug('${jsq(m)}')">지난 두 달 평균으로 정하기</button>`
     :`<button type="button" class="wc-btn" onclick="goTab('budget')">예산에서 정하기</button>`}</div>`;
 }
 /* 누적 지출 선 — 이번 주기는 실선, 지난 주기는 점선. 색은 하나뿐이라 선 모양과 이름표로 가른다 */
@@ -2920,14 +3227,14 @@ function homeChart(cur, prev, has, tip){
   const [ly,py]=has ? spots.find(([l,p],k)=>k===3 || !(hit(meX,l) || hit(pvX,p) || (side && Math.abs(l-p)<15))) : spots[0];
   const one=!mixedPeriods(), n=to-from+1;
   const L=one?"1일째":`${-from}일 전`, R=one?`${n}일째`:`${to}일 뒤`;
-  const say=`이번 주기 누적 지출 ${won(a)}${has?`. 지난 주기는 이맘때 ${won(b)}, 모두 ${won(last)}`:""}`;
+  const say=`이번 달 누적 지출 ${won(a)}${has?`. 지난달은 이맘때 ${won(b)}, 모두 ${won(last)}`:""}`;
   return `<svg class="ch" id="hmChart" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${say}" onpointerdown="pointChart(event)" onpointermove="pointChart(event)" onpointerleave="leaveChart(event)">
     <path d="M0 ${H-B}H${W}" stroke="var(--line-2)"/>
-    ${has?`<path d="${path(prev)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" stroke-linejoin="round"/>`:""}
-    <path d="${path(cur)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${has?`<path d="${path(prev)}" fill="none" stroke="var(--line-2)" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round" stroke-linejoin="round"/>`:""}
+    <path d="${path(cur)}" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
     <path id="hmCur" d="" stroke="var(--ink)" stroke-width="1"/>
-    <circle cx="${nx.toFixed(1)}" cy="${y(a).toFixed(1)}" r="5" fill="var(--ink)"/>
-    ${has?`<text x="${lastX.toFixed(1)}" y="${py.toFixed(1)}" text-anchor="end">지난 주기 ${wonMan(last)}</text>`:""}
+    <circle cx="${nx.toFixed(1)}" cy="${y(a).toFixed(1)}" r="7" fill="var(--yel)" stroke="var(--ink)" stroke-width="2.5"/>
+    ${has?`<text x="${lastX.toFixed(1)}" y="${py.toFixed(1)}" text-anchor="end">지난달 ${wonMan(last)}</text>`:""}
     <text class="ch-me" x="${(nx+(right?-9:9)).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${right?"end":"start"}">이번 ${wonMan(a)}</text>
     ${nx>66?`<text x="0" y="${H-7}">${L}</text>`:""}<text x="${Math.min(W-12,Math.max(12,nx)).toFixed(1)}" y="${H-7}" text-anchor="middle">오늘</text>${nx<W-66?`<text x="${W}" y="${H-7}" text-anchor="end">${R}</text>`:""}
   </svg><p class="ch-tip" id="hmTip">${tip}</p>`;
@@ -2936,7 +3243,7 @@ function chartTip(k){
   const {cur,prev,has}=_ch, a=cur.v[k-cur.from], b=prev.v[Math.min(k-prev.from, prev.v.length-1)];
   let d=k?`${Math.abs(k)}일 ${k<0?"전":"뒤"}`:"오늘";
   if(!mixedPeriods()){ const t=parseDate(todayStr()); t.setDate(t.getDate()+k); if(k) d=`${t.getMonth()+1}월 ${t.getDate()}일`; }
-  return k>0?`${d}${mixedPeriods()?"면":"이면"} 지난 주기에는 <b>${won(b)}</b>이었어요`:`${d}까지 <b>${won(a)}</b>${has?`, 지난 주기 <b>${won(b)}</b>`:""}`;
+  return k>0?`${d}${mixedPeriods()?"면":"이면"} 지난달에는 <b>${won(b)}</b>이었어요`:`${d}까지 <b>${won(a)}</b>${has?`, 지난달 <b>${won(b)}</b>`:""}`;
 }
 function pointChart(e){
   const s=$("hmChart"), M=s&&_ch&&s.getScreenCTM(); if(!M) return;
@@ -2948,71 +3255,108 @@ function pointChart(e){
 // 손가락은 떼도 값이 남는다(가려서 못 봤을 수 있다). 마우스는 나가면 처음 글로
 function leaveChart(e){ if(e.pointerType!=="mouse"||!_ch) return; $("hmCur").setAttribute("d",""); $("hmTip").innerHTML=_ch.tip; }
 
-/* ── 예산 ── 옛 분류 탭과 한도 탭을 합친 화면 */
+/* ── 예산 ── 월·분기·반기·년. '전체'는 부부가 함께 쓰는 예산이고 사람을 고르면 그 사람의 예산이다 */
 // 묶음별 쓴 돈. 결제수단별은 환불 입금에 결제수단이 없어 어디서 뺄지 알 수 없다 — 빼기 전 금액이다
-const spendBy = rows => catBy==="method" ? Object.fromEntries(Object.entries(aggCat(rows,"method")).map(([k,v])=>[k,v.exp])) : limitUsage(rows);
+const spendBy = (rows, by=catBy) => by==="method" ? Object.fromEntries(Object.entries(aggCat(rows,"method")).map(([k,v])=>[k,v.exp])) : limitUsage(rows);
 function toggleBud(k){ budOpen = budOpen===k ? null : k; renderKeepScroll(); }
-function budDrill(k){ scope="current"; drillTo(k); }
+/* 보고 있는 기간 — 첫 달 M0, 달 수 N, 지금이 들어 있는가 now */
+function budRange(f=memberFilter){
+  const N=BUD_N[budUnit], now=nowM(f), M0=budUnit==="m" ? now+periodOffset : (Math.floor(now/N)+budAt)*N;
+  return {N, M0, now:M0<=now&&now<M0+N};
+}
+function budTitle(f, M0, N){
+  if(N===12) return unitName("y",M0);
+  if(N>1) return `${Math.floor(M0/12)}년 ${unitName(budUnit,M0)} (${mNo(M0)}~${mNo(M0+N-1)}월)`;
+  const y=Math.floor(M0/12), nm=(y===new Date().getFullYear()?"":y+"년 ")+unitName("m",M0);
+  return mixedPeriods() ? `${nm} (각자 시작일부터)` : `${nm} (${periodAt(whoIs(f)[0],M0-curM(whoIs(f)[0])).label})`;
+}
+/* 그 묶음의 내역으로. 내역의 기간은 달 하나씩이라, 분기처럼 길거나 부부의 달이 서로 어긋난 날엔 범위를 따로 넘긴다 */
+function budDrill(k){
+  const {N,M0}=budRange(), f=memberFilter;
+  if(N>1 || whoIs(f).some(m=>curM(m)!==nowM(f))){ scope="range"; listRange={M0, N, label:budTitle(f,M0,N)}; } else scope="current";
+  listBy="day"; drillTo(k);
+}
 function openBudget(m, cat){
-  memberFilter=m; periodOffset=0; catBy="category"; budOpen=cat; goTab("budget");
+  memberFilter=m; periodOffset=0; budUnit="m"; catBy="category"; budOpen=cat; goTab("budget");
   const e=$("budOpen"); if(e&&e.scrollIntoView) e.scrollIntoView({block:"center"});
 }
+const barOf = (ms, a, base) => a.map((v,i)=>`<span class="l-bar c${Math.min(2,Math.max(0,MEMBERS.indexOf(ms[i])))}" style="width:${(v/base*100).toFixed(2)}%"></span>`).join("");
 function budMore(k, x){
+  const {f,N,M0,by}=x, nm=unitName(budUnit,M0), un=k==="미지정";
   let h=`<div class="b-more">`;
-  if(ROWS_PARTIAL) h+=`<p class="h-s">지난 주기 금액을 불러오는 중이에요.</p>`;
+  if(f===ALL) h+=`<span class="b-spl">${x.ms.map((m,i)=>`${esc(m)} ${wonMan(x.part(k).a[i])}`).join(", ")}</span>`;
+  if(N===1&&ROWS_PARTIAL) h+=`<p class="h-s">지난달 금액을 불러오는 중이에요.</p>`;
   else {
-    const rs=myRows().filter(r=>((x.byCat?r.category:r.method)||"미지정")===k), v=[-2,-1,0].map(z=>spendBy(periodRows(z,rs))[k]||0), mx=Math.max(1,...v);
-    h+=`<div class="b-hist">${v.map((a,i)=>`<div><span>${["2주기 전","1주기 전","이번"][i]}</span><span class="barw"><span class="bar" style="width:${(a/mx*100).toFixed(1)}%"></span></span><b>${wonMan(a)}</b></div>`).join("")}</div>`;
+    const S=N===1?M0-2:M0, us=N===1?monthUse(f,monthRows(f,S,3),by):x.use, v=us.map(o=>Object.values(o).reduce((s,u)=>s+(u[k]||0),0)), mx=Math.max(1,...v);
+    h+=`<div class="b-hist">${v.map((a,i)=>`<div><span>${mNo(S+i)}월</span><span class="barw"><span class="bar" style="width:${(a/mx*100).toFixed(1)}%"></span></span><b>${a?man(a):"없음"}</b></div>`).join("")}</div>`;
   }
-  if(x.one&&x.byCat&&x.now) h+=`<div class="l-edit"><input id="budLim" aria-label="${esc(k)} 한도" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="한도 (비우면 없앰)" value="${x.lims[k]?comma(x.lims[k]):""}" oninput="fmtNum(this)" onkeydown="if(event.key==='Enter')saveLimit('${jsq(memberFilter)}','${jsq(k)}')"><button type="button" onclick="saveLimit('${jsq(memberFilter)}','${jsq(k)}')">한도 저장</button></div>`;
-  if(k!=="미지정") h+=`<button type="button" class="b-go" onclick="budDrill('${jsq(k)}')">${esc(k)} 내역 보기</button>`;
-  return h+`</div>`;
+  if(by!=="method") h+=budEdit(k,x,nm);
+  return h+(un?"":`<button type="button" class="b-lk" onclick="budDrill('${jsq(k)}')">${esc(k)} 내역 보기</button>`)+`</div>`;
+}
+/* 예산 입력. 월에는 버튼이 둘(매달 / 이 달만), 분기·반기·년은 그 기간에만 저장한다 */
+function budEdit(k, x, nm){
+  const month=x.N===1, only=BUD_STATE==="ready", base=month&&(x.f!==ALL||only), v=x.B.lims[k], own=x.B.own[k], auto=x.B.auto[k], q=jsq(k);
+  if(!base&&!only) return x.f===ALL&&month ? "" : `<p class="h-s">분기·반기·년 예산을 따로 정하려면 위의 안내대로 표를 먼저 만들어주세요.</p>`;
+  return `<div class="l-edit"><input id="budLim" aria-label="${esc(k)} ${nm} 예산" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="${nm} 예산 (비우면 없앰)" value="${v?comma(v):""}" oninput="fmtNum(this)" onkeydown="if(event.key==='Enter')${base?"saveBase":"saveOnly"}('${q}')"><div>${
+    base?`<button type="button" onclick="saveBase('${q}')">매달 저장</button>`:""}${only?`<button type="button" class="o" onclick="saveOnly('${q}')">${month?`${nm}만 저장`:`${nm} 예산 저장`}</button>`:""}</div>
+    ${only?`<p class="h-s">${month ? own?`${nm}만 따로 정한 예산이에요.${auto?` 매달 예산은 ${wonMan(auto)}이에요.`:""}`:`매달 저장은 모든 달에, ${nm}만 저장은 이 달에만 써요.`
+      : own?`${nm} 예산을 따로 정했어요.${auto?` 달마다 정한 예산을 더하면 ${wonMan(auto)}이에요.`:""}`:`${auto?"달마다 정한 예산을 더한 값이에요. ":""}고치면 ${nm} 예산만 바뀌어요.`}</p>`:""}</div>${
+    own?`<button type="button" class="b-lk" onclick="saveOnly('${q}',0)">${auto?`${month?"매달 예산":"달마다 더한 값"} ${wonMan(auto)}으로 되돌리기`:"따로 정한 예산 없애기"}</button>`:""}`;
 }
 function budRow(k, x){
-  const u=x.use[k]||0, l=x.lims[k], open=budOpen===k;
-  let mid;
-  if(l){
-    const st=limState(u,l), j=x.now?limJudge(u,l,memberFilter):{kind:st==="over"?st:"ok", msg:limDone(u,l)};
-    mid=limBar(limPct(u,l), st, x.now?paceOf(memberFilter):null)+`<span class="b-sub ${j.kind}">${j.msg}</span>`;
-  } else mid=`<span class="b-sub in">${x.one?`전체의 ${x.tot?Math.round(u/x.tot*100):0}%`:esc(x.per.filter(p=>p[1][k]>0).map(p=>`${p[0]} ${wonMan(p[1][k])}`).join(", "))}</span>`;
-  return `<div class="b-w"${open?' id="budOpen"':""}><button type="button" class="b-row" aria-expanded="${open}" onclick="toggleBud('${jsq(k)}')"><span class="b-h"><span class="i-ic" aria-hidden="true">${x.byCat?icon(k):"💳"}</span><span class="b-nm">${esc(!x.byCat&&k==="미지정"?"결제수단 없음":k)}</span><span class="b-amt">${won(u)}${l?` <em>/ ${wonMan(l)}</em>`:""}</span></span>${mid}</button>${open?budMore(k,x):""}</div>`;
+  const {a,u,pace,proj}=x.part(k), l=x.B.lims[k]||0, open=budOpen===k, pub=isPub(k), base=l?Math.max(l,u):x.top;
+  const j=!u&&!l?{msg:"아직 안 썼어요"}:!l?{msg:`쓴 돈의 ${Math.round(u/x.all*100)}%`}:!x.now?{kind:u>l?"over":"", msg:limDone(u,l)}:limJudge(u,l,null,{pace,proj,pub,long:x.N>1,due:x.due[k]||0});
+  const tag=x.B.own[k]?"따로 정함":k===PUB&&x.f===ALL?PUB_OF.join(", "):"";
+  return `<div class="b-w"${open?' id="budOpen"':""}><button type="button" class="b-row" aria-expanded="${open}" onclick="toggleBud('${jsq(k)}')"><span class="i-ic" aria-hidden="true">${x.by==="method"?"💳":icon(k)}</span><span class="b-bd"><span class="b-h"><span class="b-nm">${esc(x.by==="method"&&k==="미지정"?"결제수단 없음":k)}${tag?` <small>${tag}</small>`:""}</span><span class="b-amt">${x.N>1?wonMan(u):won(u)}${l?`<em> / ${wonMan(l)}</em>`:""}</span></span><span class="l-track" aria-hidden="true"><span class="l-bar-w">${barOf(x.ms,a,base)}</span>${l&&x.now?`<span class="l-pace" style="left:${(pace*l/base*100).toFixed(1)}%"></span>`:""}</span><span class="b-sub ${j.kind||""}">${j.msg}</span></span></button>${open?budMore(k,x):""}</div>`;
+}
+/* 달마다 쓴 돈 — 점선이 한 달 평균 예산, 넘은 달은 빨강, 진행 중인 달은 노랑 */
+function budCols(x, ks, lim){
+  const {N,M0}=x, v=x.use.map(o=>Object.values(o).reduce((s,u)=>s+ks.reduce((t,k)=>t+(u[k]||0),0),0)), avg=lim/N, mx=Math.max(1,...v,avg)*1.02, y=N===12, cur=nowM(x.f);
+  return `<div class="mc-t">달마다 쓴 돈<small>${lim?`점선은 한 달 평균 예산 ${wonMan(avg)}`:y?"단위 만원":""}</small></div><div class="mc${y?" y":""}" role="img" aria-label="${v.map((a,i)=>`${mNo(M0+i)}월 ${won(a)}`).join(", ")}">${lim?`<i style="bottom:${Math.round(avg/mx*98)}px"></i>`:""}${
+    v.map((a,i)=>`<div class="${lim&&a>avg?"over":M0+i===cur?"now":""}"><span>${M0+i>cur?"":y?Math.round(a/1e4):man(a)}</span><b style="height:${Math.round(a/mx*98)}px"></b></div>`).join("")}</div><div class="mc-n${y?" y":""}">${v.map((_,i)=>`<span>${mNo(M0+i)}${y?"":"월"}</span>`).join("")}</div>`;
 }
 function viewBudget(){
   if(!MEMBERS.length) return `<div class="sec">${empty("설정에서 멤버를 추가해주세요.")}</div>`;
-  const one=memberFilter!=="전체", m=memberFilter, byCat=catBy!=="method", now=!periodOffset;
-  const rows=periodRows(periodOffset), use=spendBy(rows), net=netSplit(rows), lims=one&&byCat?limitsOf(m):{};
-  const x={one, byCat, now, use, lims, tot:Object.values(use).reduce((s,v)=>s+v,0), per:one?null:MEMBERS.map(p=>[p,spendBy(rows.filter(r=>r.member===p))])};
-  const lk=Object.keys(lims).sort((a,b)=>(use[b]||0)/lims[b]-(use[a]||0)/lims[a]);
-  const rest=Object.keys(use).filter(k=>!lims[k]&&use[k]>0).sort((a,b)=>use[b]-use[a]);
-
-  let h=memberFilterPills()+periodNav(false)+segBar([["category","카테고리별"],["method","결제수단별"]],catBy,"setCatBy")+`<div class="sec"><div class="hero s">`;
-  if(lk.length){
-    const b=budgetOf(m,periodOffset), p=periodProgress(m);
-    h+=`<span class="h-l">한도를 정한 ${lk.length}개</span><div class="h-v">${comma(b.used)}<small>원 쓰고 ${wonMan(Math.abs(b.rest))} ${b.rest<0?"넘음":"남음"}</small></div>`
-      +limBar(limPct(b.used,b.lim), limState(b.used,b.lim), now?paceOf(m):null)
-      +`<p class="h-s">${now?`세로선이 오늘(${p.day}/${p.len}일째)이에요. 막대가 선을 넘으면 평소보다 빨리 쓰는 중이에요.`:"지금 한도 기준으로 비교했어요."}${b.wait?` 아직 안 나간 고정 지출 ${wonMan(b.wait)}은 빼기 전이에요.`:""}</p>`;
-  } else h+=`<span class="h-l">쓴 돈</span><div class="h-v">${comma(net.expTot)}<small>원</small></div>`;
-  if(!byCat&&x.tot!==net.expTot) h+=`<p class="h-s">결제수단별은 환불을 빼기 전 금액이라 다 더하면 위의 쓴 돈보다 많아요.</p>`;
-  h+=`</div>`;
-  const can=one&&byCat&&now?suggestLimits(m):[];
-  if(can.length) h+=`<div class="nolim"><p>${can.slice(0,3).map(c=>esc(c[0])).join(", ")}${can.length>3?` 등 ${can.length}개`:""}에 아직 한도가 없어요.</p><button type="button" class="wc-btn" onclick="openSug('${jsq(m)}')">지난 두 주기 평균으로 정하기</button></div>`;
-  // 한도 있는 것(많이 찬 순) → 없는 것(많이 쓴 순)
-  h+=`<div class="b-rows">${[...lk,...rest].map(k=>budRow(k,x)).join("")}</div>`;
-  if(one&&byCat&&now){
-    // 아직 안 쓴 카테고리에도 한도를 정할 수 있어야 한다. 돈이 들어오기만 하는 카테고리(월급 등)는 뺀다
-    const kinds={}; ROWS.forEach(r=>{ if(r.member===m) (kinds[r.category]=kinds[r.category]||{})[r.type]=1; });
-    const none=catsOf(m).filter(k=>!lims[k]&&!(use[k]>0)&&!(kinds[k]&&kinds[k]["입금"]&&!kinds[k]["지출"]));
+  const f=memberFilter, ms=whoIs(), {N,M0,now}=budRange(), by=catBy, byCat=by!=="method", months=monthRows(f,M0,N), use=monthUse(f,months,by);
+  const sum={}; ms.forEach(m=>{ const o=sum[m]={}; use.forEach(u=>Object.entries(u[m]).forEach(([k,v])=>o[k]=(o[k]||0)+v)); });   // 기간 전체를 {사람:{묶음:금액}} 하나로
+  const B=byCat?budFor(f,budUnit,M0):{lims:{},auto:{},own:{}}, lims=B.lims, used=[...new Set(ms.flatMap(m=>Object.keys(sum[m])))], memo={};
+  const part=k=>memo[k]||(memo[k]=budParts(k,sum,M0,N,f)), u=k=>part(k).u, add=(ks,g)=>ks.reduce((s,k)=>s+g(k),0);
+  const lk=Object.keys(lims).sort((a,b)=>u(b)/lims[b]-u(a)/lims[a]), rest=used.filter(k=>!lims[k]).sort((a,b)=>u(b)-u(a));
+  const x={f, ms, N, M0, now, by, use, B, part, all:Math.max(1,add(used,u)), top:Math.max(1,...used.map(u)), due:now?fixDue(f,nowM(f)):{}};
+  // 가장 오래된 내역보다 앞으로는 가지 않는다(부분 로드 중엔 어디까지인지 모른다)
+  const old=ms.map(m=>{ for(let i=ROWS.length-1;i>=0;i--) if(ROWS[i].member===m) return monthOf(billingPeriod(m,parseDate(ROWS[i].date))); return Infinity; });
+  let h=segBar(BUD_UNITS,budUnit,"setBudUnit","기간 단위")+navRow(budTitle(f,M0,N),"moveBud",!ROWS_PARTIAL&&M0<=Math.min(...old),M0+N>nowM(f),"","resetBud()")+`<div class="sec">`;
+  const lim=add(lk,k=>lims[k]), spent=add(lk,u), left=lim-spent, etc=add(rest,u), dues=add(lk,k=>x.due[k]||0);
+  if(lim) h+=`<h2 class="big${left<0?" r":""}">${won(Math.abs(left))} ${left<0?"넘었어요":now?"남았어요":"남겼어요"}</h2><p class="big-s">예산 ${wonMan(lim)} 중 ${wonMan(spent)} 썼어요.${etc?` 예산을 안 정한 지출은 ${wonMan(etc)}이에요.`:""}${dues?` 곧 나갈 고정 지출은 ${wonMan(dues)}이에요.`:""}${!now?" 지금 정해 둔 예산으로 견줬어요.":""}</p>`;
+  else h+=`<h2 class="big">${won(etc)} 썼어요</h2><p class="big-s">${byCat?"아직 정한 예산이 없어요.":"결제수단마다 쓴 돈이에요."}</p>`;
+  if(!byCat&&etc!==netSum(months)) h+=`<p class="h-s">결제수단별은 돌려받은 돈을 빼기 전 금액이라 카테고리별보다 많아요.</p>`;
+  ms.filter(m=>now&&curM(m)>=M0+N).forEach(m=>h+=`<p class="h-s">${esc(m)}의 ${mNo(curM(m))}월이 먼저 시작됐어요. 새로 쓴 돈은 ${mNo(curM(m))}월 예산에 들어가요.</p>`);
+  if(f===ALL||lim&&now) h+=`<div class="lgd">${f===ALL?ms.map((m,i)=>`<span><i class="c${Math.min(2,i)}"></i>${esc(m)}</span>`).join(""):""}${lim&&now?`<span><i class="t"></i>오늘${N===1&&f!==ALL?` (${periodProgress(f).len}일 중 ${periodProgress(f).day}일째)`:""}</span>`:""}</div>`;
+  if(N>1) h+=budCols(x, lk.length?lk:rest, lim);
+  h+=`<div style="margin:14px 0 10px">${seg([["category","카테고리별"],["method","결제수단별"]],catBy,"setCatBy","예산 묶는 방식")}</div>`;
+  if(byCat&&BUD_STATE==="missing"&&(f===ALL||N>1)) h+=budInstall();
+  // 예산 있는 것(많이 찬 순) → 없는 것(많이 쓴 순)
+  h+=[...lk,...rest].map(k=>budRow(k,x)).join("");
+  const can=byCat&&now&&N===1&&(f!==ALL||BUD_STATE==="ready")?suggestLimits(f):[];
+  if(can.length) h+=`<div class="nolim"><p>${can.slice(0,3).map(c=>esc(c[0])).join(", ")}${can.length>3?` 등 ${can.length}개`:""}에 아직 예산이 없어요.</p><button type="button" class="wc-btn" onclick="openSug('${jsq(f)}')">지난 두 달 평균으로 정하기</button></div>`;
+  if(byCat&&now){
+    // 아직 안 쓴 카테고리에도 예산을 정할 수 있어야 한다. 돈이 들어오기만 하는 카테고리(월급 등)는 뺀다
+    const kinds={}; ROWS.forEach(r=>{ if(ms.includes(r.member)){ const k=budKey(f,r.category); (kinds[k]=kinds[k]||{})[r.type]=1; } });
+    const none=[...new Set(ms.flatMap(catsOf).map(c=>budKey(f,c)))].filter(k=>!lims[k]&&!u(k)&&!(kinds[k]&&kinds[k]["입금"]&&!kinds[k]["지출"]));
     if(none.length){
       h+=`<div class="sec-t">아직 안 쓴 카테고리</div>`;
       if(none.includes(budOpen)) h+=budRow(budOpen,x);
-      h+=`<div class="b-none">${none.filter(k=>k!==budOpen).map(k=>pill(false,`toggleBud('${jsq(k)}')`,k)).join("")}</div>`;
+      h+=`<div class="b-none">${none.filter(k=>k!==budOpen).map(k=>pill(`toggleBud('${jsq(k)}')`,k)).join("")}</div>`;
     }
   }
-  const inc=byCat?Object.entries(net.inc).sort((a,b)=>b[1]-a[1]):[];
-  if(inc.length) h+=`<div class="sec-t">들어온 돈<small>${won(net.incTot)}</small></div>`+inc.map(([k,v])=>`<button type="button" class="item" onclick="budDrill('${jsq(k)}')"><span class="i-ic" aria-hidden="true">${icon(k)}</span><span class="i-bd"><span class="i-t">${esc(k)}</span></span><span class="i-amt g">+${won(v)}</span></button>`).join("");
-  if(!lk.length&&!rest.length&&!inc.length&&!(one&&byCat&&now)) h+=empty("이 주기에는 내역이 없어요.");
+  const got={}; months.forEach(o=>Object.values(o).forEach(rs=>Object.entries(netSplit(rs).inc).forEach(([k,v])=>got[k]=(got[k]||0)+v)));
+  const inc=byCat?Object.entries(got).sort((a,b)=>b[1]-a[1]):[];
+  if(inc.length) h+=`<div class="sec-t">들어온 돈<span class="g">+${won(inc.reduce((s,x)=>s+x[1],0))}</span></div>`+inc.map(([k,v])=>`<button type="button" class="item" onclick="budDrill('${jsq(k)}')"><span class="i-ic" aria-hidden="true">${icon(k)}</span><span class="i-bd"><span class="i-t">${esc(k)}</span></span><span class="i-amt g">+${won(v)}</span></button>`).join("");
+  if(!lk.length&&!rest.length&&!inc.length&&!(byCat&&now)) h+=empty("이 기간에는 내역이 없어요.");
   return h+`</div>`;
 }
+const netSum = months => months.reduce((s,o)=>s+Object.values(o).reduce((t,rs)=>t+netSplit(rs).expTot,0),0);
+const budInstall = () => `<div class="nolim"><p>부부 예산과 기간별 예산을 저장할 표가 아직 없어요. Supabase 대시보드의 SQL Editor에서 아래를 한 번만 실행해주세요.</p><pre class="fx-sql">${esc(BUDGETS_DDL)}</pre><button type="button" class="wc-btn" onclick="copyDDL(BUDGETS_DDL)">SQL 복사</button></div>`;
 
 /* ── 분석 › 지출 ── 결론 한 문장 → 어디서 달라졌나 → 주기별 막대 → 평소보다 컸던 지출 */
 const AN_PERIODS = 3, DIFF_MAX = 6;
@@ -3045,34 +3389,50 @@ function spendDiff(){
 function viewAnalysis(){
   if(!MEMBERS.length) return `<div class="sec">${empty("설정에서 가족을 추가해주세요.")}</div>`;
   const x=spendDiff(), cmp=x.has&&!x.early, top=x.rows.find(r=>Math.sign(r.d)===Math.sign(x.diff));
-  let say, sub;
-  if(!x.cur&&!(cmp&&x.prev)){ say="이번 주기에는 아직 지출이 없어요."; sub=""; }
-  else if(!x.has){ say=`이번 주기에 ${wonMan(x.cur)} 썼어요.`; sub="지난 주기 기록이 없어서 아직 비교할 수 없어요."; }
-  else if(x.early){ say="아직 비교하기 일러요."; sub=`이번 주기 ${x.prog.day}일째, 지금까지 ${wonMan(x.cur)} 썼어요. ${Math.ceil(x.prog.len*PACE_MIN)}일째부터 지난 주기와 비교해요.`; }
-  else if(!x.diff){ say="지난 주기 이맘때와 똑같이 썼어요."; sub=`지금까지 ${wonMan(x.cur)}이에요.`; }
-  else { say=`지난 주기 이맘때보다 ${wonMan(Math.abs(x.diff))} ${x.diff>0?"더":"덜"} 썼어요. ${esc(top.k)}에서 가장 많이 ${x.diff>0?"늘었어요":"줄었어요"}.`; sub=""; }
-  let h=`<div class="sec"><h2 class="say">${say}</h2>${sub?`<p class="h-s">${sub}</p>`:""}`;
-  if(cmp&&x.rows.length) h+=diffList(x);
-  h+=`<div class="sec-t">주기별 지출</div>`+periodBars(x)+(mixedPeriods()?`<p class="h-s">사람마다 주기 시작일이 달라서 날짜는 ${esc(x.ref)} 기준이에요. 금액은 각자의 주기로 셌어요.</p>`:"");
   // 고정 지출은 해마다·달마다 크게 나가는 게 당연하다 — 홈과 같은 규칙으로 짝지어 뺀다(이름만 보고 빼면 비슷한 이름의 진짜 튄 지출이 숨는다)
   const skip=new Set();
   MEMBERS.forEach(m=>{ const fs=FIXED.filter(f=>f.member===m); if(fs.length) x.by.forEach(rs=>Object.values(pairFixed(fs, rs.filter(r=>r.member===m))).forEach(r=>skip.add(r.id))); });
+  let say, sub;
+  if(!x.cur&&!(cmp&&x.prev)){ say="이번 달에는 아직 지출이 없어요"; sub=""; }
+  else if(!x.has){ say=`이번 달에 ${wonMan(x.cur)} 썼어요`; sub="지난달 기록이 없어서 아직 비교할 수 없어요."; }
+  else if(x.early){ say="지난달과 비교하기엔 일러요"; sub=`이번 달 ${x.prog.day}일째, 지금까지 ${wonMan(x.cur)} 썼어요. ${Math.ceil(x.prog.len*PACE_MIN)}일째부터 비교해요.`; }
+  else if(!x.diff){ say="지난달 이맘때와 똑같이 썼어요"; sub=`지금까지 ${wonMan(x.cur)}이에요.`; }
+  else { say=`지난달 이맘때보다 ${wonMan(Math.abs(x.diff))} ${x.diff>0?"더":"덜"} 썼어요`; sub=`${esc(top.k)}에서 가장 많이 ${x.diff>0?"늘었어요":"줄었어요"}.`; }
+  let h=`<div class="sec">${weekBars(x.by[AN_PERIODS-1].filter(r=>r.type!=="입금"&&!isNeutral(r)&&!PUB_OF.includes(r.category)&&!skip.has(r.id)))}<div class="sec-t">${say}</div>${sub?`<p class="h-s">${sub}</p>`:""}`;
+  if(cmp&&x.rows.length) h+=diffList(x);
   const big=bigSpends(x.by.flat(), skip);
-  h+=`<div class="sec-t">평소보다 컸던 지출</div>`;
-  return h+(big.length?big.map(r=>rowHtml(r,`${dayLabel(r.date)}, 평소의 ${r.ratio<10?r.ratio.toFixed(1):Math.round(r.ratio)}배`)).join(""):`<p class="h-s pad">크게 튄 지출이 없어요.</p>`)+`</div>`;
+  h+=`<div class="sec-t">평소보다 컸던 지출</div>`+(big.length?big.map(r=>rowHtml(r,`${dayLabel(r.date)}, 평소의 ${r.ratio<10?r.ratio.toFixed(1):Math.round(r.ratio)}배`)).join(""):`<p class="h-s">석 달 동안 크게 튄 지출이 없어요.</p>`);
+  return h+`<div class="sec-t">언제 크게 썼는지 석 달을 나란히</div>`+dotMonths(x)+(mixedPeriods()?`<p class="h-s pad">사람마다 시작일이 달라서 금액은 각자의 달로 셌어요.</p>`:"")+`</div>`;
 }
-/* 가운데가 '지난 주기와 같음'. 오른쪽으로 갈수록 더, 왼쪽으로 갈수록 덜 썼다. 줄을 누르면 그 카테고리의 내역으로 */
+/* 요일별 쓴 돈 — 가장 많이 쓴 요일이 노랑 */
+function weekBars(rows){
+  const w=[0,0,0,0,0,0,0]; rows.forEach(r=>w[parseDate(r.date).getDay()]+=r.amount);
+  const mx=Math.max(...w), b=w.indexOf(mx); if(!mx) return "";
+  return `<h2 class="big" style="margin-top:14px">${DOW[b]}요일에\n가장 많이 썼어요</h2><p class="big-s">이번 달 ${DOW[b]}요일에만 ${wonMan(mx)}이에요. 고정비와 경조사, 고정 지출은 뺐어요.</p>
+    <div class="wk wk-b" role="img" aria-label="${w.map((v,i)=>`${DOW[i]}요일 ${won(v)}`).join(", ")}">${w.map((v,i)=>`<div>${v?man(v):"없음"}<i class="${i===b?"top":"d"+i}" style="height:${Math.round(v/mx*122)}px"></i></div>`).join("")}</div><div class="wk" aria-hidden="true">${DOW.map((d,i)=>`<span class="wk-n d${i}">${d}</span>`).join("")}</div>`;
+}
+/* 위 막대가 이번 달, 아래 옅은 막대가 지난달 이맘때. 줄을 누르면 그 카테고리의 내역으로 */
 function diffList(x){
-  const top=x.rows.slice(0,DIFF_MAX), rest=x.rows.slice(DIFF_MAX), sum=rest.reduce((s,r)=>s+r.d,0), mx=Math.max(1,...top.map(r=>Math.abs(r.d)),Math.abs(sum));
-  const sign=d=>`${d>0?"+":d<0?"-":""}${wonMan(Math.abs(d))}`;
-  const bar=d=>`<span class="df-x" aria-hidden="true"><i class="${d<0?"dn":"up"}" style="width:${(Math.abs(d)/mx*50).toFixed(1)}%"></i></span>`;
-  let h=`<div class="sec-t">어디서 달라졌나<small>${mixedPeriods()?"각자 오늘까지 비교":`${x.prog.day}일째까지 비교`}</small></div>`;
-  top.forEach(r=>h+=`<button type="button" class="df" onclick="diffDrill('${jsq(r.k)}')" aria-label="${esc(r.k)}, 지난 주기 이맘때 ${won(r.a)}, 이번 ${won(r.b)}, ${won(Math.abs(r.d))} ${r.d>0?"늘었어요":"줄었어요"}"><span class="df-n">${esc(r.k)}</span>${bar(r.d)}<span class="df-d">${sign(r.d)}</span></button>`);
-  if(rest.length) h+=`<div class="df"><span class="df-n">그 밖에 ${rest.length}곳</span>${bar(sum)}<span class="df-d">${sign(sum)}</span></div>`;
-  return h;
+  const top=x.rows.slice(0,DIFF_MAX), rest=x.rows.slice(DIFF_MAX);
+  if(rest.length) top.push(rest.reduce((s,r)=>({k:s.k, a:s.a+r.a, b:s.b+r.b, d:s.d+r.d}), {k:`그 밖에 ${rest.length}곳`,a:0,b:0,d:0}));
+  const mx=Math.max(1,...top.map(r=>Math.max(r.a,r.b))), pc=v=>`style="width:${(v/mx*100).toFixed(1)}%"`;
+  return `<div class="lgd" style="padding:4px 0 8px"><span><i style="background:var(--ink)"></i>이번 달</span><span><i style="background:var(--line)"></i>지난달 ${mixedPeriods()?"이맘때":`${x.prog.day}일째까지`}</span></div>`+top.map((r,i)=>{
+    const in_=`<span class="df-n">${esc(r.k)}</span><span class="df-x" aria-hidden="true"><i ${pc(r.b)}></i><i ${pc(r.a)}></i></span><span class="df-v">${r.b?man(r.b):"없음"}</span><span class="df-d ${r.d>0?"up":r.d<0?"dn":""}">${r.d?(r.d>0?"+":"-")+man(Math.abs(r.d)):"같음"}</span>`;
+    return i===DIFF_MAX ? `<div class="df">${in_}</div>` : `<button type="button" class="df" onclick="diffDrill('${jsq(r.k)}')" aria-label="${esc(r.k)}, 지난달 이맘때 ${won(r.a)}, 이번 달 ${won(r.b)}, ${won(Math.abs(r.d))} ${r.d>0?"늘었어요":"줄었어요"}">${in_}</button>`; }).join("");
 }
-// 이번 주기에 안 쓴 카테고리는 지난 주기를 연다 — 빈 목록으로 보내면 왜 줄었는지 알 수 없다
-function diffDrill(k){ scope="current"; periodOffset=periodRows(0).some(r=>r.category===k&&r.type==="지출")?0:-1; drillTo(k); }
+/* 석 달을 점으로 — 점의 넓이가 그날 쓴 돈, 색은 요일. 아래 금액은 돌려받은 돈을 뺀 그 달의 지출이다 */
+function dotMonths(x){
+  const ms=whoIs(), n=AN_PERIODS-1, days=x.by.map(rs=>{ const o={}; rs.forEach(r=>{ if(r.type!=="입금"&&!isNeutral(r)) o[r.date]=(o[r.date]||0)+r.amount; }); return o; });
+  const mx=Math.max(1,...days.flatMap(o=>Object.values(o)));
+  return `<div class="tri">${days.map((o,i)=>{
+    const ps=ms.map(m=>periodAt(m,i-n)), d=new Date(Math.min(...ps.map(p=>p.sT))), e=ymd(new Date(Math.max(...ps.map(p=>p.eT)))); d.setHours(12);
+    let g=""; for(let j=d.getDay();ymd(d)<=e;d.setDate(d.getDate()+1),j++){ const v=o[ymd(d)]||0, w=d.getDay();
+      g+=`<circle cx="${(9+j%7*14.6).toFixed(1)}" cy="${8+Math.floor(j/7)*17}" r="${v?Math.max(2.2,8*Math.sqrt(v/mx)).toFixed(1):1.4}" fill="var(--${!v?"dim":w?w===6?"inc":"ink":"exp"})"/>`; }
+    const none=!x.by[i].some(r=>!isNeutral(r));
+    return `<div><span class="num">${mNo(Math.min(...ps.map(monthOf)))}월</span><svg viewBox="0 0 106 106" aria-hidden="true">${g}</svg><b>${none?"기록 없음":wonMan(x.nets[i].expTot)}</b>${i===n?"<small>진행 중</small>":""}</div>`; }).join("")}</div>`;
+}
+// 이번 달에 안 쓴 카테고리는 지난 주기를 연다 — 빈 목록으로 보내면 왜 줄었는지 알 수 없다
+function diffDrill(k){ scope="current"; periodOffset=periodRows(0).some(r=>r.category===k&&r.type==="지출")?0:-1; listBy="day"; drillTo(k); }
 
 /* ── 막대 그림 ── 색을 CSS 변수로 바로 써서 어두운 화면으로 바뀌면 저절로 따라간다(캔버스처럼 다시 그릴 필요가 없다) */
 const chartW = () => Math.max(240, ($("main").clientWidth||390)-40);
@@ -3084,18 +3444,10 @@ function colChart(items){
   const W=chartW(), H=176, B=26, T=24, slot=W/items.length, bw=Math.min(44,Math.floor(slot*.62)), mx=Math.max(1,...items.map(t=>t.v));
   const val=v=>slot<72?wonMan(v).replace("만원","만"):wonMan(v);
   return `<svg class="ch" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${items.map(t=>`${t.lb} ${t.none?"기록 없음":won(t.v)}`).join(", ")}">
-    <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H7V7H0Z" fill="var(--fill-2)"/><path d="M1.5 0V7" stroke="var(--ink-2)" stroke-width="3"/></pattern></defs>
     ${items.map((t,i)=>{ const cx=slot*(i+.5), h=t.v/mx*(H-B-T), y=H-B-h;
       return `${t.v>0?`<path d="${colPath(Math.round(cx-bw/2), y, bw, h)}" fill="${t.fill}"/>`:""}<text class="${t.none?"ch-x":"ch-me ch-n"}" x="${cx.toFixed(1)}" y="${(y-8).toFixed(1)}" text-anchor="middle">${t.none?"기록 없음":val(t.v)}</text><text class="ch-x" x="${cx.toFixed(1)}" y="${H-7}" text-anchor="middle">${t.lb}</text>`; }).join("")}
     <path d="M0 ${H-B}H${W}" stroke="var(--line-2)"/>
   </svg>`;
-}
-/* 주기별 지출 — 이번 주기는 아직 안 끝났으므로 빗금과 글자로 가른다(다 찬 주기처럼 칠하면 '뚝 떨어졌다'로 읽힌다).
-   빗금은 SVG pattern 이다 — CSS 그라디언트는 디자인 규칙이 금지한다 */
-function periodBars(x){
-  const n=AN_PERIODS-1, ps=recentPeriods(AN_PERIODS, x.ref);
-  return colChart(x.nets.map((v,i)=>({v:v.expTot, none:i<n&&!x.by[i].some(r=>!isNeutral(r)), fill:i===n?"url(#hatch)":"var(--ink-2)",
-    lb:i===n?"이번 (진행 중)":`${ps[i].start.getMonth()+1}/${ps[i].start.getDate()}부터`})));
 }
 
 /* ── 연말정산: 신용/체크/현금 사용 전략 ──
@@ -3403,15 +3755,15 @@ function rpWhere(x, off){
   const rows=on.slice(0,cut).concat(rest.length?[{a:sum(c=>c.a), avg:x.rec.length?sum(c=>c.avg):null, n:rest.length}]:[]), mx=Math.max(1,...rows.map(c=>Math.max(c.a,c.avg||0)));
   const say=c=>{ const d=c.a-c.avg; return !c.avg?"지난 주기들에는 없던 지출이에요":Math.abs(d)<Math.max(10000,c.avg*.1)?"평균과 비슷해요":`평균보다 ${rpMore(d)} 썼어요`; };
   const row=c=>{ const go=off!=null&&!c.n, tag=go?"button":"div";
-    return `<div class="b-w"><${tag}${go?` type="button" onclick="rpDrill('${jsq(c.k)}',${off})"`:""} class="b-row"><span class="b-h"><span class="b-nm">${c.n?`그 밖에 ${c.n}곳`:esc(c.k)}</span><span class="b-amt">${wonMan(c.a)} <em>${Math.round(c.a/x.net.expTot*100)}%</em></span></span><span class="rp-b" aria-hidden="true"><i style="width:${(c.a/mx*100).toFixed(1)}%"></i>${c.avg==null?"":`<span class="l-pace" style="left:${(c.avg/mx*100).toFixed(1)}%"></span>`}</span>${c.avg==null?"":`<span class="b-sub">${say(c)}</span>`}</${tag}></div>`; };
+    return `<div class="b-w"><${tag}${go?` type="button" onclick="rpDrill('${jsq(c.k)}',${off})"`:""} class="b-row"><span class="b-bd"><span class="b-h"><span class="b-nm">${c.n?`그 밖에 ${c.n}곳`:esc(c.k)}</span><span class="b-amt">${wonMan(c.a)} <em>${Math.round(c.a/x.net.expTot*100)}%</em></span></span><span class="rp-b" aria-hidden="true"><i style="width:${(c.a/mx*100).toFixed(1)}%"></i>${c.avg==null?"":`<span class="l-pace" style="left:${(c.avg/mx*100).toFixed(1)}%"></span>`}</span>${c.avg==null?"":`<span class="b-sub">${say(c)}</span>`}</span></${tag}></div>`; };
   const gone=x.cats.filter(c=>!c.a&&c.avg>=10000).slice(0,3);
   return `<div class="sec-t">어디에 썼나</div><p class="h-s">${x.rec.length?`막대는 이 주기에 쓴 돈, 세로선은 지난 ${x.rec.length}주기 평균이에요.`:""}${off!=null?" 줄을 누르면 내역이 나와요.":""}</p>`+rows.map(row).join("")
     +(gone.length?`<p class="h-s pad">이 주기에 안 쓴 곳: ${gone.map(c=>`${esc(c.k)}(평균 ${wonMan(c.avg)})`).join(", ")}</p>`:"");
 }
 function rpLimits(x, m){
   const lims=limitsOf(m), use=limitUsage(x.cur), ks=Object.keys(lims).sort((a,b)=>(use[b]||0)/lims[b]-(use[a]||0)/lims[a]);
-  return ks.length?`<div class="sec-t">한도를 지켰나<small>지금 한도 기준</small></div>`+ks.map(k=>{ const u=use[k]||0, l=lims[k], st=limState(u,l);
-    return `<div class="b-w"><div class="b-row"><span class="b-h"><span class="b-nm">${esc(k)}</span><span class="b-amt">${wonMan(u)} <em>/ ${wonMan(l)}</em></span></span>${limBar(limPct(u,l),st,null)}<span class="b-sub ${st==="over"?st:""}">${limDone(u,l)}</span></div></div>`; }).join(""):"";
+  return ks.length?`<div class="sec-t">예산을 지켰나<small>지금 예산 기준</small></div>`+ks.map(k=>{ const u=use[k]||0, l=lims[k], st=limState(u,l);
+    return `<div class="b-w"><div class="b-row"><span class="b-bd"><span class="b-h"><span class="b-nm">${esc(k)}</span><span class="b-amt">${wonMan(u)} <em>/ ${wonMan(l)}</em></span></span>${limBar(limPct(u,l),st,null)}<span class="b-sub ${st==="over"?st:""}">${limDone(u,l)}</span></span></div></div>`; }).join(""):"";
 }
 // 일주일씩 — 빈 주는 안 쓴 게 아니라 안 적은 것일 수 있어 '기록 없음'이라고 적는다
 function rpWhen(x){
@@ -3660,24 +4012,25 @@ function dayLabel(s){
   return `${y===new Date().getFullYear()?"":y+"년 "}${m}월 ${d}일`;
 }
 // 계좌를 누르면 그 계좌의 내역 전체로
-function drillAcct(a){ scope="all"; periodOffset=0; drillTo(a); }
+function drillAcct(a){ scope="all"; periodOffset=0; listBy="day"; drillTo(a); }
 function viewAccount(){
   // 잔액엔 이동·잔액 맞추기가 들어간다(실제 계좌에 있는 돈). 전체 기간의 수입·지출 합계는 내역의 '전체 기간'에 있다
-  const all=memberFilter==="전체", list=accountList();
-  let h=`${memberFilterPills()}<div class="sec">${orphanBanner()}
-    <div class="hero"><span class="h-l">${all?"모든 계좌":esc(memberFilter)+" 계좌"} 합계</span><div class="h-v">${comma(list.reduce((s,x)=>s+x.bal,0))}<small>원</small></div></div>
-    <div class="sec-t">계좌</div>`;
-  if(!list.length) h+=empty("설정에서 계좌를 추가해주세요.");
-  list.forEach(({m,a,bal:b,fit})=>{
-    h+=`<div class="acard"><button type="button" class="a-go" onclick="drillAcct('${jsq(a)}')"><span class="a-nm">${esc(a)}</span><span class="a-sub">${all?esc(m)+", ":""}${fit?`${mdLabel(fit)}에 맞췄어요`:"아직 맞춘 적 없어요"}</span></button>
+  const all=memberFilter===ALL, list=accountList(), sum=l=>l.reduce((s,x)=>s+x.bal,0);
+  let h=`${MEMBERS.length>1?segBar([ALL,...MEMBERS],memberFilter,"setMemberFilter","누구 계좌"):""}<div class="sec">${orphanBanner()}
+    <div class="hero"><span class="h-l">${all?"모든 계좌":esc(memberFilter)+" 계좌"} 합계</span><div class="h-v">${comma(sum(list))}<small>원</small></div></div>`;
+  if(!list.length) return h+empty("설정에서 계좌를 추가해주세요.")+`</div>`;
+  const card=({m,a,bal:b,fit})=>{ const open=!!bal&&bal.m===m&&bal.a===a;
+    return `<div class="acard"><div class="a-row"><button type="button" class="a-go" onclick="drillAcct('${jsq(a)}')"><span class="a-nm">${esc(a)}</span><span class="a-sub">${fit?`${mdLabel(fit)}에 맞췄어요`:"아직 맞춘 적 없어요"}</span></button>
       <span class="a-bal">${won(b)}</span>
-      <button type="button" class="a-fit" aria-label="${esc(a)} 잔액 맞추기" onclick="openBal('${jsq(m)}','${jsq(a)}')">맞추기</button></div>`;
-  });
-  return h+`<p class="h-s pad">은행 앱의 실제 잔액을 적으면 차이만큼 저절로 맞춰줘요. 이 조정은 수입·지출에 넣지 않아요.</p></div>`;
+      <button type="button" class="a-fit" aria-label="${esc(a)} 잔액 맞추기" aria-expanded="${open}" onclick="openBal('${jsq(m)}','${jsq(a)}')">${open?"닫기":"맞추기"}</button></div>${open?balForm():""}</div>`; };
+  // 내역에만 있는(지운) 가족의 계좌도 빠지지 않게 목록에 나온 사람으로 묶는다
+  [...new Set(list.map(x=>x.m))].forEach(m=>{ const l=list.filter(x=>x.m===m);
+    h+=(all?`<h2 class="a-hd"><i class="c${MEMBERS.indexOf(m)<0?2:Math.min(2,MEMBERS.indexOf(m))}"></i>${esc(m)}<b>${won(sum(l))}</b></h2>`:`<div class="rl" style="padding:0"></div>`)+`<div>${l.map(card).join("")}</div>`; });
+  return h+`<p class="h-s rl">실제 잔액을 적으면 차이만큼 저절로 맞춰줘요. 이 조정은 수입과 지출에 넣지 않아요.</p></div>`;
 }
 
 /* ── 설정 ── 목록에서 고르면 하위 화면(setView)이 열린다. 시트나 한 번에 끝나는 일은 목록에서 바로 한다 */
-const SET_VIEWS = {look:"화면 색", family:"가족", cycle:"결제 주기", categories:"카테고리", methods:"결제수단", accounts:"계좌", warn:"한도 경고"};
+const SET_VIEWS = {look:"화면 색", family:"가족", cycle:"결제 주기", categories:"카테고리", methods:"결제수단", accounts:"계좌", warn:"예산 경고"};
 function openSet(k, m){ if(m) masterMember=m; goTab("master", false, k); }
 /* 하위 화면 → 목록. 목록에서 들어왔으면 뒤로가기와 똑같이 기록을 되돌린다 —
    새로 쌓으면 그다음 뒤로가기가 방금 나온 화면으로 되돌아간다. 연말정산에서 바로 왔으면 이 자리를 목록으로 바꿔 놓는다 */
@@ -3722,8 +4075,8 @@ function viewSet(){
       h+=`<div class="sec-t">${esc(m)}<small>매월 ${d}일 ~ ${d>1?`다음 달 ${d-1}일`:"말일"}</small></div>
         <div class="fx-day" style="padding-top:12px"><span>매월</span><input class="inp" id="m_billing_start_${esc(m)}" aria-label="${esc(m)} 주기 시작일" type="number" min="1" max="28" inputmode="numeric" value="${d}"><span>일부터</span><button class="m-save" onclick="saveBillingStart('${jsq(m)}')">저장</button></div>`; });
   } else if(setView==="warn"){
-    h+=`<p class="h-s">한도를 이만큼 쓰면 홈의 챙길 것에 나오고 예산에서 주황색으로 보여요. 가족 모두에게 똑같이 적용돼요.</p>
-      <div class="fx-day" style="padding-top:16px"><span>한도의</span><input class="inp" id="set_warn" aria-label="한도 경고 기준(%)" type="number" min="50" max="99" inputmode="numeric" value="${WARN_TH}"><span>%부터</span><button class="m-save" onclick="saveAppSetting('warn_threshold','set_warn',50,99,80,'%')">저장</button></div>
+    h+=`<p class="h-s">예산을 이만큼 쓰면 홈 위쪽에 알림이 나오고 예산에서 빨간 글씨로 보여요. 가족 모두에게 똑같이 적용돼요.</p>
+      <div class="fx-day" style="padding-top:16px"><span>예산의</span><input class="inp" id="set_warn" aria-label="예산 경고 기준(%)" type="number" min="50" max="99" inputmode="numeric" value="${WARN_TH}"><span>%부터</span><button class="m-save" onclick="saveAppSetting('warn_threshold','set_warn',50,99,80,'%')">저장</button></div>
       <p class="h-s" style="margin-top:8px">50에서 99까지 정할 수 있어요.</p>`;
   } else h+=viewItems(setView);
   return h+`</div>`;
@@ -3848,6 +4201,7 @@ function fillOften(i){
   ensureOpt("fMethod",o.method); afterPick("fMethod");
   ensureOpt("fCategory",o.category); afterPick("fCategory");
   if(!$("fAmount").value && o.amount) $("fAmount").value=comma(o.amount);   // 이미 적은 금액은 덮지 않는다
+  drawTip();
   if(!$("fAmount").value) $("fAmount").focus();
 }
 function renderMemberSeg(){
@@ -3857,9 +4211,25 @@ function setMember(m){
   memberVal=m; if(editId==null) memberNew=m;
   renderMemberSeg(); refreshCatList(true);
   if(acctAuto || !$("fAccount").value) autoAccount();
+  drawTip();
 }
 /* 고를 수 있는 구분만 보인다 — 이동은 두 행이 한 쌍이라 수정 중에 지출·입금과 서로 바꿀 수 없다 */
 function showTypes(list){ [["tgExp","지출"],["tgInc","입금"],["tgTrf","이동"]].forEach(([id,v])=>{ $(id).style.display=list.includes(v)?"":"none"; }); }
+/* 금액 아래 한 줄 — 이걸 쓰면 예산이 얼마나 남는지. 부부 예산이 있으면 그것, 없으면 그 사람의 예산 */
+function drawTip(){
+  const p=$("sheetTip"), c=$("fCategory").value; if(!p) return;
+  let t="", bad=false;
+  if(!editId && typeVal==="지출" && c && memberVal){
+    const M=monthOf(billingPeriod(memberVal, parseDate($("fDate").value||todayStr()))), n=amtVal("fAmount");
+    if(!(ROWS_PARTIAL && M<curM(memberVal))) [ALL,memberVal].some(f=>{
+      const k=budKey(f,c), l=budMonth(f,M)[k]; if(!l) return false;
+      const left=l-n-Object.values(monthUse(f,monthRows(f,M,1),"category")[0]).reduce((s,u)=>s+(u[k]||0),0);
+      bad=left<0; t=`${f===ALL?"부부":f} ${k}, ${n?"이걸 쓰면":`${mNo(M)}월에`} ${bad?`${won(-left)} 넘어요`:`${won(left)} 남아요`}`;
+      return true;
+    });
+  }
+  p.textContent=t; p.className="tip"+(bad?" r":"");
+}
 function setType(t){
   typeVal=t;
   [["tgExp","지출"],["tgInc","입금"],["tgTrf","이동"]].forEach(([id,v])=>{ $(id).className=t===v?"on":""; $(id).setAttribute("aria-pressed",t===v); });
@@ -3871,12 +4241,13 @@ function setType(t){
   $("rowToAccount").style.display   = trf?"":"none";
   // 수정 중엔 순서를 다시 매기지 않는다 — 설정에서 지운 값(ensureOpt로 넣은 것)이 목록에서 빠져 사라진다
   if(editId) renderOften(); else refreshCatList(true);
+  drawTip();
 }
 /* pre = 채워서 열 고정 지출(recordFix) {member, name, amount, category, method, account, date} */
 function openSheet(pre){
   if(!MEMBERS.length){ toast("설정에서 멤버를 먼저 추가해주세요"); return; }
   editId=editLegs=null;
-  $("sheetTitle").textContent="내역 추가";
+  $("sheetTitle").textContent="적기";
   $("fMemo").value="";
   $("fDate").value=todayStr(); syncDateDisp();
   $("fAmount").value="";
@@ -3952,7 +4323,7 @@ function closeSheet(){
   if(_syncDue){ _syncDue=false; onVisible(); }
   if(_fixBack){ const m=_fixBack; _fixBack=null; openFix(m); }
 }
-$("fAmount").addEventListener("input",e=>{ fmtNum(e.target); $("rowAmount").classList.remove("miss"); });
+$("fAmount").addEventListener("input",e=>{ fmtNum(e.target); $("rowAmount").classList.remove("miss"); drawTip(); });
 
 /* 폰 키보드가 가린 높이를 --kb 에 넣는다 — 시트가 그만큼 줄어 바닥 버튼이 키보드 위에 남는다.
    iOS·안드로이드 모두 키보드가 떠도 position:fixed 의 기준(레이아웃 뷰포트)은 안 줄어서 CSS만으로는 못 한다.
@@ -3974,7 +4345,8 @@ if(window.visualViewport) ["resize","scroll"].forEach(e=>window.visualViewport.a
 /* ESC 키로 열린 레이어 닫기 (피커 → 기기사용자 모달 → 입력 시트 순) */
 document.addEventListener("keydown",e=>{
   if(e.key!=="Escape") return;
-  if($("pickerOv").classList.contains("open")) closePicker();
+  if(whoOpen()) closeWho();
+  else if($("pickerOv").classList.contains("open")) closePicker();
   else if($("pwOv").classList.contains("open")) closePwChange();
   else if($("duOv").classList.contains("open")) closeDeviceUser();
   else if($("balOv").classList.contains("open")) closeBal();
@@ -4019,6 +4391,7 @@ function afterPick(selId){
   $("row"+selId.slice(1)).classList.remove("miss");
   if(selId==="fAccount"){ acctAuto=false; showAcctHint(); }          // 사용자가 직접 골랐다 — 이후 덮지 않는다
   else if(selId==="fCategory" && !editId && (acctAuto || !$("fAccount").value)) autoAccount();
+  drawTip();
 }
 function closePicker(){
   $("pickerOv").classList.remove("open");

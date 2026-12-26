@@ -35,7 +35,7 @@ const SNAP = "ourbudget.snapshot";
     db.category_limits.push({ member: "정우", category: "식비", monthly_limit: 300000 }); db.transactions.push(tx({ category: "식비" }));
     const A = await load(db); await sleep(20);
     ok("표가 없으면 '준비 안 됨'이고 경고 배너는 없다", A.ev("FIXED_READY") === false && A.ev("loadWarn.length") === 0 && A.ev("loadError") === null, J(A.ev("loadWarn")));
-    ok("표가 없어도 홈은 그대로 나온다", A.ev("viewHome()").includes("더 쓸 수 있는 돈") && A.ev("viewHome()").includes("290,000"));
+    ok("표가 없어도 홈은 그대로 나온다", A.ev("viewHome()").includes("쓸 돈 290,000원"));
     const raw = A.env.localStorage.getItem(SNAP);
     ok("표가 없어도 첫 화면용 저장본은 남는다", !!raw);
     const B = boot(base()); B.env.localStorage.setItem(SNAP, raw || ""); B.env.localStorage.setItem("ourbudget.auth", "{}");
@@ -110,17 +110,17 @@ const SNAP = "ourbudget.snapshot";
     ok("한도를 정한 카테고리의 안 나간 고정 지출만 뺀다", b.wait === 500000 && b.rest === 750000 && b.free === 250000, J(b));
     ok("하루 금액도 뺀 뒤의 돈으로", b.daily === Math.floor(250000 / b.days / 100) * 100, J(b));
     let h = A.ev("viewHome()");
-    ok("홈에 뺀 금액과 까닭이 나온다", h.includes("250,000<small>") && h.includes("한도 80만원에서 쓴 돈 5만원, 곧 나갈 고정 지출 50만원을 뺀 금액"));
+    ok("홈에 뺀 금액과 까닭이 나온다", h.includes("쓸 돈 250,000원") && h.includes("예산 80만원에서 쓴 돈 5만원, 곧 나갈 고정 지출 50만원을 뺀 금액"));
     const v = A.ev("viewBudget()");
-    ok("예산 화면은 남은 돈을 그대로 두고 고정 지출 몫을 적는다", v.includes("75만원 남음") && v.includes("고정 지출 50만원"));
+    ok("예산 화면은 남은 돈을 그대로 두고 고정 지출 몫을 적는다", v.includes("750,000원 남았어요") && v.includes("곧 나갈 고정 지출은 50만원"));
     ok("지난 주기 예산에는 고정 지출을 섞지 않는다", A.ev("budgetOf('정우',-1)").wait === 0);
     db.transactions.push(tx({ memo: "월세", amount: 500000 })); await A.ev("loadAll()");
     const c = A.ev("budgetOf('정우')");
     ok("기록하면 쓴 돈으로 옮겨 가고 더 쓸 수 있는 돈은 그대로", c.wait === 0 && c.used === 550000 && c.free === 250000, J(c));
-    ok("안 나간 게 없으면 고정 지출 말을 안 한다", !A.ev("viewHome()").includes("나갈 고정 지출") && !A.ev("viewBudget()").includes("안 나간 고정 지출"));
+    ok("안 나간 게 없으면 고정 지출 말을 안 한다", !A.ev("viewHome()").includes("나갈 고정 지출") && !A.ev("viewBudget()").includes("곧 나갈 고정 지출"));
     A.ev("LIMITS['정우']={주거:300000}; ROWS=[]");
     h = A.ev("viewHome()");
-    ok("고정 지출 때문에 음수면 '한도를 넘었어요'라고 하지 않는다", h.includes("-200,000") && !h.includes("한도를 넘었어요") && h.includes("고정 지출까지 나가면"));
+    ok("고정 지출 때문에 모자라면 '예산을 넘었어요'라고 하지 않는다", h.includes("200,000원 모자라요") && !/예산을[^<]*넘었어요/.test(h) && /고정 지출까지\s*나가면 넘어요/.test(h));
   }
 
   // ── ⑤ 챙길 것 ─────────────────────────────────────────

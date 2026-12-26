@@ -94,7 +94,7 @@ function frame(ev, m) {
   setup(ev, rows);
   ev(`periodProgress = () => ({day:15, len:30})`);      // 주기 초반엔 비교 자체를 미룬다(test_analysis.js ②) — 언제 돌려도 비교까지 가게
   const h = ev(`memberFilter="정우"; viewAnalysis()`);
-  ok("분석 문장은 '같은 날까지'로 비교한다", /지난 주기 이맘때와 똑같이 썼어요/.test(h), "다 찬 전 주기(100만)와 비교하면 90만원 덜 썼다고 나온다");
+  ok("분석 문장은 '같은 날까지'로 비교한다", /지난달 이맘때와 똑같이 썼어요/.test(h), "다 찬 전 주기(100만)와 비교하면 90만원 덜 썼다고 나온다");
 }
 
 console.log(fails ? `\n${fails}건 FAIL` : "\nALL PASS");

@@ -127,9 +127,9 @@ function factsOf(db, m, start) {
   });
   await part("한도", async () => {
     const db = rich(); db.monthly_reports = [report("정우", -1, "글")];
-    ok("한도가 없으면 그 칸이 없다", !/한도를 지켰나/.test((await view(db)).t));
+    ok("한도가 없으면 그 칸이 없다", !/예산을 지켰나/.test((await view(db)).t));
     db.category_limits = [{ member: "정우", category: "경조사", monthly_limit: 100000 }, { member: "정우", category: "식비", monthly_limit: 900000 }, { member: "지현", category: "카페", monthly_limit: 1 }];
-    const { A, t } = await view(db), u = A.ev("limitUsage(rpFacts(REPORTS[0]).cur)"), sec = t.split("한도를 지켰나")[1].split("언제 썼나")[0];
+    const { A, t } = await view(db), u = A.ev("limitUsage(rpFacts(REPORTS[0]).cur)"), sec = t.split("예산을 지켰나")[1].split("언제 썼나")[0];
     ok("넘은 금액과 남긴 금액을 말한다", sec.includes(`${won(u["경조사"] - 1e5)} 넘었어요`) && sec.includes(`${won(9e5 - u["식비"])} 남겼어요`) && !/카페/.test(sec), sec);
   });
 

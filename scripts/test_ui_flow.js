@@ -77,7 +77,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await ev("goTab('acct'); 1"); await sleep(400);
   await tapEl("document.querySelector('.a-fit')");
   const bal1 = await J("({open:document.getElementById('balOv').classList.contains('open'), focus:document.activeElement.id, seen:bal.seen})");
-  ok("맞추기를 누르면 시트가 열리고 금액 칸에 커서가 있다", bal1.open && bal1.focus === "balAmt", JSON.stringify(bal1));
+  ok("맞추기를 누르면 그 줄이 펼쳐지고 금액 칸에 커서가 있다", !bal1.open && (await ev("document.querySelector('.a-fit').getAttribute('aria-expanded')")) === "true" && bal1.focus === "balAmt", JSON.stringify(bal1));
   await send("Input.insertText", { text: "1234567" }); await sleep(100);
   ok("쉼표가 붙고 차이가 보인다", (await ev("$('balAmt').value")) === "1,234,567" && (await ev("$('balNote').textContent")).includes((await ev("won(Math.abs(1234567-bal.seen))"))), await ev("$('balNote').textContent"));
   await ev("Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>innerHeight-300}); visualViewport.dispatchEvent(new Event('resize')); 1"); await sleep(400);
@@ -93,7 +93,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok("계좌를 누르면 그 계좌의 전체 내역으로", bal4.tab === "list" && bal4.scope === "all" && bal4.q === "국민은행", JSON.stringify(bal4));
   const aid = await ev("ROWS.find(isAdjust).id");
   await tapEl(rowOf(aid));
-  ok("맞춘 기록을 누르면 안내와 삭제만", (await ev("$('balBody').innerText")).includes("국민은행") && (await ev("$('balForm').offsetHeight")) === 0);
+  ok("맞춘 기록을 누르면 안내와 삭제만", (await ev("$('balBody').innerText")).includes("국민은행") && !(await ev("!!$('balAmt')")));
   await tapEl("$('balDel')");
   ok("거기서 삭제하면 닫히고 기록이 사라진다", !(await ev("ROWS.some(isAdjust)")) && !(await ev("document.getElementById('balOv').classList.contains('open')")));
   await ev("setSearch(''); toast(''); 1");
@@ -115,20 +115,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok("저장하면 접히고 새 한도로 보인다", (await ev("budOpen")) === null && (await ev("LIMITS['정우']['식비']")) === 345000 && (await ev("$('main').innerText")).includes("/ 34.5만원"));
 
   // ③-3 홈: 선을 짚으면 그날 값, 챙길 것을 누르면 그 카테고리로
-  await ev("goTab('home'); 1"); await sleep(300);
-  const tip0 = await ev("$('hmTip').innerText"), ch = await J("(function(){var r=$('hmChart').getBoundingClientRect();return [r.left+r.width*.4,r.top+r.height/2]})()");
+  // 이번 달에 쓴 카테고리 하나를 넘긴 것으로 만든다 — 주기 첫날에는 저절로 넘은 예산이 없다
+  await ev("(function(){var r=periodRows(0).find(function(r){return r.type==='지출'&&!isNeutral(r)}); LIMITS['정우'][r.category]=1; goTab('home')})(); 1"); await sleep(300);
+  const tip0 = await ev("$('hmTip').innerText"), ch = await J("(function(){var e=$('hmChart');e.scrollIntoView({block:'center'});var r=e.getBoundingClientRect();return [r.left+4,r.top+r.height/2]})()");
   await tap(...ch); await sleep(150);
   const tip1 = await ev("$('hmTip').innerText");
   ok("선을 짚으면 그날까지 쓴 돈이 나온다", tip1 !== tip0 && /까지 [\d,]+원/.test(tip1), tip1);
-  await tapEl("[...document.querySelectorAll('.item')].find(function(e){return (e.getAttribute('onclick')||'').indexOf('openBudget')===0})");
+  await tapEl("[...document.querySelectorAll('.al')].find(function(e){return (e.getAttribute('onclick')||'').indexOf('openBudget')===0})");
   const bo = await J("(function(){var r=$('budOpen').getBoundingClientRect();return {tab:tab,open:budOpen,seen:r.top<innerHeight-60&&r.bottom>60}})()");
   ok("챙길 것을 누르면 예산에서 그 카테고리가 펼쳐져 보인다", bo.tab === "budget" && !!bo.open && bo.seen, JSON.stringify(bo));
 
   // ③-4 한도 제안 — 끄고 저장하고 되돌리기
+  await ev("loadAll()"); await sleep(200);      // 위에서 억지로 줄인 예산을 되돌린다
   await ev("budOpen=null; window.__lims=JSON.stringify(LIMITS['정우']); openSug('정우'); 1"); await sleep(450);
   const ns = await ev("sug.items.length"), off = await ev("sug.items[0][0]");
   await tapEl("document.querySelector('.sug-r')");
-  ok("누르면 꺼지고 개수가 준다", (await ev("$('sugBtn').textContent")).startsWith((ns - 1) + "개") && (await ev("document.querySelector('.sug-r').getAttribute('aria-pressed')")) === "false");
+  ok("누르면 꺼지고 개수가 준다", (await ev("$('sugBtn').textContent")).includes(" " + (ns - 1) + "개") && (await ev("document.querySelector('.sug-r').getAttribute('aria-pressed')")) === "false");
   await tap(...await mid("#sugBtn")); await sleep(400);
   ok("저장하면 닫히고 끈 것만 빠진다", !(await ev("navOpen('sugOv')")) && (await ev("Object.keys(LIMITS['정우']).length")) === Object.keys(JSON.parse(await ev("__lims"))).length + ns - 1 && (await ev("LIMITS['정우'][" + JSON.stringify(off) + "]")) === undefined);
   await tap(...await mid("#toast .t-act")); await sleep(400);
@@ -139,7 +141,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await tapEl("[...document.querySelectorAll('.item')].find(function(e){return (e.getAttribute('onclick')||'').indexOf('openFix')===0})");
   const wait = () => ev("fixedOf('정우').filter(function(f){return f.wait}).length"), fixOn = () => ev("navOpen('fixOv')");
   const w0 = await wait(), r0 = await ev("ROWS.length"), free0 = await ev("budgetOf('정우').free");
-  ok("챙길 것의 고정 지출을 누르면 목록이 열린다", (await fixOn()) && (await ev("$('fixBody').innerText")).includes("이번 주기에 더 나갈 돈"));
+  ok("챙길 것의 고정 지출을 누르면 목록이 열린다", (await fixOn()) && (await ev("$('fixBody').innerText")).includes("이번 달에 더 나갈 돈"));
   const recBtn = "[...document.querySelectorAll('#fixBody .fx-b')].find(function(e){return e.textContent==='기록'})";
   const recName = await ev(recBtn + ".getAttribute('aria-label')");
   await tapEl(recBtn);
@@ -188,7 +190,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   // 금액 칸 '원' 단위가 입력과 겹치지 않는다
   const t6 = JSON.parse(await ev("(function(){var i=document.getElementById('fAmount'); i.value='1,234,567,890'; var u=document.querySelector('#overlay .amt-u').getBoundingClientRect(), r=i.getBoundingClientRect(); var cs=getComputedStyle(i); return JSON.stringify({fs:cs.fontSize, padR:cs.paddingRight, uLeft:Math.round(u.left), contentRight:Math.round(r.right-parseFloat(cs.paddingRight))})})()"));
-  ok("금액 글자 34px, '원'이 입력 영역 밖(오른쪽)에 있다", t6.fs === "34px" && t6.uLeft >= t6.contentRight, JSON.stringify(t6));
+  ok("금액 글자 42px, '원'이 입력 영역 밖(오른쪽)에 있다", t6.fs === "42px" && t6.uLeft >= t6.contentRight, JSON.stringify(t6));
 
 
   // ⑥ 이어 적기 — 실제로 눌러서. 저장은 메모리에만 남는 가짜 insert 로 바꾼다

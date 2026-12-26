@@ -38,19 +38,20 @@ const PROFILE = path.join(os.tmpdir(), `ourbudget-shot-theme${THEME || ""}${PART
 
 // "탭" 또는 "탭:세그먼트". 연말정산은 분석 탭 안의 세그먼트라 따로 찍지 않으면
 // tyColor 8곳이 아예 렌더되지 않는다.
+const { MOCK, VIEWS } = require(require("path").join(__dirname, "lib_mock.js"));
 const SHOTS = [
   ["home", "홈"], ["list", "내역"], ["budget", "예산"],
   ["analysis", "지출"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
   ["acct", "계좌"], ["master", "설정"],
   ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:picker", "피커"],
   ["list:trfedit", "이동 수정"], ["list:undo", "되돌리기 안내"], ["acct:bal", "잔액 맞추기"],
-  ["home:nolim", "홈(한도 없음)"], ["budget:open", "예산 펼침"], ["budget:method", "예산 결제수단별"], ["budget:sug", "한도 제안"],
+  ["home:nolim", "홈(예산 없음)"], ["budget:open", "예산 펼침"], ["budget:method", "예산 결제수단별"], ["budget:sug", "예산 제안"],
   ["home:fix", "고정 지출"], ["home:fixadd", "고정 지출 추가"], ["home:fixedit", "고정 지출 고치기"], ["home:fixnone", "고정 지출 표 없음"], ["home:fixzero", "고정 지출 비어 있음"],
   ["analysis:early", "지출(주기 초반)"], ["analysis:taxopen", "연말정산(다 펼침)"], ["analysis:taxun", "연말정산(안 고름)"], ["analysis:reportlong", "월간 리포트(긴 글 펼침)"],
-  ["master:look", "설정 화면 색"], ["master:family", "설정 가족"], ["master:cycle", "설정 결제 주기"], ["master:categories", "설정 카테고리"], ["master:methods", "설정 결제수단"], ["master:accounts", "설정 계좌"], ["master:warn", "설정 한도 경고"],
+  ["master:look", "설정 화면 색"], ["master:family", "설정 가족"], ["master:cycle", "설정 결제 주기"], ["master:categories", "설정 카테고리"], ["master:methods", "설정 결제수단"], ["master:accounts", "설정 계좌"], ["master:warn", "설정 예산 경고"],
+  ...Object.entries(VIEWS).map(([k, v]) => [k, v[0]]),
 ].filter((_, i) => i % PARTS === PART - 1);
 
-const { MOCK } = require(require("path").join(__dirname, "lib_mock.js"));
 
 /* ══════ CDP ══════ */
 const get = p => new Promise((res, rej) => {
@@ -71,8 +72,8 @@ const ratio = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); ret
 
 /* 스펙 §3 의 기대값 — 여기서 벗어나면 토큰이 바뀐 것이다 */
 const EXPECT = {
-  light: { ink: 18.11, "ink-2": 6.35, "ink-3": 4.64, exp: 5.44, inc: 6.49, warn: 5.41 },
-  dark:  { ink: 15.71, "ink-2": 9.60, "ink-3": 6.77, exp: 7.37, inc: 9.22, warn: 8.14, num: 12.44 },
+  light: { ink: 21.00, "ink-2": 7.13, "ink-3": 5.11, exp: 5.20, inc: 6.84, warn: 5.41 },
+  dark:  { ink: 15.71, "ink-2": 9.60, "ink-3": 6.77, exp: 7.37, inc: 8.68, warn: 8.14, num: 12.44 },
 };
 
 (async () => {
@@ -134,7 +135,7 @@ const EXPECT = {
       // 기기사용자 모달이 떠 있으면 닫고(이미 localStorage 로 정했지만 방어), 탭 전환
       const [tab, seg] = tabKey.split(":");
       // 오버레이(입력 시트·피커)는 탭이 아니라 상태다. ⚠️ 저장 함수는 절대 호출하지 않는다.
-      const open = seg === "nolim" ? "LIMITS={}; render();" : seg === "fix" ? "openFix('정우');" : seg === "fixadd" ? "openFix('정우'); openFixForm();" : seg === "fixedit" ? "openFix('정우'); openFixForm(FIXED[0].id);" : seg === "fixnone" ? "FIXED=[]; FIXED_READY=false; openFix('정우');" : seg === "fixzero" ? "FIXED=[]; ROWS=ROWS.filter(function(r){return r.memo!=='인터넷'}); openFix('정우');"
+      const open = VIEWS[tabKey] ? VIEWS[tabKey][1] : seg === "nolim" ? "LIMITS={}; render();" : seg === "fix" ? "openFix('정우');" : seg === "fixadd" ? "openFix('정우'); openFixForm();" : seg === "fixedit" ? "openFix('정우'); openFixForm(FIXED[0].id);" : seg === "fixnone" ? "FIXED=[]; FIXED_READY=false; openFix('정우');" : seg === "fixzero" ? "FIXED=[]; ROWS=ROWS.filter(function(r){return r.memo!=='인터넷'}); openFix('정우');"
                  : seg === "open" ? "toggleBud('식비');" : seg === "method" ? "setCatBy('method');" : seg === "sug" ? "openSug('정우');"
                  : seg === "sheet" ? "openSheet();"
                  : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);"

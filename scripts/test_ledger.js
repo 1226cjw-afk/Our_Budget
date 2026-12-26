@@ -82,12 +82,12 @@ function base() {
     ok("메모의 < 와 따옴표가 그대로 글자로 나온다", title(by("c3")) === "&lt;b&gt;&quot;x&quot;", title(by("c3")));
     ok("이동은 한 줄, 부호 없이", title(by("c4")) === "국민 → 비상금" && !by("c5") && />500,000원</.test(by("c4")), by("c4").slice(0, 300));
     ok("짝 없는 이동은 어느 쪽이 없는지 보인다", /입금 쪽/.test(by("c6")));
-    ok("건수는 보이는 줄 수와 같다", />5건</.test(h));
+    ok("건수는 보이는 줄 수와 같다", />5건</.test(A.ev("listHeadHtml(scoped())")));
     ok("한 사람만 볼 때는 이름을 안 적는다", !/정우/.test(items.join("")));
     A.ev("memberFilter='전체'");
     ok("'전체'에서는 이름을 적는다", /정우/.test(A.ev("listResultsHtml()").match(/<button[^>]*class="item"[\s\S]*?<\/button>/)[0]));
     A.ev("ROWS.filter(isTransfer).forEach(r=>{ r.memo='여행 자금' }); searchQ='비상금'");   // 메모에 계좌 이름이 없을 때
-    ok("입금 계좌 이름으로 찾아도 이동이 나온다", />1건</.test(A.ev("listResultsHtml()")) && A.ev("listResultsHtml()").includes("editEntry('c4')"));
+    ok("입금 계좌 이름으로 찾아도 이동이 나온다", />1건</.test(A.ev("listHeadHtml(scoped())")) && A.ev("listResultsHtml()").includes("editEntry('c4')"));
   });
 
   // ── 3. 이동 수정·복사 ────────────────────────────────────
@@ -182,7 +182,7 @@ function base() {
   });
 
   // ── 5. 잔액 맞추기 ──────────────────────────────────────
-  const fit = (A, m, a, v) => { A.ev(`openBal('${m}','${a}')`); A.$("balAmt").value = v; };
+  const fit = (A, m, a, v) => { A.ev(`closeBal(); openBal('${m}','${a}')`); A.$("balAmt").value = v; };
   await part("잔액 맞추기", async () => {
     const db = base(); const A = boot(db); await A.ev("loadAll()");
     const real = (m, a) => db.transactions.filter(r => r.member === m && r.account === a).reduce((s, r) => s + (r.type === "입금" ? r.amount : -r.amount), 0);
@@ -233,7 +233,7 @@ function base() {
     fit(A, "정우", "국민", "1,000,000"); await A.ev("saveBal()");
     const id = db.transactions.find(r => r.category === ADJ).id;
     A.ev(`editEntry('${id}')`);
-    ok("맞춘 기록은 수정 시트가 아니라 안내가 열린다", A.ev("editId") === null && /국민/.test(A.$("balBody").innerHTML) && A.$("balForm").style.display === "none" && A.$("balDel").style.display === "" && !!A.$("balDel").onclick);
+    ok("맞춘 기록은 수정 시트가 아니라 안내가 열린다", A.ev("editId") === null && /국민/.test(A.$("balBody").innerHTML) && A.ev("bal") === null && !!A.$("balDel").onclick);
     await A.ev(`delEntry('${id}')`);
     ok("지우면 잔액이 돌아온다", !db.transactions.some(r => r.category === ADJ));
     await A.ev("runUndo()");
@@ -266,10 +266,11 @@ function base() {
         "연말정산 계산": "taxCalc('정우')", "연말정산 금액": "[tyAmounts('정우','category'),tyAmounts('정우','method')]",
         "연말정산 항목": "[tyItems('정우','category'),tyItems('정우','method')]", "입력 습관": "habitRows('정우').map(r=>r.id).length",
         "자주 쓰는 내역": "oftenRows('정우')", "단골 계좌": "topAccountFor('정우','없는것')",
-        "홈 화면": "viewHome().split('최근 내역')[0]", "예산 화면": "viewBudget()",
+        "홈 화면": "viewHome().replace(/<div class=.cal.>[^]*?고정 지출/,'')", "예산 화면": "viewBudget()",
         "예산 화면(한 사람)": "(memberFilter='정우',viewBudget())", "예산 화면(결제수단별)": "(memberFilter='전체',catBy='method',viewBudget())",
         "한도 제안": "(catBy='category',suggestLimits('정우'))", "분석 화면": "viewAnalysis()", "연말정산 화면": "viewTaxYear()",
-        "내역의 지출·수입 두 칸": "(memberFilter='전체',scope='all',tab='list',listResultsHtml().match(/class=\"two\"[\\s\\S]*?<\\/b><\\/div><\\/div>/)[0])",
+        "내역의 쓴 돈·들어온 돈": "(memberFilter='전체',scope='all',tab='list',listHeadHtml(scoped()).split('class=\"cnt\"')[0])",
+        "내역의 카테고리별": "(listBy='category',listResultsHtml())", "내역의 결제수단별": "(listBy='method',listResultsHtml())",
       })) out[k] = A.ev(`JSON.stringify(${x})`);
       out.rows = A.ev("ROWS.length"); out.bal = A.ev("balOf('정우','국민')");
       return out;

@@ -55,10 +55,11 @@ const stripComments = s => s.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /* ══════ 1. :root 에 라이트 토큰이 정의됐는가 ══════ */
 const LIGHT = {
-  "--bg": "#FFFFFF", "--fill": "#F4F4F2", "--fill-2": "#EAEAE7", "--seg": "#FFFFFF",
-  "--ink": "#14161A", "--ink-2": "#5A6068", "--ink-3": "#6F757E", "--dim": "#B3B6BB",
-  "--line": "#E4E5E7", "--line-2": "#CFD2D6",
-  "--exp": "#C0392B", "--inc": "#0F6B4F", "--warn": "#9A5B14", "--on-ink": "#FFFFFF",
+  "--bg": "#FFFFFF", "--fill": "#F1F2F4", "--fill-2": "#E6E7EA",
+  "--ink": "#000000", "--ink-2": "#55585E", "--ink-3": "#6B6E75", "--dim": "#B5B8BE",
+  "--line": "#C9CCD1", "--line-2": "#85888E",
+  "--exp": "#D3222E", "--inc": "#1B56B8", "--warn": "#9A5B14", "--on-ink": "#FFFFFF",
+  "--rule": "#000000", "--yel": "#FFD42E", "--on-yel": "#000000", "--pink": "#FDEBEC", "--on-pink": "#B0141F",
 };
 const CHART_LIGHT = {
   "--s1": "#2a78d6", "--s2": "#eb6834", "--s3": "#1baf7a",
@@ -77,10 +78,11 @@ check("차트 색 3개(라이트)가 :root 에 있다", missCl.length === 0, "�
 
 /* ══════ 2. 다크는 prefers-color-scheme 안에만 ══════ */
 const DARK = {
-  "--bg": "#101215", "--fill": "#22262C", "--fill-2": "#353A42", "--seg": "#424851",
+  "--bg": "#101215", "--fill": "#22262C", "--fill-2": "#353A42",
   "--ink": "#E9EBEE", "--num": "#CDD3DA", "--ink-2": "#B4BAC2", "--ink-3": "#959CA5", "--dim": "#6A717B",
-  "--line": "#30353C", "--line-2": "#525964",
-  "--exp": "#FF7A6B", "--inc": "#4FCB96", "--warn": "#D9A054", "--on-ink": "#101215",
+  "--line": "#3A4048", "--line-2": "#7A828D",
+  "--exp": "#FF7A6B", "--inc": "#7FB2FF", "--warn": "#D9A054", "--on-ink": "#101215",
+  "--rule": "#6F7883", "--yel": "#F2C82E", "--on-yel": "#101215", "--pink": "#3A2125", "--on-pink": "#FF9C90",
 };
 const CHART_DARK = {
   "--s1": "#3987e5", "--s2": "#d95926", "--s3": "#199e70",

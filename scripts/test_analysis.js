@@ -15,7 +15,7 @@ const ago = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.ge
 const startFor = day => { const d = new Date(); d.setDate(d.getDate() - (day - 1)); return Math.min(28, d.getDate()); };   // 오늘이 주기의 day째 날
 const text = h => h.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ");
 const won = n => Number(n).toLocaleString("ko-KR") + "원";
-const amount = s => { const n = Number(s.replace(/[^\d.-]/g, "")); return /만원/.test(s) ? Math.round(n * 1e4) : n; };
+const amount = s => { const n = Number(s.replace(/[^\d.-]/g, "")); return /만/.test(s) ? Math.round(n * 1e4) : n; };
 const man = n => Math.abs(n) >= 1e4 ? (Math.round(n / 1000) / 10).toLocaleString("ko-KR") + "만원" : won(n);      // 화면의 줄여 적은 금액
 
 const CATS = ["식비", "카페", "교통", "문화", "의료", "구독", "장보기", "경조사", "월급"];
@@ -27,7 +27,7 @@ const boot = db => bootApp(code, db, () => 1);
 const dayIn = (A, m, off, n) => A.ev(`(()=>{const d=new Date(periodAt(${JSON.stringify(m)},${off}).start);d.setDate(d.getDate()+${n - 1});return ymd(d)})()`);
 const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loadAll()"); A.ev(`memberFilter=${JSON.stringify(mem)}`); return A; };
 // 화면의 '어디서 달라졌나' 줄 [{name, d}]
-const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d">([^<]*)</g)].map(m => ({ name: m[1].trim(), d: amount(m[2]) }));
+const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d[^"]*">([^<]*)</g)].map(m => ({ name: m[1].trim(), d: amount(m[2]) }));
 
 (async () => {
   // ── ① 요약과 '어디서 달라졌나' = 홈의 비교 ────────────────
@@ -44,7 +44,7 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d">(
     });
     db.transactions.push(tx({ amount: 4321, date: ago(-1) }));                                 // 내일 날짜로 미리 적은 것
     const A = await load(db, mem), h = A.ev("viewAnalysis()"), t = text(h), home = text(A.ev("viewHome()"));
-    const say = (home.match(/지난 주기 이맘때보다 [\d,.]+만?원 [더덜]\s+썼어요/) || [""])[0].replace(/\s+/g, " ");
+    const say = (home.match(/지난달 이맘때보다 [\d,.]+만?원 [더덜]\s+썼어요/) || [""])[0].replace(/\s+/g, " ");
     ok(`${mem}: 요약 문장의 금액이 홈과 같다`, !!say && t.includes(say), `홈 '${say}' / 분석 '${t.slice(0, 80)}'`);
     // 화면은 만원으로 줄여 적으니, 합계는 줄이기 전 값으로 보고 화면의 줄이 그 값과 맞는지 따로 본다
     const rows = diffRows(h), x = A.ev("spendDiff()"), want = x.diff, sum = x.rows.reduce((s, r) => s + r.d, 0);
@@ -54,7 +54,7 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d">(
     ok(`${mem}: 차이가 큰 순서다`, rows.slice(0, 6).every((r, i, a) => !i || Math.abs(a[i - 1].d) >= Math.abs(r.d)));
     const top = rows.filter(r => Math.sign(r.d) === Math.sign(want))[0];
     ok(`${mem}: 가장 많이 달라진 곳을 문장으로 말한다`, t.includes(`${top.name}에서 가장 많이 ${want > 0 ? "늘었어요" : "줄었어요"}`), t.slice(0, 120));
-    ok(`${mem}: 다 찬 지난 주기와 비교하지 않는다`, !/777,777/.test(h.split("주기별 지출")[0]));
+    ok(`${mem}: 다 찬 지난 주기와 비교하지 않는다`, !/77\.8만/.test(h.split('class="tri"')[0]));
   });
 
   // ── ② 판단을 미루는 때 ─────────────────────────────────
@@ -62,21 +62,21 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d">(
     const early = base(3), A0 = await load(early);
     early.transactions.push(tx({ amount: 20000, date: dayIn(A0, "정우", -1, 1) }), tx({ amount: 90000, date: dayIn(A0, "정우", 0, 1) }));
     const A = await load(early), t = text(A.ev("viewAnalysis()")), min = A.ev("Math.ceil(periodProgress('정우').len*PACE_MIN)");
-    ok("주기 1/4 전에는 '아직 비교하기 일러요'", /아직 비교하기 일러요/.test(t) && !/이맘때보다/.test(t) && !/어디서 달라졌나/.test(t), t.slice(0, 120));
+    ok("주기 1/4 전에는 비교하기 이르다고 한다", /지난달과 비교하기엔 일러요/.test(t) && !/이맘때보다/.test(t) && !/df-n/.test(A.ev("viewAnalysis()")), t.slice(0, 120));
     ok("며칠째부터 비교하는지와 지금까지 쓴 돈은 알려준다", t.includes(`${min}일째부터`) && t.includes("9만원"));
     A.ev(`periodProgress = () => ({day:${min}, len:periodAt('정우',0)?31:31})`);
     ok("1/4이 되면 비교한다", /이맘때보다/.test(text(A.ev("viewAnalysis()"))));
 
     const none = base(); none.transactions.push(tx({ amount: 5000 }));
-    const N = text((await load(none)).ev("viewAnalysis()"));
-    ok("지난 주기 기록이 없으면 비교하지 않는다", /이번 주기에 5,000원 썼어요/.test(N) && !/이맘때/.test(N.split("주기별 지출")[0]) && !/어디서 달라졌나/.test(N), N.slice(0, 120));
+    const Nh = (await load(none)).ev("viewAnalysis()"), N = text(Nh);
+    ok("지난 주기 기록이 없으면 비교하지 않는다", /이번 달에 5,000원 썼어요/.test(N) && !/이맘때/.test(N) && !/df-n/.test(Nh), N.slice(0, 120));
     const zero = text((await load(base())).ev("viewAnalysis()"));
     ok("지출이 하나도 없으면 그렇게 말한다", /아직 지출이 없어요/.test(zero) && !/덜 썼어요|NaN|Infinity/.test(zero), zero.slice(0, 120));
 
     const same = base(), S0 = await load(same);
     same.transactions.push(tx({ amount: 7000, date: dayIn(S0, "정우", -1, 1) }), tx({ amount: 7000, date: dayIn(S0, "정우", 0, 1) }));
-    const st = text((await load(same)).ev("viewAnalysis()"));
-    ok("똑같이 썼으면 그렇게 말하고 차이 목록이 없다", /지난 주기 이맘때와 똑같이 썼어요/.test(st) && !/어디서 달라졌나/.test(st), st.slice(0, 120));
+    const sh = (await load(same)).ev("viewAnalysis()"), st = text(sh);
+    ok("똑같이 썼으면 그렇게 말하고 차이 목록이 없다", /지난달 이맘때와 똑같이 썼어요/.test(st) && !/df-n/.test(sh), st.slice(0, 120));
   });
 
   // ── ③ 달라진 줄을 누르면 내역으로 ──────────────────────────
@@ -90,19 +90,22 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d">(
     ok("이번 주기에 안 쓴 곳은 지난 주기 내역으로(빈 목록을 열지 않는다)", A.ev("periodOffset") === -1 && A.ev("searchQ") === "카페" && /50,000원/.test(A.$("main").innerHTML));
   });
 
-  // ── ④ 주기별 막대 ─────────────────────────────────────
-  await part("주기별 막대", async () => {
-    const db = base(), A0 = await load(db);
-    db.transactions.push(tx({ amount: 310000, date: dayIn(A0, "정우", -1, 20) }), tx({ amount: 120000, date: dayIn(A0, "정우", 0, 1) }));
+  // ── ④ 석 달 점 달력과 요일 막대 ─────────────────────────────
+  await part("석 달과 요일", async () => {
+    const db = base(), A0 = await load(db), d1 = dayIn(A0, "정우", -1, 20), d0 = dayIn(A0, "정우", 0, 1);
+    db.transactions.push(tx({ amount: 310000, date: d1 }), tx({ amount: 120000, date: d0 }), tx({ category: "경조사", amount: 900000, date: dayIn(A0, "정우", 0, 2) }),
+      tx({ type: "입금", amount: 20000, date: d0 }));
     db.app_settings.push({ key: "analysis_periods", value: "6" });
-    const A = await load(db), h = A.ev("viewAnalysis()"), svg = (h.match(/<svg class="ch"[\s\S]*?<\/svg>/) || [""])[0];
-    ok("세 주기를 그린다(옛 '분석 주기 수' 설정은 읽지 않는다)", A.ev("AN_PERIODS") === 3 && (svg.match(/<path d="M[^"]*Q/g) || []).length === 2 && /기록 없음/.test(svg), svg.slice(0, 200));
-    ok("막대 위에 금액이 있다", svg.includes(">31만원<") && svg.includes(">12만원<"));
-    ok("진행 중인 주기만 빗금이고 글자로도 밝힌다", (svg.match(/fill="url\(#hatch\)"/g) || []).length === 1 && /진행 중/.test(svg));
-    ok("그림을 못 보는 사람에게도 읽힌다", /role="img" aria-label="[^"]*310,000원[^"]*120,000원/.test(svg));
+    const A = await load(db), h = A.ev("viewAnalysis()"), tri = h.split('class="tri"')[1], w = new Date(d0 + "T12:00").getDay();
+    ok("석 달을 그린다(옛 '분석 주기 수' 설정은 읽지 않는다)", A.ev("AN_PERIODS") === 3 && (tri.match(/<svg/g) || []).length === 3 && /기록 없음/.test(tri), tri.slice(0, 200));
+    ok("달마다 금액이 있고 진행 중인 달을 글자로 밝힌다", tri.includes(">31만원<") && tri.includes(">100만원<") && (tri.match(/진행 중/g) || []).length === 1, text(tri));
+    const days = [0, -1, -2].reduce((s, o) => s + A.ev(`(p=>Math.round((p.eT-p.sT)/864e5))(periodAt('정우',${o}))`), 0);
+    ok("하루에 점 하나", (tri.match(/<circle/g) || []).length === days, `${(tri.match(/<circle/g) || []).length} / ${days}`);
+    ok("요일별은 경조사를 빼고 센다", text(h).includes("일월화수목금토"[w] + "요일에 가장 많이 썼어요") && h.includes("요일에만 12만원"), text(h).slice(0, 100));
+    ok("요일 막대는 그림을 못 보는 사람에게도 읽힌다", new RegExp(`role="img" aria-label="[^"]*${"일월화수목금토"[w]}요일 120,000원`).test(h));
     ok("깨진 숫자가 없다", !/NaN|Infinity|undefined/.test(h));
     const both = text(A.ev("memberFilter='전체'; viewAnalysis()"));
-    ok("사람마다 시작일이 다르면 날짜가 누구 기준인지 적는다", /정우 기준/.test(both));
+    ok("사람마다 시작일이 다르면 각자의 달로 셌다고 적는다", /각자의 달로 셌어요/.test(both));
   });
 
   // ── ⑤ 평소보다 컸던 지출 ────────────────────────────────
@@ -183,7 +186,7 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d">(
     const db = taxDb(12e6, 4e6, [tx({ method: "삼성페이", amount: 70000, date: jan(1) })]);
     const A = await load(db); A.ev("tab='master'; masterMember='정우'; DEVICE_USER='정우'");
     const list = A.ev("viewMaster()"), t = text(list), names = [...list.matchAll(/class="set-nm">([^<]*)/g)].map(m => m[1]);
-    const want = ["사용자", "화면 색", "가족", "결제 주기", "카테고리", "결제수단", "계좌", "고정 지출", "한도 경고", "엑셀로 내보내기", "비밀번호 바꾸기", "다시 불러오기", "로그아웃"];
+    const want = ["사용자", "화면 색", "가족", "결제 주기", "카테고리", "결제수단", "계좌", "고정 지출", "예산 경고", "엑셀로 내보내기", "비밀번호 바꾸기", "다시 불러오기", "로그아웃"];
     ok("목록에 열세 항목이 순서대로 있다", names.join() === want.join(), names.join());
     ok("지금 값이 같이 보인다", /사용자 정우/.test(t) && /가족 2명/.test(t) && /80%부터/.test(t) && /정우 \d+일, 지현 \d+일/.test(t));
     ok("목록에는 입력칸이 없다", !/<input|<select/.test(list));

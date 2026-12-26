@@ -124,13 +124,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await back(); s4 = await st();
   ok("레이어를 다 닫은 뒤 뒤로 → 이전 탭(홈)", s4.tab === "home", s4.tab);
 
-  // ④-2 잔액 맞추기 시트도 뒤로가기로 닫힌다
+  // ④-2 잔액 맞추기 칸도 뒤로가기로 접힌다
   await tapTab("계좌");
   await ev("document.querySelector('.a-fit').click(); 1"); await sleep(300);
-  const balOpen = () => ev("document.getElementById('balOv').classList.contains('open')");
-  ok("(전제) 잔액 맞추기 시트가 열렸다", await balOpen());
+  const balOpen = () => ev("!!document.getElementById('balAmt')");
+  ok("(전제) 잔액 맞추기 칸이 펼쳐졌다", await balOpen());
   await back();
-  ok("잔액 맞추기 시트에서 뒤로 → 시트만 닫힌다", !(await balOpen()) && (await st()).tab === "acct" && !(await ev("document.body.classList.contains('sheet-open')")));
+  ok("잔액 맞추기에서 뒤로 → 그 칸만 접힌다", !(await balOpen()) && (await st()).tab === "acct" && !(await ev("document.body.classList.contains('sheet-open')")));
   await back();
 
   // ④-3 한도 제안 시트도 뒤로가기로 닫힌다
@@ -163,7 +163,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // ⑤ 예산에서 내역 보기 → 뒤로 → 예산
   await tapTab("예산");
   await ev("document.querySelector('.b-row').click(); 1"); await sleep(300);
-  const p5 = JSON.parse(await ev("(function(){var c=document.querySelector('.b-go'); c.scrollIntoView({block:'center'}); var r=c.getBoundingClientRect(); return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()"));
+  const p5 = JSON.parse(await ev("(function(){var c=document.querySelector('#main .b-more .b-lk:last-child'); c.scrollIntoView({block:'center'}); var r=c.getBoundingClientRect(); return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()"));
   await tap(p5.x, p5.y); await sleep(400);
   ok("예산에서 '내역 보기'를 누르면 내역으로", (await st()).tab === "list");
   await back(); ok("그 뒤 뒤로 → 예산", (await st()).tab === "budget", (await st()).tab);

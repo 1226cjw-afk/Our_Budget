@@ -31,18 +31,19 @@ const PORT = 9415 + (PART - 1) * 100;
 const EDGE = process.env.BROWSER || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const XARGS = process.platform === "linux" ? ["--no-sandbox"] : [];   // root 로 도는 컨테이너에선 샌드박스가 못 뜬다
 const PROFILE = path.join(os.tmpdir(), "ourbudget-audit-ux" + (PART > 1 ? PART : ""));
-const { MOCK } = require(path.join(__dirname, "lib_mock.js"));
 
+const { MOCK, VIEWS } = require(path.join(__dirname, "lib_mock.js"));
 const SHOTS = [
   ["home", "홈"], ["list", "내역"], ["budget", "예산"],
   ["analysis", "지출"], ["analysis:tax", "연말정산"], ["analysis:report", "월간 리포트"],
   ["acct", "계좌"], ["master", "설정"],
   ["list:sheet", "입력 시트"], ["list:edit", "수정 시트"], ["list:trf", "이동 입력"], ["list:picker", "피커"],
   ["list:trfedit", "이동 수정"], ["list:undo", "되돌리기 안내"], ["acct:bal", "잔액 맞추기"],
-  ["home:nolim", "홈(한도 없음)"], ["budget:open", "예산 펼침"], ["budget:method", "예산 결제수단별"], ["budget:sug", "한도 제안"],
+  ["home:nolim", "홈(예산 없음)"], ["budget:open", "예산 펼침"], ["budget:method", "예산 결제수단별"], ["budget:sug", "예산 제안"],
   ["home:fix", "고정 지출"], ["home:fixadd", "고정 지출 추가"], ["home:fixedit", "고정 지출 고치기"], ["home:fixnone", "고정 지출 표 없음"], ["home:fixzero", "고정 지출 비어 있음"],
   ["analysis:early", "지출(주기 초반)"], ["analysis:taxopen", "연말정산(다 펼침)"], ["analysis:taxun", "연말정산(안 고름)"], ["analysis:reportlong", "월간 리포트(긴 글 펼침)"],
-  ["master:look", "설정 화면 색"], ["master:family", "설정 가족"], ["master:cycle", "설정 결제 주기"], ["master:categories", "설정 카테고리"], ["master:methods", "설정 결제수단"], ["master:accounts", "설정 계좌"], ["master:warn", "설정 한도 경고"],
+  ["master:look", "설정 화면 색"], ["master:family", "설정 가족"], ["master:cycle", "설정 결제 주기"], ["master:categories", "설정 카테고리"], ["master:methods", "설정 결제수단"], ["master:accounts", "설정 계좌"], ["master:warn", "설정 예산 경고"],
+  ...Object.entries(VIEWS).map(([k, v]) => [k, v[0]]),
 ].filter((_, i) => i % PARTS === PART - 1);
 
 const get = p => new Promise((res, rej) => {
@@ -195,7 +196,7 @@ const PROBE = function () {
     await go();
     await send("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
     const [tab, seg] = tabKey.split(":");
-    const open = seg === "nolim" ? "LIMITS={}; render();" : seg === "fix" ? "openFix('정우');" : seg === "fixadd" ? "openFix('정우'); openFixForm();" : seg === "fixedit" ? "openFix('정우'); openFixForm(FIXED[0].id);" : seg === "fixnone" ? "FIXED=[]; FIXED_READY=false; openFix('정우');" : seg === "fixzero" ? "FIXED=[]; ROWS=ROWS.filter(function(r){return r.memo!=='인터넷'}); openFix('정우');"
+    const open = VIEWS[tabKey] ? VIEWS[tabKey][1] : seg === "nolim" ? "LIMITS={}; render();" : seg === "fix" ? "openFix('정우');" : seg === "fixadd" ? "openFix('정우'); openFixForm();" : seg === "fixedit" ? "openFix('정우'); openFixForm(FIXED[0].id);" : seg === "fixnone" ? "FIXED=[]; FIXED_READY=false; openFix('정우');" : seg === "fixzero" ? "FIXED=[]; ROWS=ROWS.filter(function(r){return r.memo!=='인터넷'}); openFix('정우');"
                  : seg === "open" ? "toggleBud('식비');" : seg === "method" ? "setCatBy('method');" : seg === "sug" ? "openSug('정우');" : seg === "trfedit" ? "editEntry(ROWS.find(isTransfer).id);" : seg === "undo" ? "toastUndo('삭제했어요', function(){});" : seg === "bal" ? "openBal('정우','국민은행');" : seg === "sheet" ? "openSheet();" : seg === "edit" ? "editEntry(ROWS.find(function(r){return !isTransfer(r)}).id);" : seg === "trf" ? "openSheet(); setType('이동');" : seg === "picker" ? "openSheet(); openPicker('fCategory','카테고리');"
                : tab === "master" && seg ? `openSet(${JSON.stringify(seg)});`
                  : seg === "early" ? "periodProgress=function(){return {day:3,len:30}}; render();"

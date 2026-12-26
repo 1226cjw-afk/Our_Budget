@@ -37,13 +37,13 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     ok("한도 합계 − 한도를 정한 카테고리의 사용액(환불은 뺀다)", b.n === 2 && b.lim === 400000 && b.used === 140000 && b.rest === 260000, JSON.stringify(b));
     ok("하루 금액은 오늘 포함 남은 날로 나눠 100원 단위 내림", b.days === p.len - p.day + 1 && b.daily === Math.floor(260000 / b.days / 100) * 100, JSON.stringify([b, p]));
     const h = A.ev("viewHome()");
-    ok("홈 맨 위에 그 금액이 나온다", h.includes("더 쓸 수 있는 돈") && h.includes("260,000"));
-    ok("무엇에서 무엇을 뺀 금액인지 적는다(한도 없는 곳에 쓴 돈은 안 섞는다)", h.includes("한도 40만원에서 쓴 돈 14만원을 뺀 금액"));
+    ok("홈 맨 위에 그 금액이 나온다", h.includes("쓰면 딱 맞아요") && h.includes("쓸 돈 260,000원"));
+    ok("무엇에서 무엇을 뺀 금액인지 적는다(한도 없는 곳에 쓴 돈은 안 섞는다)", h.includes("예산 40만원에서 쓴 돈 14만원을 뺀 금액"));
     ok("한도가 0원인 카테고리로 겁주지 않는다", !A.ev("homeTodos()").some(x => x.cat === "교통"));
     A.ev("LIMITS['정우']['식비']=50000");
     const c = A.ev("budgetOf('정우')");
     ok("넘겼으면 음수로 보이고 하루 금액은 0", c.rest === 150000 - 140000 && A.ev("(LIMITS['정우']['식비']=10000, budgetOf('정우'))").rest === -30000 && A.ev("budgetOf('정우')").daily === 0);
-    ok("음수도 화면에 그대로 나온다", A.ev("viewHome()").includes("-30,000"));
+    ok("음수면 얼마나 넘었는지 말한다", /예산을 3만원\s*넘었어요/.test(A.ev("viewHome()")) && A.ev("viewHome()").includes("30,000원 모자라요"));
   }
 
   // ── ② 누적 선의 끝값 = 예산 합계 = 분석 합계 ─────────────
@@ -88,7 +88,7 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     const h = (await load(db)).ev("viewHome()");
     ok("지난 주기 기록이 없으면 더·덜 썼다고 말하지 않는다", !/더<\/b> 썼|덜<\/b> 썼|이맘때보다/.test(h));
     const e = (await load(base())).ev("viewHome()");
-    ok("내역이 하나도 없어도 화면이 나온다", e.includes("이번 주기에 쓴 돈") && !e.includes("NaN") && !e.includes("Infinity"), e.slice(0, 200));
+    ok("내역이 하나도 없어도 화면이 나온다", /이번 달에\s*0원 썼어요/.test(e) && !e.includes("NaN") && !e.includes("Infinity"), e.slice(0, 200));
     const n = boot({ ...base(), members: [] }); await n.ev("loadAll()");
     ok("가족이 없어도 홈·예산이 죽지 않는다", typeof n.ev("viewHome()") === "string" && typeof n.ev("viewBudget()") === "string");
   }
@@ -108,7 +108,7 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     ok("4일 넘게 안 적은 사람을 알려준다", gap && gap.m === "지현" && gap.title.includes("6일"), JSON.stringify(gap));
     ok("이어 적을 날짜는 마지막 기록 다음 날", gap && gap.date === ago(5));
     A.ev("memberFilter='정우'; LIMITS['정우']={}");
-    ok("챙길 게 없으면 그렇게 적는다", A.ev("viewHome()").includes("지금은 챙길 게 없어요"));
+    ok("챙길 게 없으면 알림 줄이 없다", !A.ev("viewHome()").includes('class="al"'));
     // 부분 로드에서 기록이 안 보이는 사람 — 70일 넘게 안 적은 것인지 아직 안 받은 것인지 모른다
     A.ev("memberFilter='지현'; ROWS=ROWS.filter(r=>r.member!=='지현'); ROWS_PARTIAL=true");
     ok("아직 다 안 받았으면 '마지막 기록'을 단정하지 않는다", !A.ev("homeTodos()").some(x => x.kind === "gap"));
@@ -172,18 +172,18 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     ok("수입만 있는 카테고리를 '안 쓴 카테고리'에 넣지 않는다", h.includes("아직 안 쓴 카테고리") && !h.split("아직 안 쓴 카테고리")[1].split("들어온 돈")[0].includes("월급"));
     ok("펼치기 전에는 한도 입력칸이 없다", !h.includes("budLim"));
     A.ev("budOpen='식비'"); h = A.ev("viewBudget()");
-    ok("펼치면 최근 3주기 금액과 한도 입력, 내역 보기", h.includes(">12.3만원<") && (h.match(/id="budLim"/g) || []).length === 1 && h.includes("budDrill('식비')"));
+    ok("펼치면 최근 3주기 금액과 한도 입력, 내역 보기", h.includes(">12.3만<") && (h.match(/id="budLim"/g) || []).length === 1 && h.includes("budDrill('식비')"));
     A.ev("ROWS_PARTIAL=true");
-    ok("전체 내역이 오기 전에는 지난 주기 금액을 안 그린다", A.ev("viewBudget()").includes("불러오는 중") && !A.ev("viewBudget()").includes("12.3만원"));
+    ok("전체 내역이 오기 전에는 지난 주기 금액을 안 그린다", A.ev("viewBudget()").includes("불러오는 중") && !A.ev("viewBudget()").includes("12.3만"));
     A.ev("ROWS_PARTIAL=false; periodOffset=-1"); h = A.ev("viewBudget()");
-    ok("지난 주기는 지금 한도 기준이라고 적고 입력을 감춘다", h.includes("지금 한도 기준") && !h.includes("budLim") && h.includes("23,000원 넘었어요"), h.slice(0, 600));
+    ok("지난 달은 지금 정해 둔 예산으로 견줬다고 적는다", h.includes("지금 정해 둔 예산으로 견줬어요") && h.includes("23,000원 넘었어요"), h.slice(0, 600));
     ok("지난 주기에는 오늘 눈금이 없다", !h.includes("l-pace"));
     A.ev("periodOffset=0; budOpen=null; catBy='method'"); h = A.ev("viewBudget()");
     ok("결제수단별은 막대 없이 금액", h.includes("현대카드") && h.includes("40,000원") && !h.includes("l-pace"));
-    ok("환불을 빼기 전 금액이라고 적는다", h.includes("환불"));
-    A.ev("catBy='category'; memberFilter='전체'"); h = A.ev("viewBudget()");
+    ok("환불을 빼기 전 금액이라고 적는다", h.includes("돌려받은 돈을 빼기 전 금액"));
+    A.ev("catBy='category'; memberFilter='전체'"); A.ev("budOpen='식비'"); h = A.ev("viewBudget()");
     ok("전체에서는 사람별 금액", /정우 3.5만원, 지현 9,000원/.test(h));
-    ok("전체에서는 한도를 안 고친다", (A.ev("budOpen='식비'"), !A.ev("viewBudget()").includes("budLim")));
+    ok("전체의 예산은 부부 예산이다(한 사람의 예산이 섞이지 않는다)", !h.includes("/ 10만원") && /id="budLim"[^>]*value=""/.test(h));
     A.ev("memberFilter='정우'; budDrill('식비')");
     ok("내역 보기는 주기와 사람을 지킨다", A.ev("tab") === "list" && A.ev("searchQ") === "식비" && A.ev("memberFilter") === "정우" && A.ev("scope") === "current");
     A.ev("memberFilter='전체'; openBudget('정우','식비')");
@@ -280,7 +280,7 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
       const h = A.ev(`($("main").clientWidth=${W + 40}, homeChart(${JSON.stringify(cur)}, ${JSON.stringify(prev)}, true, ""))`);
       const paths = [...h.matchAll(/<path d="(M[^"]*L[^"]*)"/g)].map(m => m[1].match(/-?[\d.]+ -?[\d.]+/g).map(p => p.split(" ").map(Number)));
       const box = (re, w) => { const m = h.match(re), x = +m[1], y = +m[2]; return m[3] === "end" ? [x - w, y - 10, x, y + 2] : [x, y - 10, x + w, y + 2]; };
-      const pv = box(/<text x="([\d.]+)" y="([-\d.]+)" text-anchor="(end)">지난 주기/, 102), me = box(/class="ch-me" x="([\d.]+)" y="([-\d.]+)" text-anchor="(\w+)"/, 80);
+      const pv = box(/<text x="([\d.]+)" y="([-\d.]+)" text-anchor="(end)">지난달/, 102), me = box(/class="ch-me" x="([\d.]+)" y="([-\d.]+)" text-anchor="(\w+)"/, 80);
       const cross = b => paths.some(p => p.some((q, i) => { if (!i) return false; const o = p[i - 1]; for (let k = 0; k <= 12; k++) { const x = o[0] + (q[0] - o[0]) * k / 12, y = o[1] + (q[1] - o[1]) * k / 12; if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return true; } return false; }));
       const no = k => { bad[k]++; if (!first) first = `${k}: 폭 ${W}, ${day}/${len}일째, ${JSON.stringify({ me, pv })}`; };
       if (cross(pv) || cross(me)) no("선이 글자를 지난다");

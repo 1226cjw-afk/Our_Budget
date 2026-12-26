@@ -88,6 +88,9 @@ const MOCK = `
        md:"## 한눈에\\n이 주기의 지출은 지난 주기와 비슷했고 평균보다 조금 적었어요. 늘어난 곳과 줄어든 곳이 서로 비슷한 크기라 합계는 거의 그대로예요. 이 주기의 지출은 지난 주기와 비슷했고 평균보다 조금 적었어요. 늘어난 곳과 줄어든 곳이 서로 비슷한 크기라 합계는 거의 그대로예요. \\n\\n이 주기의 지출은 지난 주기와 비슷했고 평균보다 조금 적었어요. 늘어난 곳과 줄어든 곳이 서로 비슷한 크기라 합계는 거의 그대로예요. \\n이 주기의 지출은 지난 주기와 비슷했고 평균보다 조금 적었어요. 늘어난 곳과 줄어든 곳이 서로 비슷한 크기라 합계는 거의 그대로예요. 이 주기의 지출은 지난 주기와 비슷했고 평균보다 조금 적었어요. 늘어난 곳과 줄어든 곳이 서로 비슷한 크기라 합계는 거의 그대로예요. \\n\\n## 어디에 썼나\\n- 식비가 가장 컸고 장보기가 그 다음이에요.\\n\\n## 눈에 띈 것\\n- 크게 튄 지출은 없었어요.",created_at:new Date(ANCHOR.getTime()-31*864e5).toISOString()}
     ],
     // 고정 지출 — 지난 것·곧 나갈 것·한참 남은 것·기록된 것·표시한 것이 한 화면에 다 나오게
+    budgets:[
+      {owner:"전체",category:"식비",period:"",amount:600000},{owner:"전체",category:"공용비",period:"",amount:300000},{owner:"전체",category:"카페",period:"",amount:150000},
+      {owner:"전체",category:"식비",period:"q"+new Date().getFullYear()+"-"+(Math.floor(new Date().getMonth()/3)+1),amount:1500000}],
     fixed_expenses:[
       fx("정우","관리비","공과금",150000,-2,"자동이체","국민은행"), fx("정우","넷플릭스","구독",17000,1,"현대카드","현대카드"),
       fx("정우","자동차 보험","교통/차량",84000,9,null,"국민은행"), fx("정우","헬스장","문화",55000,-1,"현대카드","현대카드"),
@@ -179,4 +182,13 @@ function selectEl() {
 }
 const SELECT_IDS = ["fCategory", "fMethod", "fAccount", "fFromAccount", "fToAccount"];
 
-module.exports = { MOCK, selectEl, SELECT_IDS };
+// shot_theme.js·audit_ux.js 가 함께 여는 화면 — "탭:이름" → [설명, 여는 식]
+const VIEWS = {
+  "home:all": ["홈(전체)", "setMemberFilter('전체');"], "home:list": ["홈 목록", "setHomeView('list');"], "home:who": ["누구 것 메뉴", "toggleWho();"],
+  "home:alert": ["홈(알림)", "periodRows(0).filter(function(r){return r.type==='지출'}).forEach(function(r){LIMITS[r.member][r.category]=1000}); setMemberFilter('전체');"],
+  "list:cat": ["내역 카테고리별", "setListBy('category'); toggleList(ROWS.find(function(r){return r.member==='정우'&&r.type==='지출'&&!isNeutral(r)}).category);"], "list:met": ["내역 결제수단별", "setListBy('method');"],
+  "budget:all": ["부부 예산", "setMemberFilter('전체'); toggleBud('식비');"], "budget:q": ["분기 예산", "setMemberFilter('전체'); setBudUnit('q'); toggleBud('식비');"], "budget:y": ["년 예산", "setBudUnit('y');"],
+  "budget:notable": ["예산 표 없음", "BUDGETS={}; BUD_STATE='missing'; setMemberFilter('전체');"], "acct:all": ["계좌(전체)", "setMemberFilter('전체');"],
+  "analysis:mid": ["지출(비교)", "periodProgress=function(){return {day:15,len:30}}; render();"],
+};
+module.exports = { VIEWS, MOCK, selectEl, SELECT_IDS };
