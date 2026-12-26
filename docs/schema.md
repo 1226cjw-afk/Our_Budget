@@ -113,7 +113,7 @@ grant select, insert, update, delete on public.fixed_expenses to authenticated;
 > - `app_settings`에 JSON으로 넣지 않는 이유: 두 기기가 동시에 고치면 서로 덮어쓴다.
 
 ## budgets
-부부가 함께 쓰는 예산과, 기간별로 따로 정한 예산. 2026-12-26 설계. ⚠️ **실 DB에는 아직 만들지 않았다** — 만들기 전에는 앱이 예산 화면에 설치 안내를 띄우고 나머지는 전처럼 돈다.
+부부가 함께 쓰는 예산과, 기간별로 따로 정한 예산. 2026-12-26에 실 DB에 만들었다. 표가 없으면 앱이 예산 화면에 설치 안내를 띄우고 나머지는 전처럼 돈다.
 ```sql
 create table public.budgets (
   owner      text not null,
