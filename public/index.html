@@ -824,11 +824,21 @@ div.item:active,div.b-row:active{opacity:1}
 /* 화면 색 — body 를 그리기 전에 정해야 밝은 화면이 번쩍하지 않는다.
    삼성 인터넷은 폰이 다크여도 prefers-color-scheme 을 light 로 알리고 라이트 화면을 제 방식대로 어둡게 칠한다
    (2026-12-24 사용자 폰 사진으로 확인). 그러면 위의 다크 색이 한 번도 안 쓰이고 앱이 알아챌 방법도 없어서 설정에서 고르게 했다.
+   2026-12-26 폰 사진에서 '자동'인 채로 또 덧칠된 화면이 나왔다. 그래서 자동이어도 덧칠하는 브라우저면 우리 다크를 쓴다.
    ⚠️ 다크 색을 두 벌로 만들지 말 것 — @media 의 조건만 바꿔 같은 규칙을 켜고 끈다 */
+/* 브라우저가 라이트라고 알리면서 어둡게 덧칠하는가. 크로뮴은 canvas 색이 흰색이 아니게 되는 것으로 알 수 있고,
+   삼성 인터넷은 그 방법이 통하는지 확인하지 못해 이름으로 본다(폰이 라이트여도 다크로 열린다 — 설정의 '밝게'로 바꾼다) */
+const isRepainted=()=>{
+  if(/SamsungBrowser/.test(navigator.userAgent)) return true;
+  const d=document.createElement("div"); d.style.cssText="display:none;color-scheme:light;background-color:canvas";
+  document.documentElement.append(d); const c=getComputedStyle(d).backgroundColor; d.remove();
+  return !/255\D+255\D+255/.test(c);   // 덧칠이 없으면 흰색 그대로다
+};
 const applyLook=(()=>{
   const rules=[...document.querySelector("style").sheet.cssRules].filter(r=>r.media&&/prefers-color-scheme/.test(r.media.mediaText));
   const bars=[...document.querySelectorAll('meta[name="theme-color"]')], own=bars.map(b=>b.content);   // [밝을 때, 어두울 때]
   return v=>{
+    if(v!=="dark" && v!=="light" && isRepainted()) v="dark";
     rules.forEach(r=>{ r.media.mediaText = v==="dark"?"all":v==="light"?"not all":"(prefers-color-scheme:dark)"; });
     bars.forEach((b,i)=>{ b.content = own[v==="dark"?1:v==="light"?0:i]; });
     // only = 브라우저가 덧칠하지 말라는 표시. 빼면 고른 버튼과 + 버튼이 다시 어둡게 칠해진다(test_look.js)
@@ -4075,8 +4085,8 @@ function setLook(v){
 function viewSet(){
   let h=`<div class="sec"><button type="button" class="s-back" onclick="setUp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>설정</button><h2 class="say">${SET_VIEWS[setView]}</h2>`;
   if(setView==="look"){
-    h+=`<p class="h-s">이 폰에만 적용돼요. 자동은 폰의 다크모드를 따라가요.</p><div class="seg" style="margin:14px 0 12px">${segBtns(LOOKS, lookNow(), "setLook")}</div>
-      <p class="h-s">폰은 다크모드인데 앱 색이 어색하면 '어둡게'를 골라주세요. 삼성 인터넷처럼 앱에 다크모드를 알려주지 않는 브라우저가 있어요.</p>`;
+    h+=`<p class="h-s">이 폰에만 적용돼요. 자동은 폰의 다크모드를 따라가고, 삼성 인터넷에서는 어둡게 열려요.</p><div class="seg" style="margin:14px 0 12px">${segBtns(LOOKS, lookNow(), "setLook")}</div>
+      <p class="h-s">앱 색이 어색하면 '어둡게'나 '밝게'를 직접 골라주세요.</p>`;
   } else if(setView==="family"){
     h+=`<p class="h-s">내역이 있는 사람은 지울 수 없어요.</p><div class="m-list">${MEMBERS.map(m=>`<div class="m-item"><span class="m-nm">${esc(m)}</span><button class="m-del" onclick="delMember('${jsq(m)}')">삭제</button></div>`).join("")}</div>
       <div class="m-add"><input id="m_input_member" aria-label="새 가족 이름" placeholder="새 가족 이름" onkeydown="if(event.key==='Enter')addMember()"><button onclick="addMember()">추가</button></div>`;

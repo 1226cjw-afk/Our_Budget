@@ -50,6 +50,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await open("light", false);
     ok("자동: 라이트라고 알리면 밝은 화면", await bg() === LIGHT, await bg());
 
+    // 2026-12-26 폰 사진: '자동'인 채로 라이트 화면이 덧칠돼 있었다. 고르지 않아도 우리 다크가 나와야 한다
+    await open("light", true);
+    ok("자동: 라이트라고 알리면서 덧칠하는 브라우저면 우리 다크 화면", await bg() === DARK, await bg());
+    ok("그 화면이 진짜 다크 화면과 똑같다", await shot() === real);
+    const ua = await ev("navigator.userAgent");
+    await send("Network.setUserAgentOverride", { userAgent: ua + " SamsungBrowser/29.0" }); await open("light", false);
+    ok("자동: 삼성 인터넷이면 우리 다크 화면", await bg() === DARK, await bg());
+    await ev("setLook('light'); 1"); await open("light", false);
+    ok("삼성 인터넷에서도 '밝게'를 고르면 밝다", await bg() === LIGHT, await bg());
+    await ev("setLook('auto'); 1"); await send("Network.setUserAgentOverride", { userAgent: ua });
+
     await open("light", true);
     ok("강제 다크에서 하얀 테두리로 남을 글자가 없다", await ev("[...document.querySelectorAll('svg text')].length>0 && [...document.querySelectorAll('svg text')].every(t=>getComputedStyle(t).stroke==='none')") === true);
 
