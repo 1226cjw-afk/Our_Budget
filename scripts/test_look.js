@@ -81,6 +81,30 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok("다시 열어도 어둡다", await bg() === DARK, await bg());
     ok("강제로 칠하는 브라우저에서도 진짜 다크 화면과 똑같이 그려진다", await shot() === real);
 
+    // 2026-12-26: '어둡게'를 골라도 폰에서는 그대로라고 했다. 삼성 인터넷은 이미 어두운 화면의 바탕색도 다시 칠하고 어두운 글자를 희게 바꾼다.
+    // 이 크로뮴의 강제 다크는 그보다 약해서, 바탕색과 글자색을 통째로 빼앗고도 색이 남는지를 본다
+    await ev("goTab('home'); 1"); await sleep(450);
+    const clip = async sel => {
+      const r = JSON.parse(await ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}); if(!e) return 'null'; e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(); return JSON.stringify([r.x,r.y,r.width,r.height])})()`) || "null");
+      if (!r || r[2] < 1 || r[3] < 1) return null; await sleep(80);
+      return (await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false, clip: { x: Math.ceil(r[0]) + 5, y: Math.ceil(r[1]) + 5, width: Math.max(1, Math.floor(r[2]) - 11), height: Math.max(1, Math.floor(r[3]) - 11), scale: 1 } })).data;
+    };
+    const rob = on => ev(on ? "(()=>{const s=document.createElement('style');s.id='rob';s.textContent='*{background-color:#141414!important;color:#fff!important}.cd-a b{background-color:transparent!important}';document.head.append(s)})(); 1" : "document.getElementById('rob').remove(); 1");
+    const same = async (name, sel) => { const a = await clip(sel); await rob(true); await sleep(60); const b = await clip(sel); await rob(false); ok("바탕색을 다시 칠해도 그대로: " + name, a !== null && a === b, a === null ? sel + " 가 화면에 없다" : "색이 바뀐다"); };
+    await same("적기 버튼(노랑과 그 위의 글자)", ".hd-add"); await same("달력의 금액(노란 원과 글자)", ".cd-a.in b");
+    await ev("goTab('analysis'); 1"); await sleep(450);
+    await same("가장 많이 쓴 요일의 노란 막대", ".wk-b i.top"); await same("다른 요일의 막대", ".wk-b i:not(.top):not(.d0):not(.d6)"); await same("일요일의 붉은 막대", ".wk-b i.d0");
+    await ev("goTab('budget'); 1"); await sleep(450); await same("예산 막대", ".l-bar-w");
+    await ev("openSheet(); 1"); await sleep(450); await same("저장 버튼", "#overlay .s-btn.main"); await ev("closeSheet(); 1");
+
+    // 앱 글꼴을 못 쓰는 폰(글꼴 요청을 막아 흉내 낸다) — 제목이 가늘어지지 않게 굵기를 만들고, 설정에서 까닭을 알려준다
+    ok("앱 글꼴을 쓰는 폰에는 글꼴 안내가 없다", await ev("fontOn() ? !document.documentElement.classList.contains('nf') : '이 컴퓨터가 글꼴을 못 받았다'") === true);
+    await send("Network.setBlockedURLs", { urls: ["*@supabase/supabase-js*", "*script.google.com*", "*fontsource*"] }); await send("Network.setCacheDisabled", { cacheDisabled: true });
+    await ev("setLook('light'); 1"); await open("light", false);
+    ok("앱 글꼴을 못 쓰면 폰 글꼴로 굵은 제목을 그린다", await ev("getComputedStyle(document.getElementById('hdTitle')).fontSynthesis.includes('weight')") === true);
+    ok("설정 › 화면 색에서 글꼴 상태를 알려준다", await ev("goTab('master'); openSet('look'); document.getElementById('main').textContent.includes('폰 글꼴로 보여요')") === true);
+    await send("Network.setBlockedURLs", { urls: ["*@supabase/supabase-js*", "*script.google.com*"] });
+
     await ev("setLook('light'); 1"); await open("dark", false);
     ok("'밝게'를 고르면 폰이 다크여도 밝다", await bg() === LIGHT, await bg());
     await ev("setLook('auto'); 1"); await sleep(100);

@@ -58,7 +58,7 @@ const LIGHT = {
   "--bg": "#FFFFFF", "--fill": "#F1F2F4", "--fill-2": "#E6E7EA",
   "--ink": "#000000", "--ink-2": "#55585E", "--ink-3": "#6B6E75", "--dim": "#B5B8BE",
   "--line": "#C9CCD1", "--line-2": "#85888E",
-  "--exp": "#D3222E", "--inc": "#1B56B8", "--warn": "#9A5B14", "--on-ink": "#FFFFFF",
+  "--exp": "#D3222E", "--inc": "#1B56B8", "--warn": "#9A5B14", "--solid": "#000000", "--on-ink": "#FFFFFF",
   "--rule": "#000000", "--yel": "#FFD42E", "--on-yel": "#000000", "--pink": "#FDEBEC", "--on-pink": "#B0141F",
 };
 const CHART_LIGHT = {
@@ -70,7 +70,7 @@ const hasVar = (block, k, v) =>
   new RegExp("\\" + k + "\\s*:\\s*" + v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[;}]", "i").test(block);
 
 const missLight = Object.entries(LIGHT).filter(([k, v]) => !hasVar(rootBlock, k, v)).map(([k]) => k);
-check("라이트 토큰 14개가 :root 에 있다", missLight.length === 0,
+check("라이트 토큰이 전부 :root 에 있다", missLight.length === 0,
   "누락/불일치: " + (missLight.join(", ") || "(:root 블록을 못 찾음)"));
 
 const missCl = Object.entries(CHART_LIGHT).filter(([k, v]) => !hasVar(rootBlock, k, v)).map(([k]) => k);
@@ -81,7 +81,7 @@ const DARK = {
   "--bg": "#101215", "--fill": "#22262C", "--fill-2": "#353A42",
   "--ink": "#E9EBEE", "--num": "#CDD3DA", "--ink-2": "#B4BAC2", "--ink-3": "#959CA5", "--dim": "#6A717B",
   "--line": "#3A4048", "--line-2": "#7A828D",
-  "--exp": "#FF7A6B", "--inc": "#7FB2FF", "--warn": "#D9A054", "--on-ink": "#101215",
+  "--exp": "#FF7A6B", "--inc": "#7FB2FF", "--warn": "#D9A054", "--solid": "#565F6C", "--on-ink": "#F1F3F5",
   "--rule": "#6F7883", "--yel": "#F2C82E", "--on-yel": "#101215", "--pink": "#3A2125", "--on-pink": "#FF9C90",
 };
 const CHART_DARK = {
@@ -91,7 +91,7 @@ const darkIdx = style.search(/@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)
 const darkBlock = darkIdx < 0 ? "" : stripComments(blockAt(style, darkIdx));
 
 const missDark = Object.entries(DARK).filter(([k, v]) => !hasVar(darkBlock, k, v)).map(([k]) => k);
-check("다크 토큰 15개가 미디어쿼리 안에 있다", missDark.length === 0,
+check("다크 토큰이 전부 미디어쿼리 안에 있다", missDark.length === 0,
   "누락/불일치: " + (missDark.join(", ") || "(다크 미디어쿼리를 못 찾음)"));
 
 const missCd = Object.entries(CHART_DARK).filter(([k, v]) => !hasVar(darkBlock, k, v)).map(([k]) => k);
@@ -104,8 +104,24 @@ check("자체 다크가 있다고 브라우저에 알린다", /<meta name="color
 check("화면 색은 본문을 그리기 전에 정한다", html.indexOf("applyLook(localStorage") > 0 && html.indexOf("applyLook(localStorage") < html.indexOf("<body"), "<head> 에서 applyLook 을 부르지 않으면 밝은 화면이 번쩍한다");
 check("SVG 글자에 바탕색 테두리를 두르지 않는다", !/paint-order/.test(stripComments(style)), "강제 다크에서 테두리만 하얗게 남는다");
 
-/* ══════ 3. 금지 패턴 ══════ */
+/* ══════ 2b. 덧칠 막기 ══════ */
+// 삼성 인터넷은 우리 다크 화면의 바탕색도 한 번 더 어둡게 칠한다(2026-12-26 폰 사진). 그림은 건드리지 않아서
+// 다크의 면마다 같은 색의 그림을 깐다. 그림의 색을 토큰과 따로 고치면 덧칠하는 폰과 아닌 폰의 색이 갈린다
 const styleNC = stripComments(style);
+const FILLS = ["yel", "ink", "solid", "exp", "inc", "fill", "fill-2", "line", "ink-2", "ink-3", "pink", "s1", "s2", "s3"];
+const hexOf = (block, k) => ((block.match(new RegExp("--" + k + "\\s*:\\s*(#[0-9a-f]{6})", "i")) || [])[1] || "").toUpperCase();
+const badFill = FILLS.filter(k => {
+  const own = (darkBlock.match(new RegExp("--p-" + k + "\\s*:([^;]*(?:\\([^)]*\\)[^;]*)*);", "i")) || [])[1] || "";
+  const src = k === "yel" ? (darkBlock.match(/--i-yel\s*:[^\n]*?fill='%23([0-9a-f]{6})'/i) || [])[1] : (own.match(/fill='%23([0-9a-f]{6})'/i) || [])[1];
+  return !hexOf(darkBlock, k) || "#" + (src || "").toUpperCase() !== hexOf(darkBlock, k) || !own.includes("var(--" + k + ")");
+});
+check("다크의 면마다 같은 색의 그림이 깔린다", badFill.length === 0, "그림이 없거나 색이 토큰과 다르다: " + badFill.map(k => "--p-" + k).join(" "));
+const urls = darkBlock.match(/url\("data:image\/svg[^"]*"\)/g) || [];
+check("그 그림은 아이콘으로 오인되지 않게 크다", urls.length > 0 && urls.every(u => /width='999' height='999'/.test(u)), "작은 그림은 브라우저가 색을 뒤집는다");
+const flat = [...html.matchAll(/background:\s*var\(--([a-z0-9-]+)\)/g)].map(m => m[1]).filter(k => k !== "bg" && !k.startsWith("p-"));
+check("면은 --p-* 로 칠한다", flat.length === 0, "덧칠하는 폰에서 색이 바뀐다: " + [...new Set(flat)].map(k => "--" + k).join(" "));
+
+/* ══════ 3. 금지 패턴 ══════ */
 const BANNED = [
   ["backdrop-filter (유리 블러)", /backdrop-filter\s*:/g],
   ["background-clip:text (그라디언트 글자)", /background-clip\s*:\s*text/g],
@@ -114,8 +130,10 @@ const BANNED = [
   ["linear-gradient", /linear-gradient\s*\(/g],
   ["radial-gradient (앰비언트 광원)", /radial-gradient\s*\(/g],
 ];
+// 노란 버튼 위의 어두운 글자만 예외다 — 그라디언트가 아니라 한 색 그림으로 칠해 덧칠을 피한다(--i-on-yel)
+const noInk = styleNC.replace(/[^{}]*\{[^{}]*background-image:var\(--i-on-yel\)[^{}]*\}/g, "");
 for (const [name, re] of BANNED) {
-  const n = (styleNC.match(re) || []).length;
+  const n = (noInk.match(re) || []).length;
   check("금지 패턴 없음: " + name, n === 0, n + "건 남아 있다");
 }
 

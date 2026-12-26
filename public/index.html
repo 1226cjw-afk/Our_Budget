@@ -88,11 +88,17 @@ const FAMILY_EMAIL  = "1226cjw@gmail.com";
   --exp:#D3222E;
   --inc:#1B56B8;
   --warn:#9A5B14;      /* 경고 카드 */
-  --on-ink:#FFFFFF;    /* 잉크 채움 위 글자 */
+  --solid:#000000;     /* 고른 것·채운 버튼·오늘의 바탕 */
+  --on-ink:#FFFFFF;    /* 그 위 글자 */
   --pink:#FDEBEC; --on-pink:#B0141F;   /* 홈의 알림 줄 */
+  --syn:none;          /* 포스터 글꼴은 굵기가 하나라 억지로 굵게 하지 않는다. 앱 글꼴을 못 쓰는 폰(.nf)에서는 폰 글꼴이 가늘어 보여 켠다 */
   --poster:'Black Han Sans','IBM Plex Sans KR','Noto Sans KR',sans-serif;   /* 큰 숫자와 제목. 굵기는 하나뿐이다 */
   /* 연말정산 막대의 세 색(체크·신용·현금영수증) — validate_palette.js 로 확인(surface #FFFFFF). 빨강·초록 예약색은 쓰지 않는다 */
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a;
+  /* 면을 칠하는 값. 색 이름에 p- 를 붙인 것이고, 다크에서만 같은 색의 그림이 한 장 덮인다(아래 '덧칠 막기') */
+  --p-yel:var(--yel); --p-ink:var(--ink); --p-solid:var(--solid); --p-exp:var(--exp); --p-inc:var(--inc); --p-fill:var(--fill); --p-fill-2:var(--fill-2);
+  --p-line:var(--line); --p-ink-2:var(--ink-2); --p-ink-3:var(--ink-3); --p-pink:var(--pink);
+  --p-s1:var(--s1); --p-s2:var(--s2); --p-s3:var(--s3);
 }
 /* 다크는 목업보다 한 단계 밝다 — 목업 값(선 1.3~1.7:1, 보조 글 7.8:1)이 어두운 폰 화면에서 잘 안 보인다는 말을 듣고
    선·상자·막대 바탕·보조 글을 올렸다(2026-12-24). 옛 값으로 내리지 말 것 */
@@ -115,13 +121,34 @@ const FAMILY_EMAIL  = "1226cjw@gmail.com";
     --exp:#FF7A6B;
     --inc:#7FB2FF;
     --warn:#D9A054;
-    --on-ink:#101215;
+    --solid:#565F6C;     /* 라이트처럼 글자색(여기선 흰색)으로 채우면 눈이 부시고, 덧칠하는 브라우저에서 글자가 사라진다 */
+    --on-ink:#F1F3F5;
     --pink:#3A2125; --on-pink:#FF9C90;
     /* 같은 세 색을 다크 서피스(#101215)에 다시 스텝한 것 — 자동 반전이 아니다 */
     --s1:#3987e5; --s2:#d95926; --s3:#199e70;
+    /* ── 덧칠 막기 ── 삼성 인터넷은 이미 어두운 화면도 **바탕색을 한 번 더 어둡게 칠한다**(2026-12-26 폰 사진: 노란 버튼이 갈색, 막대가 검정).
+       color-scheme 의 only 도 듣지 않는다. 그림은 건드리지 않으므로 면마다 같은 색의 그림(네모 하나짜리 SVG)을 바탕색 위에 깐다.
+       ⚠️ 그림의 크기 999 를 지우지 말 것 — 크로뮴은 작게 그린 그림을 아이콘으로 보고 색을 뒤집는다(달력의 금액이 희게, 오늘 칸이 연회색으로 바뀌었다).
+       ⚠️ 그림의 색은 위 토큰과 같아야 한다(check_theme.js). 면을 새로 칠할 때도 background:var(--p-…) 로 쓸 것 */
+    --i-yel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23F2C82E'/%3E%3C/svg%3E"); --i-on-yel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23101215'/%3E%3C/svg%3E");   /* 노란 버튼은 글자까지 그림이다(맨 아래 '다크의 굵은 글씨' 안) */
+    --p-yel:var(--i-yel) var(--yel);
+    --p-ink:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23E9EBEE'/%3E%3C/svg%3E") var(--ink);
+    --p-solid:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23565F6C'/%3E%3C/svg%3E") var(--solid);
+    --p-exp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23FF7A6B'/%3E%3C/svg%3E") var(--exp);
+    --p-inc:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%237FB2FF'/%3E%3C/svg%3E") var(--inc);
+    --p-fill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%2322262C'/%3E%3C/svg%3E") var(--fill);
+    --p-fill-2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23353A42'/%3E%3C/svg%3E") var(--fill-2);
+    --p-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%233A4048'/%3E%3C/svg%3E") var(--line);
+    --p-ink-2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23B4BAC2'/%3E%3C/svg%3E") var(--ink-2);
+    --p-ink-3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23959CA5'/%3E%3C/svg%3E") var(--ink-3);
+    --p-pink:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%233A2125'/%3E%3C/svg%3E") var(--pink);
+    --p-s1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%233987e5'/%3E%3C/svg%3E") var(--s1);
+    --p-s2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23d95926'/%3E%3C/svg%3E") var(--s2);
+    --p-s3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='999' height='999'%3E%3Crect width='100%25' height='100%25' fill='%23199e70'/%3E%3C/svg%3E") var(--s3);
   }
 }
 
+.nf{--syn:weight}   /* checkFont() 가 붙인다 */
 html{font-size:16px;-webkit-text-size-adjust:100%}
 body{
   /* 굵기는 400·500·700 셋뿐이다. 550 처럼 사이 값을 쓰면 브라우저가 700 으로 올린다 */
@@ -142,7 +169,7 @@ button{font:inherit;letter-spacing:inherit;cursor:pointer;border:none;background
   font-size:.9375rem;font-weight:700;color:var(--ink);white-space:nowrap;flex-shrink:0;
 }
 .s-x:active,.picker-cl:active,.b-go:active,.a-fit:active,.fx-b:active,.m-add button:active,.m-save:active{border-color:var(--ink)}
-.wc-btn,.l-edit button{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.wc-btn,.l-edit button{background:var(--p-solid);border-color:transparent;color:var(--on-ink)}
 .wc-btn:disabled{opacity:.5}
 /* 입력칸 */
 .inp,.search-inp,.l-edit input,.m-add input,.auth-pw{
@@ -159,9 +186,9 @@ input::placeholder{color:var(--ink-3);opacity:1}
   background:var(--bg);
   position:sticky;top:0;z-index:20;
 }
-.hd-t{font-family:var(--poster);font-weight:700;font-synthesis:none;font-size:1.625rem;line-height:44px;letter-spacing:-.01em}
+.hd-t{font-family:var(--poster);font-weight:700;font-synthesis:var(--syn);font-size:1.625rem;line-height:44px;letter-spacing:-.01em}
 .hd-r{display:flex;align-items:center;gap:14px;margin-left:auto}
-.hd-add{min-height:44px;padding:0 22px;border-radius:4px;background:var(--yel);color:var(--on-yel);font-size:1rem;font-weight:700}
+.hd-add{min-height:44px;padding:0 22px;border-radius:4px;background:var(--p-yel);color:var(--on-yel);font-size:1rem;font-weight:700}
 .hd-add:active{opacity:.8}
 /* 누구 것을 볼지 — 홈·내역·예산·분석이 함께 쓰는 왼쪽 위 메뉴 */
 .who{position:relative}
@@ -170,7 +197,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .who-m{display:none;position:absolute;left:0;top:48px;min-width:132px;background:var(--bg);border:2px solid var(--rule);flex-direction:column}
 .who.open .who-m{display:flex}
 .who-m button{min-height:46px;padding:0 14px;text-align:left;font-weight:700}
-.who-m button.on{background:var(--ink);color:var(--on-ink)}
+.who-m button.on{background:var(--p-solid);color:var(--on-ink)}
 .hd-btn{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink-2);transition:color .15s}
 .hd-btn:active,.hd-btn.on{color:var(--ink)}
 .hd-btn svg{width:22px;height:22px}
@@ -210,7 +237,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
   flex-shrink:0;min-height:44px;padding:0 13px;border-radius:4px;
   font-weight:500;border:2px solid var(--rule);white-space:nowrap;transition:background .15s;
 }
-.pill:active{background:var(--fill)}
+.pill:active{background:var(--p-fill)}
 .sec{padding:0 20px}
 .g{color:var(--inc)}.r{color:var(--exp)}.w{color:var(--warn)}
 
@@ -224,11 +251,11 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .pnav-t{flex:1;min-width:0;min-height:44px;display:grid;place-items:center;text-align:center;font-weight:700;cursor:pointer}
 .pnav .f-all{width:auto;padding:0 10px;font-weight:500;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 /* 화면의 결론 — 큰 제목과 그 아랫줄 */
-.big{font-family:var(--poster);font-weight:700;font-synthesis:none;font-size:2.0625rem;line-height:1.16;letter-spacing:-.01em;margin:2px 0 4px;white-space:pre-line}
+.big{font-family:var(--poster);font-weight:700;font-synthesis:var(--syn);font-size:2.0625rem;line-height:1.16;letter-spacing:-.01em;margin:2px 0 4px;white-space:pre-line}
 .big-s{line-height:1.5}
 .big-s button{text-decoration:underline;text-underline-offset:3px;font-weight:700;min-height:32px}
 /* 포스터 글꼴의 날짜 숫자. 요일 색은 .d0(일) .d6(토) */
-.num{display:block;font-family:var(--poster);font-weight:700;font-synthesis:none;line-height:.9;letter-spacing:-.01em}
+.num{display:block;font-family:var(--poster);font-weight:700;font-synthesis:var(--syn);line-height:.9;letter-spacing:-.01em}
 .d0{color:var(--exp)}.d6{color:var(--inc)}
 
 /* ── 내역 검색 ── */
@@ -281,7 +308,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
    ⚠️ 금액의 자간은 -.01em 보다 좁히지 말 것 — -.045em 일 때 숫자가 붙고 '원'과의 틈이 0.6px 뿐이었다(2026-12-25 사용자 지적). check_theme.js 가 잡는다 */
 .hero{padding:14px 0 4px}
 .h-l{display:block;line-height:1.40625rem}
-.h-v{font-family:var(--poster);font-synthesis:none;font-size:2.5rem;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:3px 0 6px;font-variant-numeric:proportional-nums}   /* 혼자 서는 큰 숫자 — 자리 맞춤 숫자는 1 앞이 비어 들여 쓴 것처럼 보인다 */
+.h-v{font-family:var(--poster);font-synthesis:var(--syn);font-size:2.5rem;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:3px 0 6px;font-variant-numeric:proportional-nums}   /* 혼자 서는 큰 숫자 — 자리 맞춤 숫자는 1 앞이 비어 들여 쓴 것처럼 보인다 */
 .h-v small{font-size:1em;font-weight:700;margin-left:.04em;font-variant-numeric:tabular-nums}
 .hero.s{padding-top:14px}
 .hero.s .h-v{font-size:2.25rem}
@@ -313,13 +340,13 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .sec-a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2);white-space:nowrap}
 
 /* ── 홈 ── */
-.hm{display:flex;align-items:flex-end;gap:16px;padding-top:2px}
-.hm .num{font-size:6.5rem;line-height:.82;padding-top:6px}
+.hm{display:flex;align-items:flex-end;gap:12px;padding-top:8px}
+.hm .num{font-size:2.875rem;line-height:1;padding-bottom:3px}   /* 6.5rem 이었을 때 숫자만 커서 정작 쓴 돈이 한눈에 안 들어온다는 말을 들었다(2026-12-27). 키우지 말 것 */
 .hm-h{font-size:1.375rem;font-weight:700;line-height:1.3;white-space:pre-line}
 .hm-s{margin-top:12px;line-height:1.5}
 .hm-s button{text-align:left;text-decoration:underline;text-underline-offset:3px;font-weight:700;min-height:32px}
 /* 알림 한 줄 — 누르면 그 자리로 */
-.al{display:block;width:100%;min-height:44px;margin-top:8px;padding:9px 12px;text-align:left;line-height:1.45;font-weight:500;background:var(--pink);color:var(--on-pink)}
+.al{display:block;width:100%;min-height:44px;margin-top:8px;padding:9px 12px;text-align:left;line-height:1.45;font-weight:500;background:var(--p-pink);color:var(--on-pink)}
 .al:active{opacity:.7}
 .al-m{min-height:44px;font-size:.875rem;font-weight:700;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
 .sec>.seg{margin-top:12px}
@@ -328,12 +355,12 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .cal-h{margin-top:8px;border-bottom:1px solid var(--rule);font-size:.8125rem;font-weight:700;text-align:center;line-height:27px}
 .cd{position:relative;height:62px;min-width:0;display:flex;flex-direction:column;align-items:center;border-top:1px solid var(--line)}
 .cd.w0{border-top-color:transparent}
-.cd.sel{background:var(--fill)}
+.cd.sel{background:var(--p-fill)}
 .cd-n{position:relative;margin-top:3px;min-width:32px;height:28px;display:grid;place-items:center;font-size:1.3125rem;font-weight:700;letter-spacing:-.01em;border-radius:4px}
-.cd.now .cd-n{background:var(--ink);color:var(--on-ink)}
+.cd.now .cd-n{background:var(--p-solid);color:var(--on-ink)}
 .cd-n svg{position:absolute;left:50%;top:-3px;margin-left:-22px;width:44px;height:35px;stroke:var(--exp)}
 .cd-a{position:relative;width:100%;height:28px;display:grid;place-items:center;font-size:.8125rem;font-weight:500;white-space:nowrap}
-.cd-a i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--yel);width:var(--s);height:var(--s)}
+.cd-a i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--p-yel);width:var(--s);height:var(--s)}
 .cd-a b{position:relative;font-weight:500}
 .cd-f{max-width:100%;margin-top:5px;padding:0 1px;font-size:.75rem;font-weight:500;color:var(--exp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal+.sec-t{margin-top:0}
@@ -342,7 +369,7 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .lgd{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:.8125rem;color:var(--ink-2)}
 .lgd span{display:flex;align-items:center;gap:6px}
 .lgd i{width:18px;height:10px}
-.lgd i.t{width:2px;height:14px;background:var(--ink)}
+.lgd i.t{width:2px;height:14px;background:var(--p-ink)}
 .b-w{border-top:3px solid var(--rule)}
 .b-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 0;transition:opacity .15s}
 .b-row:active{opacity:.55}
@@ -364,17 +391,17 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .b-hist span:first-child{white-space:nowrap}
 .b-none{display:flex;flex-wrap:wrap;gap:7px;padding:4px 0 12px}
 .b-lk{justify-self:start;min-height:44px;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-align:left}
-.barw{display:block;height:10px;background:var(--fill-2)}
-.bar{display:block;height:100%;background:var(--ink)}
+.barw{display:block;height:10px;background:var(--p-fill-2)}
+.bar{display:block;height:100%;background:var(--p-ink)}
 /* 막대(사람별로 나눠 칠한다) + '오늘' 눈금. 눈금은 막대보다 위아래로 4px 길다 */
 .l-track{display:block;position:relative;margin:7px 0 6px}
-.l-bar-w{display:flex;height:12px;background:var(--fill-2);overflow:hidden}
-.l-pace{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
+.l-bar-w{display:flex;height:12px;background:var(--p-fill-2);overflow:hidden}
+.l-pace{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--p-ink)}
 .l-bar{display:block;height:100%;flex:none}
-.l-bar.ok{background:var(--yel)}
-.l-bar.warn,.l-bar.over{background:var(--exp)}
-.l-bar.gr{background:var(--ink)}
-.c0{background:var(--yel)}.c1{background:var(--inc)}.c2{background:var(--ink-3)}   /* 첫째·둘째·그 밖의 사람 */
+.l-bar.ok{background:var(--p-yel)}
+.l-bar.warn,.l-bar.over{background:var(--p-exp)}
+.l-bar.gr{background:var(--p-ink)}
+.c0{background:var(--p-yel)}.c1{background:var(--p-inc)}.c2{background:var(--p-ink-3)}   /* 첫째·둘째·그 밖의 사람 */
 /* 달마다 쓴 예산(분기·반기·년) */
 .mc-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px;font-weight:700}
 .mc-t small{font-size:.8125rem;font-weight:450;color:var(--ink-2);text-align:right}
@@ -382,8 +409,8 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .mc>i{position:absolute;left:0;right:0;border-top:2px dashed var(--line-2)}
 .mc>div,.mc-n span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
 .mc>div span{position:relative;padding:0 2px;background:var(--bg);font-size:.8125rem;font-weight:500;line-height:1.2;white-space:nowrap}
-.mc>div b{position:relative;display:block;width:100%;background:var(--ink)}
-.mc>div.over b{background:var(--exp)}.mc>div.now b{background:var(--yel)}
+.mc>div b{position:relative;display:block;width:100%;background:var(--p-ink)}
+.mc>div.over b{background:var(--p-exp)}.mc>div.now b{background:var(--p-yel)}
 .mc-n{display:flex;gap:12px;padding-top:4px;font-size:.8125rem;font-weight:700;white-space:nowrap}
 .mc.y,.mc-n.y{gap:4px}
 .mc.y>div span{font-size:.75rem}
@@ -394,13 +421,13 @@ input::placeholder{color:var(--ink-3);opacity:1}
 .l-edit button.o{background:var(--bg);border-color:var(--rule);color:var(--ink)}
 
 /* ── 분석 ── */
-.say{font-family:var(--poster);font-synthesis:none;font-size:1.625rem;font-weight:700;letter-spacing:-.01em;line-height:1.25;padding:16px 0 6px}   /* 화면의 결론 한 문장. 설정 하위 화면의 제목도 쓴다 */
+.say{font-family:var(--poster);font-synthesis:var(--syn);font-size:1.625rem;font-weight:700;letter-spacing:-.01em;line-height:1.25;padding:16px 0 6px}   /* 화면의 결론 한 문장. 설정 하위 화면의 제목도 쓴다 */
 /* 요일별 막대 */
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:6px}
 .wk-b{height:150px;margin-top:10px;border-bottom:3px solid var(--rule)}
 .wk-b div{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:.8125rem;font-weight:500;text-align:center;white-space:nowrap}
-.wk-b i{display:block;background:var(--ink)}
-.wk-b i.d0{background:var(--exp)}.wk-b i.d6{background:var(--inc)}.wk-b i.top{background:var(--yel)}
+.wk-b i{display:block;background:var(--p-ink)}
+.wk-b i.d0{background:var(--p-exp)}.wk-b i.d6{background:var(--p-inc)}.wk-b i.top{background:var(--p-yel)}
 .wk-n{padding-top:5px;font-size:1rem;font-weight:700;text-align:center}
 /* 어디서 달라졌나 — 위 막대가 이번 달, 아래 막대가 지난달 이맘때 */
 .df{display:grid;grid-template-columns:62px 1fr 56px 60px;align-items:center;gap:8px;width:100%;min-height:46px;text-align:left;line-height:1.3;border-top:1px solid var(--line)}
@@ -408,8 +435,8 @@ button.df{transition:opacity .15s}
 button.df:active{opacity:.55}
 .df-n{min-width:0;font-weight:700;overflow-wrap:anywhere}
 .df-x{display:grid;gap:3px}
-.df-x i{display:block;height:11px;background:var(--ink)}
-.df-x i+i{background:var(--line)}
+.df-x i{display:block;height:11px;background:var(--p-ink)}
+.df-x i+i{background:var(--p-line)}
 .df-v{text-align:right;font-weight:500;white-space:nowrap}
 .df-d{text-align:right;font-size:.8125rem;font-weight:700;white-space:nowrap;color:var(--ink-2)}
 .df-d.up{color:var(--exp)}.df-d.dn{color:var(--inc)}
@@ -442,7 +469,7 @@ button.df:active{opacity:.55}
   position:fixed;bottom:calc(84px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);
   width:calc(100% - 32px);max-width:448px;min-height:48px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  background:var(--ink);color:var(--on-ink);border-radius:4px;padding:5px 16px;
+  background:var(--p-solid);color:var(--on-ink);border-radius:4px;padding:5px 16px;
   font-size:.875rem;font-weight:700;
   z-index:70;opacity:0;transition:opacity .22s;   /* 입력 시트(50)·피커(60) 위 — 옛 40 은 시트 뒤에 가려 '필수' 안내가 안 보였다 */
   pointer-events:none;
@@ -481,7 +508,7 @@ body.sheet-open{overflow:hidden}
   background:var(--bg);
   position:sticky;top:0;z-index:2;
 }
-.s-t{font-family:var(--poster);font-synthesis:none;font-size:1.625rem;line-height:1.2;font-weight:700;letter-spacing:-.01em;min-width:0}
+.s-t{font-family:var(--poster);font-synthesis:var(--syn);font-size:1.625rem;line-height:1.2;font-weight:700;letter-spacing:-.01em;min-width:0}
 .s-hd{min-width:0;flex:1}
 .s-done{font-size:.75rem;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s-bd{padding:14px 20px 16px;flex:1;min-height:0}
@@ -496,7 +523,7 @@ body.sheet-open{overflow:hidden}
 .amtw{display:flex;align-items:baseline;border-bottom:3px solid var(--rule)}
 .amtw input{
   flex:1;min-width:0;border:0;border-radius:0;background:none;outline:none;color:var(--ink);
-  font-family:var(--poster);font-synthesis:none;font-size:2.625rem;font-weight:700;letter-spacing:-.01em;padding:4px 0;line-height:1.3;
+  font-family:var(--poster);font-synthesis:var(--syn);font-size:2.625rem;font-weight:700;letter-spacing:-.01em;padding:4px 0;line-height:1.3;
 }
 .amtw input::placeholder{color:var(--dim)}
 .amt-u{flex-shrink:0;font-size:1.125rem;font-weight:700;color:var(--ink-2);padding-left:8px}
@@ -513,7 +540,7 @@ body.sheet-open{overflow:hidden}
   border:2px solid var(--rule);border-radius:4px;font-size:.9375rem;font-weight:500;line-height:1.25;
   display:inline-flex;align-items:center;justify-content:center;gap:5px;overflow-wrap:anywhere;
 }
-.opt.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:700}
+.opt.on{background:var(--p-solid);border-color:transparent;color:var(--on-ink);font-weight:700}
 .opt:active{border-color:var(--ink)}
 .opt.etc{color:var(--ink-2)}
 .opt.etc.on{color:var(--on-ink)}
@@ -560,7 +587,7 @@ body.sheet-open{overflow:hidden}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:2px solid var(--rule);border-radius:4px;overflow:hidden}
 .seg button{min-width:0;min-height:44px;font-weight:700;transition:background .15s,color .15s}
 .seg button:focus-visible{outline-offset:-4px}
-.seg button.on{background:var(--ink);color:var(--on-ink)}
+.seg button.on{background:var(--p-solid);color:var(--on-ink)}
 /* 화면 위쪽(분석·예산)에 놓일 때의 자리 */
 .seg-w{padding:6px 20px 0}
 .seg-w+.seg-w{padding-top:10px}
@@ -580,7 +607,7 @@ body.sheet-open{overflow:hidden}
   border:2px solid var(--rule);border-radius:4px;background:var(--bg);
   font-size:.9375rem;font-weight:700;white-space:nowrap;transition:opacity .15s;
 }
-.s-btn.main{background:var(--yel);border-color:var(--yel);color:var(--on-yel)}
+.s-btn.main{background:var(--p-yel);border-color:transparent;color:var(--on-yel)}
 .s-btn.del{flex:0 0 auto;padding:0 14px;color:var(--exp)}
 .s-btn:active{opacity:.8}
 .s-btn:disabled{opacity:.5;cursor:not-allowed}
@@ -605,7 +632,7 @@ body.sheet-open{overflow:hidden}
 .m-add input{flex:1;min-width:0}
 .m-add button,.fx-day .m-save{min-height:46px}
 /* 카테고리 아이콘 편집 버튼 (설정 탭) */
-.m-ico{width:36px;height:36px;flex:none;border-radius:4px;background:var(--fill);font-size:1.0625rem;display:grid;place-items:center}
+.m-ico{width:36px;height:36px;flex:none;border-radius:4px;background:var(--p-fill);font-size:1.0625rem;display:grid;place-items:center}
 /* 목록의 한 줄 = 버튼 하나. 오른쪽에 지금 값 */
 .set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line);transition:opacity .15s}
 .set-row:active{opacity:.55}
@@ -616,8 +643,8 @@ body.sheet-open{overflow:hidden}
 .s-back+.say{padding-top:4px}
 /* 이모지 선택 그리드 (아이콘 피커) */
 .emo-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;padding:16px 20px 10px}
-.emo{font-size:1.375rem;min-height:46px;border-radius:4px;background:var(--fill);border:1px solid transparent}
-.emo.on{border-color:var(--ink);background:var(--fill-2)}
+.emo{font-size:1.375rem;min-height:46px;border-radius:4px;background:var(--p-fill);border:1px solid transparent}
+.emo.on{border-color:var(--ink);background:var(--p-fill-2)}
 .emo-f{padding:6px 20px 18px;display:flex;gap:8px}
 .emo-f .inp{flex:1;min-width:0}
 .emo-f .m-save{min-height:44px}
@@ -637,7 +664,7 @@ body.sheet-open{overflow:hidden}
 .wc-t{font-size:.875rem;font-weight:700;color:var(--warn);margin-bottom:6px}
 .wc-b{font-size:.8125rem;color:var(--ink-2)}
 .wc-b b{color:var(--ink);font-weight:700}
-.wc-b code{background:var(--fill);padding:2px 6px;border-radius:4px}
+.wc-b code{background:var(--p-fill);padding:2px 6px;border-radius:4px}
 .err-card .wc-t,.wc-b b.r{color:var(--exp)}
 .err-card .wc-btn{margin-top:14px}
 .wc-row{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left;font-size:.8125rem;color:var(--ink-2);border-top:1px solid var(--line-2)}
@@ -705,11 +732,11 @@ button.fx-m:active{opacity:.55}
 .dt .fx-d{padding-left:64px}
 .fx-w .fx-m{padding-bottom:6px}
 .fx-w .fx-b{margin-top:6px}
-.fx.dt .fx-b{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.fx.dt .fx-b{background:var(--p-solid);border-color:transparent;color:var(--on-ink)}
 .fx-day{display:flex;align-items:center;gap:8px}
 .fx-day .inp{width:76px;text-align:center}
 .fx-h{font-size:.8125rem;color:var(--ink-2);margin-top:6px}
-.fx-sql{background:var(--fill);border-radius:4px;padding:14px;margin:12px 0;overflow-x:auto;font-size:.75rem;line-height:1.6;color:var(--ink-2)}
+.fx-sql{background:var(--p-fill);border-radius:4px;padding:14px;margin:12px 0;overflow-x:auto;font-size:.75rem;line-height:1.6;color:var(--ink-2)}
 /* 고르는 칸 — 화살표를 직접 그린다. 브라우저 것은 칸 끝에 붙고 글자 시작 자리도 옆 칸과 어긋난다 */
 .selw{position:relative}
 .selw::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
@@ -726,11 +753,11 @@ button.fx-m:active{opacity:.55}
   transition:transform .28s ease,opacity .28s ease;
 }
 .picker-ov.open .auth-card{transform:translateY(0);opacity:1}
-.auth-t{font-family:var(--poster);font-synthesis:none;font-size:1.75rem;font-weight:700;margin-bottom:4px}
+.auth-t{font-family:var(--poster);font-synthesis:var(--syn);font-size:1.75rem;font-weight:700;margin-bottom:4px}
 .auth-d{font-size:.8125rem;color:var(--ink-2);margin-bottom:18px}
 .auth-pw+.auth-pw{margin-top:8px}
 .auth-msg{min-height:20px;margin-top:8px;font-size:.8125rem;color:var(--exp)}
-.auth-btn{width:100%;margin-top:8px;min-height:48px;background:var(--yel);color:var(--on-yel);border-radius:4px;font-weight:700}
+.auth-btn{width:100%;margin-top:8px;min-height:48px;background:var(--p-yel);color:var(--on-yel);border-radius:4px;font-weight:700}
 .auth-btn:disabled{opacity:.5}
 .auth-card .picker-cl{width:100%;min-height:48px;margin-top:8px;font-size:.9375rem}
 
@@ -753,7 +780,7 @@ button.fx-m:active{opacity:.55}
 .ch+.h-s{margin-top:6px}
 /* 카테고리 막대 — 바탕 칸을 깔지 않는다. 깔면 예산의 한도 막대처럼 '전체 중 얼마'로 읽힌다. 세로선(.l-pace)은 지난 주기 평균 */
 .rp-b{display:block;position:relative;height:8px;margin:9px 0 7px}
-.rp-b i{display:block;height:100%;min-width:2px;background:var(--ink-2);}
+.rp-b i{display:block;height:100%;min-width:2px;background:var(--p-ink-2);}
 .rp-b .l-pace{box-shadow:0 0 0 2px var(--bg)}   /* 막대 위에 놓여도 선이 보이게 양옆을 바탕색으로 띄운다 */
 /* 짚을 점·제안 — 제목 한 줄과 설명. 누르는 행이 아니다 */
 .rp-pt{align-items:flex-start}
@@ -799,14 +826,18 @@ div.item:active,div.b-row:active{opacity:1}
   /* 밝은 글자가 노랑에 묻히지 않게 원이 금액을 다 감싸고, 그 안의 글자는 어둡다. 만원 아래의 작은 돈은 원 없이 */
   .cd-a i{width:var(--d);height:var(--d)}
   .cd-a.in b{color:var(--on-yel)}
+  /* 노란 바탕 위의 어두운 글자 — 덧칠하는 브라우저는 이 글자를 희게 바꿔 노랑에 묻는다. 글자도 그림으로 칠하면 그대로 남는다.
+     (check_theme.js 가 금지하는 '그라디언트 글자'와 문법만 같다. 여기 말고는 쓰지 말 것) */
+  .cd-a.in b,.hd-add,.s-btn.main,.auth-btn{-webkit-text-fill-color:transparent;background-image:var(--i-on-yel);-webkit-background-clip:text;background-clip:text}
+  .hd-add,.s-btn.main,.auth-btn{background-image:var(--i-on-yel),var(--i-yel);-webkit-background-clip:text,border-box;background-clip:text,border-box}
   .h-v,.amtw input,.big,.say{font-weight:400}   /* 포스터 글꼴은 굵기가 하나다 */
   .hm-h{font-weight:500}
   .hm-s button,.big-s button,.who button,.ln-r span:last-child,.b-more .b-spl,.tri b,#main summary,.h-v small,.i-amt,.b-amt,.a-bal,.a-hd b,.df-v,.kv b,.b-hist b,.h-p b,.h-s b,.ch-tip b,.lg b,.rp-bd b,.two b,#balBody b,.ch .ch-me{font-weight:500}
   .num{font-weight:400}
   .cd-n,.b-nm,.a-nm,.a-hd,.df-n,.cal-h,.day-l b,.mc-t,.mc-n,.wk-n,.l-edit input,.a-fm .inp{font-weight:500}
   .hd-t,.s-t,.auth-t{font-weight:400;color:var(--num)}
-  .picker-t,.sec-t,.tab.on,.who-b,.rp-hl,.wc-b b,.wc-row b,.picker-opt.on,.mo button.on,.seg button:not(.on),.fxn{font-weight:500}
-  .pnav-t,.date-disp,.s-x,.picker-cl,.b-go,.a-fit,.fx-b,.m-add button,.m-save,.s-btn:not(.main),.l-edit button.o{font-weight:500}
+  .picker-t,.sec-t,.tab.on,.who-b,.rp-hl,.wc-b b,.wc-row b,.picker-opt.on,.mo button.on,.seg button,.opt.on,.who-m button,.wc-btn,.l-edit button,.toast,.fxn{font-weight:500}
+  .pnav-t,.date-disp,.s-x,.picker-cl,.b-go,.a-fit,.fx-b,.m-add button,.m-save,.s-btn:not(.main){font-weight:500}
 }
 
 /* ── 진입 모션 (탭에 들어올 때 한 번) ──
@@ -841,7 +872,7 @@ const applyLook=(()=>{
     if(v!=="dark" && v!=="light" && isRepainted()) v="dark";
     rules.forEach(r=>{ r.media.mediaText = v==="dark"?"all":v==="light"?"not all":"(prefers-color-scheme:dark)"; });
     bars.forEach((b,i)=>{ b.content = own[v==="dark"?1:v==="light"?0:i]; });
-    // only = 브라우저가 덧칠하지 말라는 표시. 빼면 고른 버튼과 + 버튼이 다시 어둡게 칠해진다(test_look.js)
+    // only = 브라우저가 덧칠하지 말라는 표시. 크로뮴은 듣고 삼성 인터넷은 듣지 않는다 — 그쪽은 --p-* 의 그림이 막는다(test_look.js)
     document.documentElement.style.colorScheme = v==="dark"?"only dark":v==="light"?"only light":"";
   };
 })();
@@ -3437,7 +3468,7 @@ function diffList(x){
   const top=x.rows.slice(0,DIFF_MAX), rest=x.rows.slice(DIFF_MAX);
   if(rest.length) top.push(rest.reduce((s,r)=>({k:s.k, a:s.a+r.a, b:s.b+r.b, d:s.d+r.d}), {k:`그 밖에 ${rest.length}곳`,a:0,b:0,d:0}));
   const mx=Math.max(1,...top.map(r=>Math.max(r.a,r.b))), pc=v=>`style="width:${(v/mx*100).toFixed(1)}%"`;
-  return `<div class="lgd" style="padding:4px 0 8px"><span><i style="background:var(--ink)"></i>이번 달</span><span><i style="background:var(--line)"></i>지난달 ${mixedPeriods()?"이맘때":`${x.prog.day}일째까지`}</span></div>`+top.map((r,i)=>{
+  return `<div class="lgd" style="padding:4px 0 8px"><span><i style="background:var(--p-ink)"></i>이번 달</span><span><i style="background:var(--p-line)"></i>지난달 ${mixedPeriods()?"이맘때":`${x.prog.day}일째까지`}</span></div>`+top.map((r,i)=>{
     const in_=`<span class="df-n">${esc(r.k)}</span><span class="df-x" aria-hidden="true"><i ${pc(r.b)}></i><i ${pc(r.a)}></i></span><span class="df-v">${r.b?man(r.b):"없음"}</span><span class="df-d ${r.d>0?"up":r.d<0?"dn":""}">${r.d?(r.d>0?"+":"-")+man(Math.abs(r.d)):"같음"}</span>`;
     return i===DIFF_MAX ? `<div class="df">${in_}</div>` : `<button type="button" class="df" onclick="diffDrill('${jsq(r.k)}')" aria-label="${esc(r.k)}, 지난달 이맘때 ${won(r.a)}, 이번 달 ${won(r.b)}, ${won(Math.abs(r.d))} ${r.d>0?"늘었어요":"줄었어요"}">${in_}</button>`; }).join("");
 }
@@ -3917,7 +3948,7 @@ function pickMonth(i){
   document.querySelectorAll(".mo button").forEach((b,k)=>{ b.classList.toggle("on",k===i); b.setAttribute("aria-pressed",k===i); });
 }
 const monOn = () => tyMon==null?_tyStash.months.length-1:tyMon;
-const monthLegend = () => `<b>${monOn()+1}월</b>${TY_BARS.map(([k,nm],i)=>`<span><i style="background:${tyColor(k)}"></i>${nm} ${won(_tyStash.months[monOn()][i])}</span>`).join("")}`;
+const monthLegend = () => `<b>${monOn()+1}월</b>${TY_BARS.map(([k,nm],i)=>`<span><i style="background:${tyColor(k).replace("--","--p-")}"></i>${nm} ${won(_tyStash.months[monOn()][i])}</span>`).join("")}`;
 function monthBars(){
   const {months,pace}=_tyStash, n=months.length, on=monOn(), sum=m=>m[0]+m[1]+m[2];
   const W=chartW(), H=176, B=24, T=22, slot=W/n, bw=Math.min(24,Math.floor(slot*.66)), mx=Math.max(1,pace,...months.map(sum)), y=v=>H-B-v/mx*(H-B-T);
@@ -4085,8 +4116,9 @@ function setLook(v){
 function viewSet(){
   let h=`<div class="sec"><button type="button" class="s-back" onclick="setUp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>설정</button><h2 class="say">${SET_VIEWS[setView]}</h2>`;
   if(setView==="look"){
+    const samsung=/SamsungBrowser/.test(navigator.userAgent);
     h+=`<p class="h-s">이 폰에만 적용돼요. 자동은 폰의 다크모드를 따라가고, 삼성 인터넷에서는 어둡게 열려요.</p><div class="seg" style="margin:14px 0 12px">${segBtns(LOOKS, lookNow(), "setLook")}</div>
-      <p class="h-s">앱 색이 어색하면 '어둡게'나 '밝게'를 직접 골라주세요.</p>`;
+      <p class="h-s">앱 색이 어색하면 '어둡게'나 '밝게'를 직접 골라주세요.</p>${appFont?"":`<p class="h-s" style="margin-top:12px">지금은 앱 글꼴 대신 폰 글꼴로 보여요.${samsung?" 삼성 인터넷 설정에 '기기 글꼴 사용'이 켜져 있으면 꺼주세요.":" 인터넷이 느려 글꼴을 아직 못 받았을 수 있어요."}</p>`}`;
   } else if(setView==="family"){
     h+=`<p class="h-s">내역이 있는 사람은 지울 수 없어요.</p><div class="m-list">${MEMBERS.map(m=>`<div class="m-item"><span class="m-nm">${esc(m)}</span><button class="m-del" onclick="delMember('${jsq(m)}')">삭제</button></div>`).join("")}</div>
       <div class="m-add"><input id="m_input_member" aria-label="새 가족 이름" placeholder="새 가족 이름" onkeydown="if(event.key==='Enter')addMember()"><button onclick="addMember()">추가</button></div>`;
@@ -4439,6 +4471,15 @@ function updateSelBtn(selId){
   box.innerHTML = h || `<div class="opts-none">설정에서 ${PICK_NAME[selId]}를 먼저 추가해주세요</div>`;
   if(had){ const b=box.querySelector(".on")||box.querySelector("button"); if(b) b.focus({preventScroll:true}); }
 }
+/* 앱 글꼴이 정말 쓰이는가. 삼성 인터넷은 '기기 글꼴 사용'이 켜져 있으면 글꼴을 받아 놓고도 폰 글꼴로 그린다(2026-12-26 폰 사진).
+   받았는지(document.fonts)로는 알 수 없어서 글자 폭을 잰다. 못 쓰면 큰 제목이 가늘어지므로 .nf 를 붙여 굵기를 만들게 한다 */
+const fontOn = () => {
+  const w=f=>{ const s=document.createElement("span"); s.style.cssText=`position:absolute;visibility:hidden;white-space:nowrap;font:400 40px ${f}`; s.textContent="iiiiWWWW"; document.body.append(s); const n=s.offsetWidth; s.remove(); return n; };
+  return w("'Black Han Sans',monospace")!==w("monospace");
+};
+let appFont = true;
+const checkFont = () => { appFont=fontOn(); document.documentElement.classList.toggle("nf", !appFont); };
+window.addEventListener("load",()=>{ document.fonts.load("40px 'Black Han Sans'","iW").then(checkFont,checkFont); document.fonts.addEventListener("loadingdone",checkFont); });
 </script>
 </body>
 </html>
