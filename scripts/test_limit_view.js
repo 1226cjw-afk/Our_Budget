@@ -86,7 +86,7 @@ const startLate = ((d - 20 + 31 - 1) % 28) + 1;           // 오늘이 대략 20
     setup(C.ev, startLate, [row(today, 237000, "식비")]);       // 79% 사용
     const hc = C.ev("viewBudget()");
     ok(`주기 ${Math.round(pace*100)}% 경과 · 79% 사용 → 주기 말 초과 예상 경고`,
-       /식비[\s\S]*?b-sub pace">이 속도면 [\d,.]+만?원쯤 넘쳐요/.test(hc));
+       /식비[\s\S]*?b-sub pace">이 속도면 [\d,.]+만?원쯤 넘어요/.test(hc));
   } else console.log("     (경과율이 범위 밖이라 '빠른 속도' 경우를 건너뜀)");
 
   if (startFirstDay) {

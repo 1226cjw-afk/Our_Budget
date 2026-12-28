@@ -228,6 +228,19 @@ const odd = [...new Set(sizes.filter(s => !SCALE.includes(s)))].sort((a, b) => a
 check("글자 크기가 정한 단계 안에 있다", sizes.length > 50 && !odd.length, odd.join(" ") + "px");
 check("숫자 폭을 화면 전체에 고정하지 않는다", !/(^|\n)body\{[^}]*tabular-nums/.test(stripComments(style)), "문장과 달력의 1 양옆이 벌어진다");
 
+/* ══════ 9. 문구 ══════ */
+// 화면 글은 해요체 하나로 쓴다(2026-12-28). '오늘 넣어 28일'처럼 줄여 쓴 말은 무슨 뜻인지 물어야 했다.
+// 주석은 '한다'체라 ㅂ받침 + '니다'가 파일에 있으면 화면 글이다
+const formal = [...html.matchAll(/[^"'`>\n]{0,12}([가-힣])니다/g)].filter(m => (m[1].charCodeAt(0) - 0xAC00) % 28 === 17).map(m => m[0]);
+check("화면 글이 해요체다 (합니다체가 없다)", !formal.length, formal.join(" / "));
+const vague = ["오늘 넣어", "견줬어요", "넘쳐요`", "을(를)", "(이)가", "다음달 ", "아이콘 →"].filter(w => stripComments(html).includes(w));
+check("뜻이 흐린 줄임말과 '을(를)'이 없다", !vague.length, vague.join(" / "));
+// 이름 자리(${…}) 뒤의 '를·가·는·와'는 받침이 있는 이름이 오면 틀린다('결제수단를'). 금액은 늘 '원'으로 끝나 '을·이·은'이 맞다
+const josa = [...stripComments(js).matchAll(/\$\{[^{}]*\}(?:<\/b>)?(?:를|가|는|와)(?=[ .,?<`"])/g)].map(m => m[0]);
+check("이름 뒤에 받침을 타는 조사를 붙이지 않는다", !josa.length, josa.join(" / "));
+const dash = [...js.matchAll(/(?:toast|alert|confirm|empty)\([^;\n]*? — /g)].map(m => m[0].slice(0, 40));
+check("알림 글을 줄표로 잇지 않는다", !dash.length, dash.join(" / "));
+
 /* ══════ 결과 ══════ */
 console.log("");
 oks.forEach(s => console.log("  PASS  " + s));

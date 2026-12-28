@@ -37,8 +37,8 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     ok("한도 합계 − 한도를 정한 카테고리의 사용액(환불은 뺀다)", b.n === 2 && b.lim === 400000 && b.used === 140000 && b.rest === 260000, JSON.stringify(b));
     ok("하루 금액은 오늘 포함 남은 날로 나눠 100원 단위 내림", b.days === p.len - p.day + 1 && b.daily === Math.floor(260000 / b.days / 100) * 100, JSON.stringify([b, p]));
     const h = A.ev("viewHome()");
-    ok("홈 맨 위에 그 금액이 나온다", h.includes("쓰면 딱 맞아요") && h.includes("쓸 돈 260,000원"));
-    ok("무엇에서 무엇을 뺀 금액인지 적는다(한도 없는 곳에 쓴 돈은 안 섞는다)", h.includes("예산 40만원, 쓴 돈 14만원<"));
+    ok("홈 맨 위에 그 금액이 나온다", h.includes("쓰면 딱 맞아요") && h.includes(`${b.days > 1 ? `오늘 포함 ${b.days}일 동안` : "오늘까지"} 260,000원 쓸 수 있어요`));
+    ok("무엇에서 무엇을 뺀 금액인지 적는다(한도 없는 곳에 쓴 돈은 안 섞는다)", h.includes("예산 40만원 중 14만원 썼어요<"));
     ok("한도가 0원인 카테고리로 겁주지 않는다", !A.ev("homeTodos()").some(x => x.cat === "교통"));
     A.ev("LIMITS['정우']['식비']=50000");
     const c = A.ev("budgetOf('정우')");
@@ -176,11 +176,11 @@ const load = async (db, mem = "정우") => { const A = boot(db); await A.ev("loa
     A.ev("ROWS_PARTIAL=true");
     ok("전체 내역이 오기 전에는 지난 주기 금액을 안 그린다", A.ev("viewBudget()").includes("불러오는 중") && !A.ev("viewBudget()").includes("12.3만"));
     A.ev("ROWS_PARTIAL=false; periodOffset=-1"); h = A.ev("viewBudget()");
-    ok("지난 달은 지금 정해 둔 예산으로 견줬다고 적는다", h.includes("지금 정해 둔 예산으로 견줬어요") && h.includes("23,000원 넘었어요"), h.slice(0, 600));
+    ok("지난 달은 지금 정해 둔 예산과 비교했다고 적는다", h.includes("지금 정해 둔 예산과 비교했어요") && h.includes("23,000원 넘었어요"), h.slice(0, 600));
     ok("지난 주기에는 오늘 눈금이 없다", !h.includes("l-pace"));
     A.ev("periodOffset=0; budOpen=null; catBy='method'"); h = A.ev("viewBudget()");
     ok("결제수단별은 막대 없이 금액", h.includes("현대카드") && h.includes("40,000원") && !h.includes("l-pace"));
-    ok("환불을 빼기 전 금액이라고 적는다", h.includes("돌려받은 돈을 빼기 전 금액"));
+    ok("환불을 빼기 전 금액이라고 적는다", h.includes("돌려받은 돈을 빼기 전이라"));
     A.ev("catBy='category'; memberFilter='전체'"); A.ev("budOpen='식비'"); h = A.ev("viewBudget()");
     ok("전체에서는 사람별 금액", /정우 3.5만원, 지현 9,000원/.test(h));
     ok("전체의 예산은 부부 예산이다(한 사람의 예산이 섞이지 않는다)", !h.includes("/ 10만원") && /id="budLim"[^>]*value=""/.test(h));

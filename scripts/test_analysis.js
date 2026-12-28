@@ -107,7 +107,7 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d[^"
     ok("요일 막대는 그림을 못 보는 사람에게도 읽힌다", new RegExp(`role="img" aria-label="[^"]*${"일월화수목금토"[w]}요일 120,000원`).test(h));
     ok("깨진 숫자가 없다", !/NaN|Infinity|undefined/.test(h));
     const both = text(A.ev("memberFilter='전체'; viewAnalysis()"));
-    ok("사람마다 시작일이 다르면 각자의 달로 셌다고 적는다", /각자의 달로 셌어요/.test(both));
+    ok("사람마다 시작일이 다르면 각자의 달로 셌다고 적는다", /각자의 한 달을 기준으로/.test(both));
   });
 
   // ── ⑤ 평소보다 컸던 지출 ────────────────────────────────
@@ -124,7 +124,7 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d[^"
     const h2 = big(await load(db));
     ok("등록한 고정 지출은 주기마다 한 건씩 뺀다", /회식/.test(h2) && !/150,000원/.test(h2), text(h2).slice(0, 200));
     ok("이름이 비슷한 다른 지출은 숨기지 않는다", /추가분/.test(h2) && /400,000원/.test(h2));
-    ok("튄 게 없으면 없다고 한다", /크게 튄 지출이 없어요/.test(big(await load(base()))));
+    ok("튄 게 없으면 없다고 한다", /유난히 큰 지출은 없었어요/.test(big(await load(base()))));
   });
 
   // ── ⑥ 사용자 글자가 화면을 깨지 않는다 ─────────────────────
@@ -151,8 +151,8 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d[^"
     // 총급여 4,000만 → 문턱 1,000만. 신용 1,200만 + 체크 400만 → 150만, 남은 150만은 체크 500만 / 신용 1,000만
     const { A, h } = await tax(taxDb(12e6, 4e6)), t = text(h), at = s => t.indexOf(s);
     ok("결론이 가장 먼저 나온다", /^\s*(지금부터는 체크카드를 쓰세요|체크카드·현금영수증으로 [\d,.]+만원만 더)/.test(t), t.slice(0, 80));
-    ok("그다음이 공제 채운 정도, 남은 공제, 총급여, 계산 과정 순", at("공제 채운 정도") > 0 && at("공제 채운 정도") < at("남은 공제를 채우려면") && at("남은 공제를 채우려면") < at("총급여 ") && at("총급여 ") < at("계산 과정 보기"));
-    ok("채운 금액과 남은 금액", t.includes(`지금까지 ${man(15e5)} 채웠고 ${man(15e5)} 남았어요`), t.slice(at("공제 채운 정도"), at("공제 채운 정도") + 120));
+    ok("그다음이 공제를 얼마나 채웠나, 남은 공제, 총급여, 계산 과정 순", at("공제를 얼마나 채웠나") > 0 && at("공제를 얼마나 채웠나") < at("남은 공제를 채우려면") && at("남은 공제를 채우려면") < at("총급여 ") && at("총급여 ") < at("계산 과정 보기"));
+    ok("채운 금액과 남은 금액", t.includes(`지금까지 ${man(15e5)} 채웠고 ${man(15e5)} 남았어요`), t.slice(at("공제를 얼마나 채웠나"), at("공제를 얼마나 채웠나") + 120));
     ok("수단별로 얼마를 더 쓰면 되는지", t.includes(`체크카드, 현금영수증 ${man(5e6)} 더`) && t.includes(`신용카드로만 ${man(1e7)} 더`), t.slice(at("남은 공제를 채우려면"), at("총급여 ")));
     ok("계산 과정의 숫자가 이어진다(넘은 200만의 15% + 400만의 30%)", t.includes(won(2e6)) && t.includes(won(1e7)) && /15%/.test(t) && /30%/.test(t));
     ok("매핑 목록은 여기 없다(설정 한 곳)", !/<select/.test(h) && !/setTaxMap/.test(h));
@@ -171,16 +171,16 @@ const diffRows = h => [...h.matchAll(/class="df-n">([^<]*)[\s\S]*?class="df-d[^"
     const full = await tax(taxDb(0, 5e7)), f = text(full.h);
     ok("한도를 채웠으면 그렇게 말하고 '남은 공제' 칸이 없다", /한도를 다 채웠어요/.test(f) && !/남은 공제를 채우려면/.test(f), f.slice(0, 100));
     const un = await tax(taxDb(1e6, 1e6, [tx({ method: "삼성페이", amount: 9e6, date: jan(1) })])), u = text(un.h);
-    ok("구분 안 한 돈이 더 많으면 먼저 고르라고 하고 숫자를 감춘다", /신용인지 체크인지/.test(u.slice(0, 60)) && !/공제 채운 정도/.test(u), u.slice(0, 100));
+    ok("구분 안 한 돈이 더 많으면 먼저 고르라고 하고 숫자를 감춘다", /신용인지 체크인지/.test(u.slice(0, 60)) && !/공제를 얼마나 채웠나/.test(u), u.slice(0, 100));
     ok("설정의 결제수단으로 바로 가는 버튼", /onclick="openSet\('methods','정우'\)"[^>]*>설정에서 고르기/.test(un.h));
     const some = await tax(taxDb(12e6, 4e6, [tx({ method: "삼성페이", amount: 50000, date: jan(1) })]));
-    ok("구분 안 한 돈이 조금이어도 결론 옆에서 알리고 버튼을 둔다", /5만원/.test(text(some.h).split("공제 채운 정도")[0]) && /openSet\('methods'/.test(some.h.split("공제 채운 정도")[0]));
+    ok("구분 안 한 돈이 조금이어도 결론 옆에서 알리고 버튼을 둔다", /5만원/.test(text(some.h).split("공제를 얼마나 채웠나")[0]) && /openSet\('methods'/.test(some.h.split("공제를 얼마나 채웠나")[0]));
     const nos = taxDb(12e6, 4e6); nos.app_settings = nos.app_settings.filter(r => !/ty_salary/.test(r.key)); nos.tax_map = nos.tax_map.filter(r => r.type !== "category");
     const ns = await tax(nos), s = text(ns.h);
-    ok("급여를 모르면 카테고리로 보내고 총급여 칸은 남긴다", /급여인지/.test(s.slice(0, 60)) && /openSet\('categories','정우'\)/.test(ns.h) && /id="ty_sal"/.test(ns.h) && !/공제 채운 정도/.test(s), s.slice(0, 100));
+    ok("급여를 모르면 카테고리로 보내고 총급여 칸은 남긴다", /급여인지/.test(s.slice(0, 60)) && /openSet\('categories','정우'\)/.test(ns.h) && /id="ty_sal"/.test(ns.h) && !/공제를 얼마나 채웠나/.test(s), s.slice(0, 100));
     const A = await load(taxDb(12e6, 4e6)); A.ev("tyMember='정우'; TAX_READY=false");
     const m = A.ev("viewTaxYear()");
-    ok("표가 없으면 설치 안내만 보인다", /표를 하나 만들어야/.test(text(m).slice(0, 40)) && /create table/i.test(m) && !/공제 채운 정도|ty_sal/.test(m), text(m).slice(0, 80));
+    ok("표가 없으면 설치 안내만 보인다", /표를 하나 만들어야/.test(text(m).slice(0, 40)) && /create table/i.test(m) && !/공제를 얼마나 채웠나|ty_sal/.test(m), text(m).slice(0, 80));
   });
 
   // ── ⑧ 설정 — 목록과 하위 화면 ──────────────────────────────
